@@ -1,0 +1,132 @@
+package ru.glockapps.whereismymoney.screens.accounts
+
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
+import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
+import ru.glockapps.whereismymoney.model.database.entities.Settings
+import java.time.LocalDateTime
+import javax.inject.Inject
+
+@HiltViewModel
+class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+
+    private val accountDao = appDatabase.accountDao()
+    private val accountGroupDao = appDatabase.accountGroupDao()
+    private val settingsDao = appDatabase.settingsDao()
+
+    private val accountsWithGroups = accountDao.selectActiveAccountsWithGroups()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyMap())
+    private val groups = accountGroupDao.selectAccountGroups()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+    private val archivedAccounts = accountDao.selectArchivedAccounts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+    private val settings = settingsDao.selectSettings()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), Settings())
+
+    private val _state = MutableStateFlow(AccountsState())
+    private val stateOne =
+        combine(
+            _state,
+            accountsWithGroups,
+            groups,
+            archivedAccounts
+        ) { state, accountsWithGroups, groups, archivedAccounts ->
+            state.copy(accounts = accountsWithGroups, accountGroups = groups, archivedAccounts = archivedAccounts)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), AccountsState())
+
+    val state = combine(stateOne, settings) { state, settings ->
+        state.copy(settings = settings, showingArchived = settings.showArchived)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AccountsState())
+
+    fun onEvent(event: AccountEvent) {
+        when (event) {
+            is AccountEvent.OpenContextMenu -> {
+                _state.update {
+                    it.copy(
+                        showingContextMenu = true,
+                        selectedAccount = event.accountAndGroup.first,
+                    )
+                }
+            }
+
+            is AccountEvent.CloseContextMenu -> {
+                _state.update { it.copy(showingContextMenu = false) }
+            }
+
+            is AccountEvent.OpenArchiveAccountConfirmation -> {
+                _state.update { it.copy(archivingAccount = true, selectedAccount = event.account) }
+            }
+
+            is AccountEvent.CloseArchiveAccountConfirmation -> {
+                _state.update { it.copy(archivingAccount = false) }
+            }
+
+            is AccountEvent.OpenUnarchiveAccountConfirmation -> {
+                _state.update { it.copy(unarchivingAccount = true, selectedAccount = event.account) }
+            }
+
+            is AccountEvent.CloseUnarchiveAccountConfirmation -> {
+                _state.update { it.copy(unarchivingAccount = false) }
+            }
+
+            is AccountEvent.ReceivedUnarchiveAccountConfirmation -> {
+                _state.update { it.copy(unarchivingAccount = false) }
+
+                val group = state.value.accountGroups.firstOrNull { it.id == event.account.groupId } ?: AccountGroup()
+                val position = (state.value.accounts[group]?.size ?: 0) + 1
+                val account = event.account.copy(closeTime = null, position = position)
+
+                launchCatching { accountDao.update(account) }
+            }
+
+            is AccountEvent.ReceivedArchiveAccountConfirmation -> {
+                _state.update { it.copy(archivingAccount = false) }
+                val account = event.account.copy(closeTime = LocalDateTime.now())
+
+                launchCatching { accountDao.update(account) }
+            }
+
+            is AccountEvent.OpenRemoveAccountConfirmation -> {
+                _state.update { it.copy(removingAccount = true, selectedAccount = event.account) }
+            }
+
+            is AccountEvent.CloseRemoveAccountConfirmation -> {
+                _state.update { it.copy(removingAccount = false) }
+            }
+
+            is AccountEvent.ReceivedRemoveAccountConfirmation -> {
+                _state.update { it.copy(removingAccount = false) }
+                launchCatching { accountDao.delete(event.account) }
+            }
+
+            is AccountEvent.ExpandMinimizeGroup -> {
+                val newState = event.accountGroup.minimized.not()
+                val accountGroup = event.accountGroup.copy(minimized = newState)
+                launchCatching { accountGroupDao.update(accountGroup) }
+            }
+
+            is AccountEvent.CloseScreenContextMenu -> {
+                _state.update { it.copy(showingScreenContextMenu = false) }
+            }
+
+            is AccountEvent.OpenScreenContextMenu -> {
+                _state.update { it.copy(showingScreenContextMenu = true) }
+            }
+
+            is AccountEvent.HideShowArchived -> {
+                val showingArchived = state.value.showingArchived.not()
+                _state.update { it.copy(showingArchived = showingArchived) }
+
+                val settings = state.value.settings.copy(showArchived = showingArchived)
+                launchCatching { settingsDao.update(settings) }
+            }
+        }
+    }
+}

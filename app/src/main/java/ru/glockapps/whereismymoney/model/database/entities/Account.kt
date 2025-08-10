@@ -1,0 +1,51 @@
+package ru.glockapps.whereismymoney.model.database.entities
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
+import ru.glockapps.whereismymoney.common.models.account.AccountType
+import ru.glockapps.whereismymoney.model.serializers.CurrencyAsStringSerializer
+import java.time.LocalDateTime
+import java.util.Currency
+import kotlin.math.abs
+
+@Entity(
+    tableName = "ACCOUNT",
+    foreignKeys = [
+        ForeignKey(
+            entity = AccountGroup::class,
+            parentColumns = arrayOf("ID"),
+            childColumns = arrayOf("GROUP_ID"),
+            onDelete = ForeignKey.SET_DEFAULT,
+        ),
+    ],
+)
+data class Account(
+    @PrimaryKey(true) @ColumnInfo("ID") val id: Int = 0,
+    @ColumnInfo("NAME") val name: String,
+    @ColumnInfo("CURRENCY") @Serializable(CurrencyAsStringSerializer::class) val currency: Currency,
+    @ColumnInfo("TYPE") val type: AccountType,
+    @ColumnInfo("BALANCE") val balance: Double,
+    @ColumnInfo("CREDIT_LIMIT") val creditLimit: Double,
+    @ColumnInfo("OPEN_TIME") val openTime: LocalDateTime,
+    @ColumnInfo("CLOSE_TIME") val closeTime: LocalDateTime?,
+    @ColumnInfo("IS_HIDDEN") val hidden: Boolean,
+    @ColumnInfo("GROUP_ID", defaultValue = "0") val groupId: Int,
+    @ColumnInfo("POSITION") val position: Int,
+    @ColumnInfo("ICON_NAME") val iconName: String,
+    @ColumnInfo("COLOR") val colorLong: Long,
+) {
+    val creditLeft: Double
+        get() {
+            if (balance < -creditLimit) return 0.0
+            if (balance > 0) return creditLimit
+            return abs(-creditLimit - balance)
+        }
+
+    val archived: Boolean
+        get() = closeTime != null
+}
+
+fun List<Account>.sumUpBalance(): Double = this.filterNot { it.hidden }.sumOf { it.balance }
