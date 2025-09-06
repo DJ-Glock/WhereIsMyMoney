@@ -12,7 +12,6 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnack
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
-import ru.glockapps.whereismymoney.screens.accounts.AccountGroupEvent
 import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 

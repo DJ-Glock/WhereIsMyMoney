@@ -41,9 +41,7 @@ import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleInputStringDialog
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
-import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
-import ru.glockapps.whereismymoney.screens.accounts.AccountGroupEvent
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
@@ -52,9 +50,9 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @Composable
 fun AccountGroupsScreen(navController: NavController, viewModel: AccountGroupViewModel = hiltViewModel()) {
     val state: AccountGroupState by viewModel.state.collectAsState()
-    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+    val navigateUp = { navController.navigateUp() }
 
-    AccountGroupsScreenContent(state, viewModel::onEvent, navigateTo = navigateTo)
+    AccountGroupsScreenContent(state, viewModel::onEvent, navigateUp = navigateUp)
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
@@ -62,12 +60,12 @@ fun AccountGroupsScreen(navController: NavController, viewModel: AccountGroupVie
 fun AccountGroupsScreenContent(
     state: AccountGroupState,
     onEvent: (AccountGroupEvent) -> Unit,
-    navigateTo: (RoutingNames) -> Unit,
+    navigateUp: () -> Boolean,
 ) {
     Scaffold {
         Box(modifier = Modifier.background(color = colorScheme.background)) {
             BackHandler {
-                navigateTo(RoutingNames.AccountsScreen)
+                navigateUp()
             }
 
             Column(modifier = Modifier.fillMaxSize()) {
@@ -79,9 +77,11 @@ fun AccountGroupsScreenContent(
                     }
                 })
 
-                Column(modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
                     state.accountGroups.filter { it.id != 0 }.sortedBy { it.name }.forEach { accountGroup ->
                         Card(
                             modifier = Modifier
@@ -183,7 +183,7 @@ fun AccountGroupContextMenu(state: AccountGroupState, onEvent: (AccountGroupEven
         DropdownMenuItem(
             text = {
                 Text(
-                    stringResource(AppText.accounts_context_menu_remove),
+                    stringResource(AppText.context_menu_remove),
                     style = Typography.labelLarge,
                     color = Color.Red,
                 )
@@ -215,7 +215,7 @@ fun AccountGroupsPopupPreview() {
                 selectedGroup = AccountGroup(3, "Cash", 0),
             ),
             onEvent = {},
-            navigateTo = {},
+            navigateUp = { -> true },
         )
     }
 }

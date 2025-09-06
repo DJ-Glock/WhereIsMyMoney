@@ -7,6 +7,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toSnackbarMessage
+import java.util.logging.Logger
 
 open class WhereIsMyMoneyViewModel : ViewModel() {
     fun launchCatching(snackbar: Boolean = true, block: suspend CoroutineScope.() -> Unit) = viewModelScope.launch(
@@ -17,4 +18,8 @@ open class WhereIsMyMoneyViewModel : ViewModel() {
         },
         block = block,
     )
+
+    companion object {
+        private val logger = Logger.getLogger(this::class.java.name)
+    }
 }

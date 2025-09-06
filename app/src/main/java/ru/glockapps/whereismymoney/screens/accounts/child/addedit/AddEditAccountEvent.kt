@@ -1,7 +1,7 @@
 package ru.glockapps.whereismymoney.screens.accounts.child.addedit
 
 import androidx.compose.ui.graphics.Color
-import ru.glockapps.whereismymoney.common.models.account.AccountType
+import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import java.util.Currency
 
@@ -18,5 +18,5 @@ sealed interface AddEditAccountEvent {
     data class SetCreditLimit(val creditLimit: String) : AddEditAccountEvent
     data class SetHidden(val hidden: Boolean) : AddEditAccountEvent
     data class SetGroup(val accountGroup: AccountGroup) : AddEditAccountEvent
-    data object SaveAccount : AddEditAccountEvent
+    data class SaveAccount(val navigateUp: () -> Boolean) : AddEditAccountEvent
 }

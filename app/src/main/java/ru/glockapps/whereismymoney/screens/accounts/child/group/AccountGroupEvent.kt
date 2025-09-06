@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.screens.accounts
+package ru.glockapps.whereismymoney.screens.accounts.child.group
 
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 

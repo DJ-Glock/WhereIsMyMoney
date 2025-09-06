@@ -1,5 +1,6 @@
 package ru.glockapps.whereismymoney.screens.accounts.child.addedit
 
+import androidx.compose.ui.graphics.toColorLong
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -90,7 +91,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             }
 
             is AddEditAccountEvent.SetColor -> {
-                _state.update { it.copy(colorLong = event.color.value.toLong()) }
+                _state.update { it.copy(colorLong = event.color.toColorLong()) }
             }
 
             is AddEditAccountEvent.SetType -> {
@@ -118,6 +119,8 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             }
 
             is AddEditAccountEvent.SaveAccount -> {
+                val navigateUp = event.navigateUp
+
                 if (state.value.accountName.trim().isEmpty()) {
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.accounts_add_account_name_empty),
@@ -164,7 +167,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                 balance = state.value.balance.toDoubleOrNull() ?: 0.0,
                                 creditLimit = state.value.creditLimit.toDoubleOrNull()?.absoluteValue ?: 0.0,
                                 openTime = LocalDateTime.now(),
-                                closeTime = null,
+                                closeTime = selectedAccount.closeTime,
                                 hidden = state.value.hidden,
                                 iconName = state.value.iconName,
                                 position = state.value.position,
@@ -175,30 +178,10 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             launchCatching { accountDao.update(account) }
                         }
                     }
+
+                    navigateUp()
                 }
             }
         }
-    }
-
-    companion object {
-        val ACCOUNT_ICON_NAMES = listOf(
-            "ic_acc_account_balance",
-            "ic_acc_account_balance_wallet",
-            "ic_acc_assured_workload",
-            "ic_acc_attach_money",
-            "ic_acc_card_membership",
-            "ic_acc_card_travel",
-            "ic_acc_credit_card",
-            "ic_acc_credit_card_clock",
-            "ic_acc_credit_card_heart",
-            "ic_acc_currency_bitcoin",
-            "ic_acc_currency_pound",
-            "ic_acc_currency_ruble",
-            "ic_acc_euro_symbol",
-            "ic_acc_payment_card",
-            "ic_acc_payments",
-            "ic_acc_universal_currency_alt",
-            "ic_acc_wallet"
-        )
     }
 }
