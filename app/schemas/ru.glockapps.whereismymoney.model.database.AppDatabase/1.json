@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "ef14060cdabb9db6da85958e37794591",
+    "identityHash": "03ef2938a92bb8b6feb5c03cdc499457",
     "entities": [
       {
         "tableName": "ACCOUNT",
@@ -265,11 +265,180 @@
             "ID"
           ]
         }
+      },
+      {
+        "tableName": "TRANSACTIONS",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ACCOUNT_ID` INTEGER NOT NULL, `CATEGORY_ID` INTEGER NOT NULL, `TARGET_ACCOUNT_ID` INTEGER NOT NULL, `TYPE` TEXT NOT NULL, `SOURCE_AMOUNT` REAL NOT NULL, `SOURCE_CURRENCY` TEXT NOT NULL, `TARGET_AMOUNT` REAL, `TARGET_CURRENCY` REAL, `FX_RATE` REAL, `CREATION_DATE` INTEGER NOT NULL, `CREATION_TIME` INTEGER NOT NULL, `COMMENT` TEXT NOT NULL, FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`CATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accountId",
+            "columnName": "ACCOUNT_ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryId",
+            "columnName": "CATEGORY_ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetAccountId",
+            "columnName": "TARGET_ACCOUNT_ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "TYPE",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceAmount",
+            "columnName": "SOURCE_AMOUNT",
+            "affinity": "REAL",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceCurrency",
+            "columnName": "SOURCE_CURRENCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetAmount",
+            "columnName": "TARGET_AMOUNT",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "targetCurrency",
+            "columnName": "TARGET_CURRENCY",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "fxRate",
+            "columnName": "FX_RATE",
+            "affinity": "REAL"
+          },
+          {
+            "fieldPath": "creationDate",
+            "columnName": "CREATION_DATE",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creationTime",
+            "columnName": "CREATION_TIME",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "comment",
+            "columnName": "COMMENT",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "ID"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_TRANSACTIONS_ACCOUNT_ID",
+            "unique": false,
+            "columnNames": [
+              "ACCOUNT_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_ACCOUNT_ID` ON `${TABLE_NAME}` (`ACCOUNT_ID`)"
+          },
+          {
+            "name": "index_TRANSACTIONS_CATEGORY_ID",
+            "unique": false,
+            "columnNames": [
+              "CATEGORY_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_CATEGORY_ID` ON `${TABLE_NAME}` (`CATEGORY_ID`)"
+          },
+          {
+            "name": "index_TRANSACTIONS_TARGET_ACCOUNT_ID",
+            "unique": false,
+            "columnNames": [
+              "TARGET_ACCOUNT_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_TARGET_ACCOUNT_ID` ON `${TABLE_NAME}` (`TARGET_ACCOUNT_ID`)"
+          },
+          {
+            "name": "index_TRANSACTIONS_TYPE",
+            "unique": false,
+            "columnNames": [
+              "TYPE"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_TYPE` ON `${TABLE_NAME}` (`TYPE`)"
+          },
+          {
+            "name": "index_TRANSACTIONS_CREATION_DATE",
+            "unique": false,
+            "columnNames": [
+              "CREATION_DATE"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_CREATION_DATE` ON `${TABLE_NAME}` (`CREATION_DATE`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "ACCOUNT",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "ACCOUNT_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          },
+          {
+            "table": "ACCOUNT",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "TARGET_ACCOUNT_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          },
+          {
+            "table": "CATEGORY",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "CATEGORY_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          }
+        ]
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ef14060cdabb9db6da85958e37794591')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '03ef2938a92bb8b6feb5c03cdc499457')"
     ]
   }
 }
