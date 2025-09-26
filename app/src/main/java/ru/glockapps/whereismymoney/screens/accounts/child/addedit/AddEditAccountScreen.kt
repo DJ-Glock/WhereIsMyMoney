@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -59,16 +60,15 @@ import ru.glockapps.whereismymoney.common.composable.BasicTextField
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelector
 import ru.glockapps.whereismymoney.common.composable.NumericTextField
-import ru.glockapps.whereismymoney.common.models.account.AccountType
 import ru.glockapps.whereismymoney.common.models.impl.AccountGroupDropdownListItem
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
-import ru.glockapps.whereismymoney.model.defaults.Constants.DEFAULT_ACCOUNT_ICON_NAME
-import ru.glockapps.whereismymoney.model.defaults.Constants.EMPTY_STRING
-import ru.glockapps.whereismymoney.screens.accounts.child.addedit.AddEditAccountViewModel.Companion.ACCOUNT_ICON_NAMES
+import ru.glockapps.whereismymoney.model.defaults.AccountIcons.ACCOUNT_ICON_NAMES
+import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
+import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.string as AppText
 
@@ -95,8 +95,9 @@ fun AddEditAccountScreen(
         }
     }
 
-    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
-    AddEditAccountScreenContent(state, viewModel::onEvent, navigateTo)
+
+    val navigateUp = { navController.navigateUp() }
+    AddEditAccountScreenContent(state, viewModel::onEvent, navigateUp)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -105,21 +106,23 @@ fun AddEditAccountScreen(
 fun AddEditAccountScreenContent(
     state: AddEditAccountState,
     onEvent: (AddEditAccountEvent) -> Unit,
-    navigateTo: (RoutingNames) -> Unit,
+    navigateUp: () -> Boolean,
 ) {
     val focusManager = LocalFocusManager.current
     val colorPickerController = rememberColorPickerController()
 
     Scaffold {
         Box(modifier = Modifier.background(color = colorScheme.background)) {
-            BackHandler { navigateTo(RoutingNames.AccountsScreen) }
+            BackHandler { navigateUp() }
 
             Column(modifier = Modifier.fillMaxSize()) {
                 BasicToolbar(title = AppText.accounts_add_new_title)
 
-                Column(modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                ) {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -143,12 +146,7 @@ fun AddEditAccountScreenContent(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                val iconName =
-                                    when (state.iconName == EMPTY_STRING) {
-                                        true -> DEFAULT_ACCOUNT_ICON_NAME
-                                        false -> state.iconName
-                                    }
-
+                                val iconName = state.iconName.ifEmpty { DEFAULT_ACCOUNT_ICON_NAME }
                                 val tintColor =
                                     when (state.colorLong.compareTo(0) == 0) {
                                         true -> LocalContentColor.current
@@ -213,7 +211,8 @@ fun AddEditAccountScreenContent(
                                 HsvColorPicker(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .height(300.dp)
+                                        .width(200.dp)
+                                        .height(200.dp)
                                         .padding(8.dp),
                                     controller = colorPickerController,
                                     initialColor = iconColor,
@@ -224,7 +223,7 @@ fun AddEditAccountScreenContent(
                                 BrightnessSlider(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(32.dp)
+                                        .padding(8.dp)
                                         .height(35.dp),
                                     initialColor = iconColor,
                                     controller = colorPickerController,
@@ -363,7 +362,7 @@ fun AddEditAccountScreenContent(
                                     .padding(8.dp),
                             ) {
                                 focusManager.clearFocus()
-                                navigateTo(RoutingNames.AccountsScreen)
+                                navigateUp()
                             }
                         }
                         Column {
@@ -374,8 +373,7 @@ fun AddEditAccountScreenContent(
                                     .padding(8.dp),
                             ) {
                                 focusManager.clearFocus()
-                                onEvent(AddEditAccountEvent.SaveAccount)
-                                navigateTo(RoutingNames.AccountsScreen)
+                                onEvent(AddEditAccountEvent.SaveAccount(navigateUp))
                             }
                         }
                     }
@@ -392,7 +390,7 @@ fun AddEditAccountScreenPreview() {
         AddEditAccountScreenContent(
             state = AddEditAccountState(),
             onEvent = {},
-            navigateTo = {},
+            navigateUp = { -> true },
         )
     }
 }

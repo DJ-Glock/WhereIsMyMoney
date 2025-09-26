@@ -20,15 +20,15 @@
     <string name="datePickerNoSelectionDescription">Не выбраны начало или конец периода</string>
     <string name="dateInputNoInputDescription">Не заданы начало или конец периода</string>
 
+    <string name="archive">Архив</string>
     <string name="accounts">Счета</string>
-    <string name="accounts_archive">Архив</string>
     <string name="accounts_context_menu_edit">Изменить</string>
     <string name="accounts_context_menu_reorder">Изменить порядок</string>
     <string name="accounts_context_menu_show_archived">Показать архивные</string>
     <string name="accounts_context_menu_hide_archived">Скрыть архивные</string>
-    <string name="accounts_context_menu_archive">Архивировать</string>
-    <string name="accounts_context_menu_unarchive">Активировать</string>
-    <string name="accounts_context_menu_remove">Удалить</string>
+    <string name="context_menu_archive">Архивировать</string>
+    <string name="context_menu_unarchive">Активировать</string>
+    <string name="context_menu_remove">Удалить</string>
     <string name="accounts_context_menu_change_groups">Группы счетов</string>
 
     <string name="accounts_add_new_title">Добавление счета</string>
@@ -47,19 +47,39 @@
     <string name="account_group">Группа</string>
     <string name="account_group_add_account_group_title">Введите название группы</string>
     <string name="account_group_edit_account_group_title">Переименование группы</string>
+    <string name="category_context_menu_convert_to_parent">Преобразовать в категорию</string>
+    <string name="category_context_menu_convert_to_child">Преобразовать в подкатегорию</string>
     <string name="account_group_group_already_exists">Такая группа уже есть</string>
     <string name="account_group_name_empty">Имя группы пустое</string>
     <string name="account_group_remove_title">Удалить группу счетов?</string>
     <string name="account_group_remove_description">Счета будут перенесены в пустую группу по умолчанию.</string>
-
     <string name="accounts_archive_title">Архивация счета</string>
     <string name="accounts_archive_description">Счет будет помечен, как архивный, история транзакций будет сохранена.</string>
     <string name="accounts_unarchive_title">Активация счета</string>
     <string name="accounts_unarchive_description">Счет будет активирован обратно.</string>
-
     <string name="accounts_remove_title">Удаление счета</string>
     <string name="accounts_remove_description">Данные по счету, включая все транзакции, будут удалены безвозвратно!</string>
 
+    <string name="categories">Категории</string>
+    <string name="expenses">Расходы</string>
+    <string name="income">Доход</string>
+    <string name="expense">Расход</string>
+    <string name="expenses_add_category">Добавить</string>
+    <string name="expenses_add_subcategory">Добавить подкатегорию</string>
+    <string name="expenses_add_category_title">Новая категория расходов</string>
+    <string name="expenses_category_name">Название</string>
+    <string name="expenses_category_name_empty">Введите название</string>
+    <string name="income_add_category">Добавить</string>
+    <string name="income_add_category_title">Новая категория доходов</string>
+    <string name="edit_category_title">Изменить</string>
+    <string name="remove_category_title">Удалить %1$s?</string>
+    <string name="remove_category_description">Все связанные транзакции будут удалены! Действие необратимо!\nДля того, чтобы скрыть категорию, используйте функцию архивации.</string>
+    <string name="archive_category_title">Архивировать %1$s?</string>
+    <string name="archive_category_description">Категория будет скрыта, транзакции будут доступны в истории.</string>
+    <string name="unarchive_category_title">Восстановить %1$s?</string>
+    <string name="unarchive_category_description">Категория будет вновь доступна для использования.</string>
+    <string name="convert_category_to_parent_title">Преобразовать %1$s в категорию?</string>
+    <string name="convert_category_to_parent_description">Подкатегория будет преобразована в категорию.</string>
 
     <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>

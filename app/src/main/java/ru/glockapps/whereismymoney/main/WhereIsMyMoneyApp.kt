@@ -3,23 +3,34 @@ package ru.glockapps.whereismymoney.main
 import android.Manifest
 import android.annotation.SuppressLint
 import android.content.res.Resources
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
@@ -32,6 +43,8 @@ import ru.glockapps.whereismymoney.common.composable.PermissionDialog
 import ru.glockapps.whereismymoney.common.composable.RationaleDialog
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
+import ru.glockapps.whereismymoney.R.drawable as AppIcon
+import ru.glockapps.whereismymoney.R.string as AppText
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -43,6 +56,7 @@ fun WhereIsMyMoneyApp() {
         RequestNotificationPermissionDialog()
         Surface {
             val appState = rememberAppState(navController = navController)
+            var navigationState: RoutingNames by remember { mutableStateOf(RoutingNames.AccountsScreen) }
 
             Scaffold(
                 snackbarHost = {
@@ -54,11 +68,59 @@ fun WhereIsMyMoneyApp() {
                         },
                     )
                 },
-//                bottomBar = {
-//                    BottomAppBar({ })
-//                },
+                bottomBar = {
+                    BottomAppBar({
+                        NavigationBarItem(
+                            selected = navigationState == RoutingNames.AccountsScreen,
+                            onClick = {
+                                navigationState = RoutingNames.AccountsScreen
+                                navController.navigate(RoutingNames.AccountsScreen) {
+                                    navController.currentDestination?.route?.let { currentRoute ->
+                                        popUpTo(currentRoute) { inclusive = true }
+                                    }
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(AppIcon.ic_nav_accounts),
+                                    contentDescription = "",
+                                    modifier = Modifier.size(32.dp),
+                                    tint = Color.Unspecified,
+                                )
+                            },
+                            label = {
+                                Text(stringResource(AppText.accounts))
+                            }
+                        )
+
+                        NavigationBarItem(
+                            selected = navigationState == RoutingNames.CategoriesScreen,
+                            onClick = {
+                                navigationState = RoutingNames.CategoriesScreen
+                                navController.navigate(RoutingNames.CategoriesScreen) {
+                                    navController.currentDestination?.route?.let { currentRoute ->
+                                        popUpTo(currentRoute) { inclusive = true }
+                                    }
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(AppIcon.ic_nav_expenses),
+                                    contentDescription = "",
+                                    modifier = Modifier.size(32.dp),
+                                    tint = Color.Unspecified,
+                                )
+                            },
+                            label = {
+                                Text(stringResource(AppText.categories))
+                            }
+                        )
+                    })
+                },
                 content = { paddingValues ->
-                    Navigation(navController)
+                    Box(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
+                        Navigation(navController)
+                    }
                 }
             )
         }

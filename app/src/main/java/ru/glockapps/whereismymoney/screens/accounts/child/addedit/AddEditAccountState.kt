@@ -3,7 +3,7 @@ package ru.glockapps.whereismymoney.screens.accounts.child.addedit
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.fromColorLong
 import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
-import ru.glockapps.whereismymoney.common.models.account.AccountType
+import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.common.models.impl.AccountGroupDropdownListItem
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup

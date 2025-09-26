@@ -19,4 +19,7 @@ data class AccountsState(
     val removingAccount: Boolean = false,
 
     val settings: Settings = Settings(1, false, PriceCurrency.DEFAULT_CURRENCY),
-)
+) {
+    val archivedAccountsExist
+        get() = archivedAccounts.isNotEmpty()
+}

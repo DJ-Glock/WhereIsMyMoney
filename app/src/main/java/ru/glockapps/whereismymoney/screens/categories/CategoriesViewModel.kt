@@ -1,0 +1,68 @@
+package ru.glockapps.whereismymoney.screens.categories
+
+import androidx.lifecycle.viewModelScope
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
+import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.entities.Settings
+import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import javax.inject.Inject
+
+@HiltViewModel
+class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+
+    private val categoryDao = appDatabase.categoryDao()
+    private val settingsDao = appDatabase.settingsDao()
+
+    private val settings = settingsDao.selectSettings()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), Settings())
+
+    private val activeCategories = categoryDao.selectActiveParentCategories()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+    private val archivedCategories = categoryDao.selectArchivedParentCategories()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+    private val _state = MutableStateFlow(CategoriesState())
+
+    val state = combine(
+        _state,
+        activeCategories,
+        archivedCategories,
+        settings
+    ) { state, activeCategories, archivedCategories, settings ->
+        val categoriesAndAmounts = activeCategories.associateWith { category -> 0.0 }
+        state.copy(
+            categoriesAndAmounts = categoriesAndAmounts,
+            archivedCategories = archivedCategories,
+            settings = settings
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CategoriesState())
+
+
+    fun onEvent(event: CategoriesEvent) {
+        when (event) {
+            is CategoriesEvent.SwitchCategoryType -> {
+                val newCategoryType = when (state.value.categoryType) {
+                    CategoryType.EXPENSE -> CategoryType.INCOME
+                    CategoryType.INCOME -> CategoryType.EXPENSE
+                }
+
+                _state.update { it.copy(categoryType = newCategoryType) }
+            }
+
+            is CategoriesEvent.EnableDisableEditingMode -> {
+                val newState = state.value.editingMode.not()
+                _state.update { it.copy(editingMode = newState) }
+            }
+
+            is CategoriesEvent.HideShowArchived -> {
+                val newState = state.value.showingArchived.not()
+                _state.update { it.copy(showingArchived = newState) }
+            }
+        }
+    }
+}

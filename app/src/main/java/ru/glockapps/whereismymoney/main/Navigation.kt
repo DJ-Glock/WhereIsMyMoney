@@ -9,6 +9,8 @@ import androidx.navigation.toRoute
 import ru.glockapps.whereismymoney.screens.accounts.AccountsScreen
 import ru.glockapps.whereismymoney.screens.accounts.child.addedit.AddEditAccountScreen
 import ru.glockapps.whereismymoney.screens.accounts.child.group.AccountGroupsScreen
+import ru.glockapps.whereismymoney.screens.categories.CategoriesScreen
+import ru.glockapps.whereismymoney.screens.categories.child.AddEditCategoryScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -29,6 +31,40 @@ fun Navigation(navController: NavHostController) {
 
         composable<RoutingNames.AccountGroupsScreen> {
             AccountGroupsScreen(navController)
+        }
+
+        composable<RoutingNames.CategoriesScreen> {
+            CategoriesScreen(navController)
+        }
+
+        composable<RoutingNames.AddCategoryScreen> {
+            val args = it.toRoute<RoutingNames.AddCategoryScreen>()
+            AddEditCategoryScreen(navController, args.categoryType, position = args.position)
+        }
+
+        composable<RoutingNames.AddChildCategoryScreen> {
+            val args = it.toRoute<RoutingNames.AddChildCategoryScreen>()
+            AddEditCategoryScreen(
+                navController,
+                args.categoryType,
+                parentCategoryId = args.parentCategoryId,
+                position = args.position
+            )
+        }
+
+        composable<RoutingNames.EditCategoryScreen> {
+            val args = it.toRoute<RoutingNames.EditCategoryScreen>()
+            AddEditCategoryScreen(navController, args.categoryType, editedCategoryId = args.categoryId)
+        }
+
+        composable<RoutingNames.EditChildCategoryScreen> {
+            val args = it.toRoute<RoutingNames.EditChildCategoryScreen>()
+            AddEditCategoryScreen(
+                navController,
+                args.categoryType,
+                editedCategoryId = args.categoryId,
+                args.parentCategoryId
+            )
         }
     }
 }

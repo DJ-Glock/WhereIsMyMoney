@@ -3,9 +3,10 @@ package ru.glockapps.whereismymoney.model.database.entities
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
-import ru.glockapps.whereismymoney.common.models.account.AccountType
+import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.serializers.CurrencyAsStringSerializer
 import java.time.LocalDateTime
 import java.util.Currency
@@ -21,6 +22,7 @@ import kotlin.math.abs
             onDelete = ForeignKey.SET_DEFAULT,
         ),
     ],
+    indices = [Index("GROUP_ID")]
 )
 data class Account(
     @PrimaryKey(true) @ColumnInfo("ID") val id: Int = 0,

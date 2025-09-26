@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.common.models.account
+package ru.glockapps.whereismymoney.model.enums.account
 
 import ru.glockapps.whereismymoney.R.string as AppText
 
