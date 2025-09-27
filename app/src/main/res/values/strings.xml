@@ -81,6 +81,11 @@
     <string name="convert_category_to_parent_title">Convert %1$s to category?</string>
     <string name="convert_category_to_parent_description">Subcategory will be converted to category.</string>
 
+    <string name="new_income_transaction">New income transaction</string>
+    <string name="new_expense_transaction">New expense transaction</string>
+    <string name="new_transfer_transaction">New transfer</string>
+    <string name="new_correction_transaction">Balance correction</string>
+
     <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>
     <string name="request_notification_permission">Request permission</string>

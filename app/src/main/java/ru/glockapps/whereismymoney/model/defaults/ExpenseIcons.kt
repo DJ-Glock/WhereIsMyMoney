@@ -86,8 +86,6 @@ object ExpenseIcons {
         "ic_exp_local_cafe",
         "ic_exp_local_dining",
         "ic_exp_local_gas_station",
-        "ic_exp_local_gas_station",
-        "ic_exp_local_parking",
         "ic_exp_local_parking",
         "ic_exp_local_pizza",
         "ic_exp_local_taxi",

@@ -82,7 +82,7 @@ fun WhereIsMyMoneyApp() {
                             },
                             icon = {
                                 Icon(
-                                    painter = painterResource(AppIcon.ic_nav_accounts),
+                                    painter = painterResource(AppIcon.ic_btn_accounts),
                                     contentDescription = "",
                                     modifier = Modifier.size(32.dp),
                                     tint = Color.Unspecified,
@@ -105,7 +105,7 @@ fun WhereIsMyMoneyApp() {
                             },
                             icon = {
                                 Icon(
-                                    painter = painterResource(AppIcon.ic_nav_expenses),
+                                    painter = painterResource(AppIcon.ic_btn_categories),
                                     contentDescription = "",
                                     modifier = Modifier.size(32.dp),
                                     tint = Color.Unspecified,

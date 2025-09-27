@@ -73,7 +73,7 @@ fun AccountGroupsScreenContent(
                     IconButton(onClick = {
                         onEvent(AccountGroupEvent.OpenAddNewGroupDialog)
                     }) {
-                        Icon(painterResource(AppIcon.ic_plus), contentDescription = "")
+                        Icon(painterResource(AppIcon.ic_btn_plus), contentDescription = "")
                     }
                 })
 
