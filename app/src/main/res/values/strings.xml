@@ -84,7 +84,15 @@
     <string name="new_income_transaction">New income transaction</string>
     <string name="new_expense_transaction">New expense transaction</string>
     <string name="new_transfer_transaction">New transfer</string>
+    <string name="new_refund_transaction">New refund</string>
     <string name="new_correction_transaction">Balance correction</string>
+    <string name="select_account">Select account</string>
+    <string name="select_category">Select category</string>
+    <string name="note">Note</string>
+    <string name="enter_correct_amount">Please enter correct amount</string>
+    <string name="select_correct_category">Please select category</string>
+    <string name="select_correct_account">Please select account</string>
+    <string name="select_correct_target_account">Please select target account</string>
 
     <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>

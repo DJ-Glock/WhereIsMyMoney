@@ -5,13 +5,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toColorLong
@@ -32,16 +33,16 @@ fun CategoriesPopup(
     categoryType: CategoryType,
     onSelectCategory: (Int) -> Unit,
 ) {
-    Popup(onDismissRequest = { onDismiss() }) {
+    Popup(alignment = Alignment.BottomStart, onDismissRequest = { onDismiss() }) {
         BackHandler { onDismiss() }
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .background(colorScheme.background),
-            verticalArrangement = Arrangement.Bottom,
+            verticalArrangement = Arrangement.Top,
         ) {
+            HorizontalDivider(color = colorScheme.primary)
             CategoriesGrid(
                 categories = categories,
                 editingMode = false,

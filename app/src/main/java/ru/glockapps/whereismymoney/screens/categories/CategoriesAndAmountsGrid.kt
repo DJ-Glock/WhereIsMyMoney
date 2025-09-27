@@ -21,15 +21,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.fromColorLong
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
-import ru.glockapps.whereismymoney.R.drawable as AppIcon
-import ru.glockapps.whereismymoney.R.string as AppText
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.main.getResourceId
@@ -37,7 +34,8 @@ import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
-import kotlin.text.ifEmpty
+import ru.glockapps.whereismymoney.R.drawable as AppIcon
+import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 fun CategoriesAndAmountsGrid(
@@ -46,7 +44,7 @@ fun CategoriesAndAmountsGrid(
     currencySymbol: String,
     categoryType: CategoryType,
     navigateTo: (RoutingNames) -> Unit,
-    onClickAction: () -> Unit,
+    onClickAction: (Int) -> Unit,
 ) {
     LazyVerticalGrid(
         horizontalArrangement = Arrangement.Center,
@@ -62,7 +60,7 @@ fun CategoriesAndAmountsGrid(
             val amount = categoryAndAmount.value
             val color = when (category.colorLong) {
                 0L -> Color.Unspecified
-                else -> Color.fromColorLong(category.colorLong)
+                else -> category.color
             }
 
             Column(
@@ -91,7 +89,9 @@ fun CategoriesAndAmountsGrid(
                                     )
                                 )
 
-                                false -> { onClickAction() } // TODO: open add transaction screen
+                                false -> {
+                                    onClickAction(category.id)
+                                }
                             }
                         },
                     contentAlignment = Alignment.Center

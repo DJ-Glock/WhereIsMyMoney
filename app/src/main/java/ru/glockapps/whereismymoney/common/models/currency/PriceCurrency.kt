@@ -1,5 +1,6 @@
 package ru.glockapps.cafemanager.common.models.currency
 
+import android.icu.text.DecimalFormatSymbols
 import ru.glockapps.cafemanager.common.models.impl.CurrencyDropdownListItem
 import java.text.NumberFormat
 import java.util.Currency
@@ -7,7 +8,11 @@ import java.util.Locale
 
 object PriceCurrency {
     const val DEFAULT_CURRENCY_CODE = "EUR"
-    val DEFAULT_CURRENCY = Currency.getInstance(DEFAULT_CURRENCY_CODE)
+    const val MAX_DECIMAL_LENGTH: Int = 2
+
+    val DEFAULT_CURRENCY: Currency = Currency.getInstance(DEFAULT_CURRENCY_CODE)
+    val DECIMAL_SEPARATOR: String
+        get() = DecimalFormatSymbols.getInstance().decimalSeparator.toString()
 
     fun dropdownCountryList() = DEFAULT_CURRENCY_CODE_LIST
         .map { Currency.getInstance(it) }
@@ -19,14 +24,17 @@ object PriceCurrency {
 
     fun formatPrice(price: Double, symbol: String, locale: Locale = Locale.getDefault()): String {
         val priceFormatted = NumberFormat.getInstance(locale).format(price)
+        return formatPrice(priceFormatted, symbol, locale)
+    }
 
+    fun formatPrice(price: String, symbol: String, locale: Locale = Locale.getDefault()): String {
         return if (locale == Locale.US ||
             locale == Locale.CANADA ||
             COUNTRIES_WITH_SYMBOL_BEFORE_PRICE.any { it == locale.country }
         ) {
-            "$symbol$priceFormatted"
+            "$symbol$price"
         } else {
-            "$priceFormatted $symbol"
+            "$price $symbol"
         }
     }
 

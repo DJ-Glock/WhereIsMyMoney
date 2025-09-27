@@ -1,5 +1,7 @@
 package ru.glockapps.whereismymoney.model.database.entities
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.fromColorLong
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -48,6 +50,9 @@ data class Account(
 
     val archived: Boolean
         get() = closeTime != null
+
+    val color: Color
+        get() = Color.fromColorLong(colorLong)
 }
 
 fun List<Account>.sumUpBalance(): Double = this.filterNot { it.hidden }.sumOf { it.balance }

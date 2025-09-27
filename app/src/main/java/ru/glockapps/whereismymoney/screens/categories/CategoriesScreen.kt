@@ -83,7 +83,7 @@ fun CategoriesScreenContent(
                         onEvent(CategoriesEvent.EnableDisableEditingMode)
                     }) {
                         val tintColor = when (state.editingMode) {
-                            true -> colorScheme.inversePrimary
+                            true -> colorScheme.surfaceContainerLowest
                             false -> colorScheme.primary
                         }
                         Icon(painterResource(AppIcon.ic_btn_edit), tint = tintColor, contentDescription = "")
@@ -106,8 +106,8 @@ fun CategoriesScreenContent(
                         currencySymbol = state.settings.defaultCurrency.symbol,
                         categoryType = state.categoryType,
                         navigateTo = navigateTo,
-                        onClickAction = {
-                            // TODO: Open transactions screen
+                        onClickAction = { categoryId ->
+                            navigateTo(RoutingNames.AddTransactionForCategoryScreen(categoryId))
                         }
                     )
 

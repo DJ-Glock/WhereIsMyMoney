@@ -1,14 +1,37 @@
 package ru.glockapps.whereismymoney.screens.transaction.add
 
 import ru.glockapps.whereismymoney.model.database.entities.Account
+import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 
-data class AddTransactionState (
+data class AddTransactionState(
     val transactionType: TransactionType = TransactionType.EXPENSE,
     val accountId: Int? = null,
-    val account: Account? = null,
+
+    val sourceAccount: Account? = null,
     val targetAccount: Account? = null,
     val selectedCategory: Category? = null,
-    val selectedSubcategory: Category? = null,
-)
+    val selectedChildCategory: Category? = null,
+    val parentCategories: List<Category> = emptyList(),
+    val childCategories: List<Category> = emptyList(),
+    val groupsAndAccounts: Map<AccountGroup, List<Account>> = emptyMap(),
+
+    val amount: String = "",
+    val comment: String = "",
+
+    val showingContextMenu: Boolean = false,
+    val showingCategoriesPopup: Boolean = false,
+    val choosingSourceAccount: Boolean = false,
+    val choosingTargetAccount: Boolean = false,
+) {
+    val categoryType: CategoryType
+        get() = when (transactionType) {
+            TransactionType.INCOME -> CategoryType.INCOME
+            else -> CategoryType.EXPENSE
+        }
+
+    val categoriesToChoose: List<Category>
+        get() = parentCategories.filter { it.type == categoryType }
+}

@@ -5,8 +5,13 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
+import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DEFAULT_CURRENCY
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import ru.glockapps.whereismymoney.model.serializers.CurrencyAsStringSerializer
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.Currency
 
 @Entity(
     tableName = "TRANSACTIONS",
@@ -41,13 +46,13 @@ import java.time.LocalDateTime
 data class Transaction(
     @PrimaryKey(true) @ColumnInfo("ID") val id: Int = 0,
     @ColumnInfo("ACCOUNT_ID") val accountId: Int = 0,
-    @ColumnInfo("CATEGORY_ID") val categoryId: Int = 0,
-    @ColumnInfo("TARGET_ACCOUNT_ID") val targetAccountId: Int = 0,
-    @ColumnInfo("TYPE") val type: String = "",
+    @ColumnInfo("CATEGORY_ID") val categoryId: Int? = null,
+    @ColumnInfo("TARGET_ACCOUNT_ID") val targetAccountId: Int? = null,
+    @ColumnInfo("TYPE") val type: TransactionType = TransactionType.EXPENSE,
     @ColumnInfo("SOURCE_AMOUNT") val sourceAmount: Double = 0.0,
-    @ColumnInfo("SOURCE_CURRENCY") val sourceCurrency: String = "",
+    @ColumnInfo("SOURCE_CURRENCY") @Serializable(CurrencyAsStringSerializer::class) val sourceCurrency: Currency = DEFAULT_CURRENCY,
     @ColumnInfo("TARGET_AMOUNT") val targetAmount: Double? = null,
-    @ColumnInfo("TARGET_CURRENCY") val targetCurrency: Double? = null,
+    @ColumnInfo("TARGET_CURRENCY") @Serializable(CurrencyAsStringSerializer::class) val targetCurrency: Currency = DEFAULT_CURRENCY,
     @ColumnInfo("FX_RATE") val fxRate: Double? = null,
     @ColumnInfo("CREATION_DATE") val creationDate: LocalDate = LocalDate.now(),
     @ColumnInfo("CREATION_TIME") val creationTime: LocalDateTime = LocalDateTime.now(),

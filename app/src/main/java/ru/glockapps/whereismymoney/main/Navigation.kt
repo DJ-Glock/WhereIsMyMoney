@@ -11,6 +11,7 @@ import ru.glockapps.whereismymoney.screens.accounts.child.addedit.AddEditAccount
 import ru.glockapps.whereismymoney.screens.accounts.child.group.AccountGroupsScreen
 import ru.glockapps.whereismymoney.screens.categories.CategoriesScreen
 import ru.glockapps.whereismymoney.screens.categories.child.AddEditCategoryScreen
+import ru.glockapps.whereismymoney.screens.transaction.add.AddTransactionScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,6 +66,11 @@ fun Navigation(navController: NavHostController) {
                 editedCategoryId = args.categoryId,
                 args.parentCategoryId
             )
+        }
+
+        composable<RoutingNames.AddTransactionForCategoryScreen> {
+            val args = it.toRoute<RoutingNames.AddTransactionForCategoryScreen>()
+            AddTransactionScreen(navController, categoryId = args.categoryId)
         }
     }
 }

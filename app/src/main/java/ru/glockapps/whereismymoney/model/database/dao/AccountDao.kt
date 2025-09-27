@@ -33,6 +33,9 @@ interface AccountDao {
     @Query("SELECT * FROM ACCOUNT WHERE ID = :id")
     suspend fun selectAccountById(id: Int): Account
 
+    @Query("SELECT * FROM ACCOUNT WHERE ID = :id")
+    fun selectAccountByIdFlow(id: Int): Flow<Account>
+
     @Insert
     suspend fun insert(account: Account)
 

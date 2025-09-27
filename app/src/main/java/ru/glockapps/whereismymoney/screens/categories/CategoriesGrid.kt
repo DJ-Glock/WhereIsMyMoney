@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.fromColorLong
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -48,7 +47,7 @@ fun CategoriesGrid(
         items(categories) { category ->
             val color = when (category.colorLong) {
                 0L -> Color.Unspecified
-                else -> Color.fromColorLong(category.colorLong)
+                else -> category.color
             }
 
             Column(
