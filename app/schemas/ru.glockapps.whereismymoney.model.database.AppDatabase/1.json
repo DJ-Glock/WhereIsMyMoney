@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "03ef2938a92bb8b6feb5c03cdc499457",
+    "identityHash": "642283ca586e5ed5a4e08f26fb33b642",
     "entities": [
       {
         "tableName": "ACCOUNT",
@@ -268,7 +268,7 @@
       },
       {
         "tableName": "TRANSACTIONS",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ACCOUNT_ID` INTEGER NOT NULL, `CATEGORY_ID` INTEGER NOT NULL, `TARGET_ACCOUNT_ID` INTEGER NOT NULL, `TYPE` TEXT NOT NULL, `SOURCE_AMOUNT` REAL NOT NULL, `SOURCE_CURRENCY` TEXT NOT NULL, `TARGET_AMOUNT` REAL, `TARGET_CURRENCY` REAL, `FX_RATE` REAL, `CREATION_DATE` INTEGER NOT NULL, `CREATION_TIME` INTEGER NOT NULL, `COMMENT` TEXT NOT NULL, FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`CATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ACCOUNT_ID` INTEGER NOT NULL, `CATEGORY_ID` INTEGER, `TARGET_ACCOUNT_ID` INTEGER, `TYPE` TEXT NOT NULL, `SOURCE_AMOUNT` REAL NOT NULL, `SOURCE_CURRENCY` TEXT NOT NULL, `TARGET_AMOUNT` REAL, `TARGET_CURRENCY` TEXT NOT NULL, `FX_RATE` REAL, `CREATION_DATE` INTEGER NOT NULL, `CREATION_TIME` INTEGER NOT NULL, `COMMENT` TEXT NOT NULL, FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`CATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -285,14 +285,12 @@
           {
             "fieldPath": "categoryId",
             "columnName": "CATEGORY_ID",
-            "affinity": "INTEGER",
-            "notNull": true
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "targetAccountId",
             "columnName": "TARGET_ACCOUNT_ID",
-            "affinity": "INTEGER",
-            "notNull": true
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "type",
@@ -320,7 +318,8 @@
           {
             "fieldPath": "targetCurrency",
             "columnName": "TARGET_CURRENCY",
-            "affinity": "REAL"
+            "affinity": "TEXT",
+            "notNull": true
           },
           {
             "fieldPath": "fxRate",
@@ -438,7 +437,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '03ef2938a92bb8b6feb5c03cdc499457')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '642283ca586e5ed5a4e08f26fb33b642')"
     ]
   }
 }

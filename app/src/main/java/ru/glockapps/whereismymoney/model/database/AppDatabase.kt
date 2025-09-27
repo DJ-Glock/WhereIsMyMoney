@@ -8,6 +8,7 @@ import ru.glockapps.whereismymoney.model.database.converters.CategoryTypeConvert
 import ru.glockapps.whereismymoney.model.database.converters.CurrencyConverter
 import ru.glockapps.whereismymoney.model.database.converters.LocalDateConverter
 import ru.glockapps.whereismymoney.model.database.converters.LocalDateTimeConverter
+import ru.glockapps.whereismymoney.model.database.converters.TransactionTypeConverter
 import ru.glockapps.whereismymoney.model.database.dao.AccountDao
 import ru.glockapps.whereismymoney.model.database.dao.AccountGroupDao
 import ru.glockapps.whereismymoney.model.database.dao.CategoryDao
@@ -29,6 +30,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
     CurrencyConverter::class,
     LocalDateTimeConverter::class,
     LocalDateConverter::class,
+    TransactionTypeConverter::class
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao

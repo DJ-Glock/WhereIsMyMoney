@@ -28,6 +28,9 @@ interface CategoryDao {
     @Query("SELECT * FROM CATEGORY WHERE ID = :id")
     suspend fun selectCategoryById(id: Int): Category
 
+    @Query("SELECT * FROM CATEGORY WHERE ID = :id")
+    fun selectCategoryByIdFlow(id: Int): Flow<Category>
+
     @Insert
     suspend fun insert(category: Category)
 

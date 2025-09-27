@@ -1,6 +1,36 @@
 package ru.glockapps.whereismymoney.screens.transaction.add
 
+import ru.glockapps.whereismymoney.model.database.entities.Account
+import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+
 sealed interface AddTransactionEvent {
+    class SetSelectedCategoryId(val id: Int) : AddTransactionEvent
+    class SetSourceAccountId(val id: Int) : AddTransactionEvent
+    class SetTargetAccountId(val id: Int) : AddTransactionEvent
+
+    class SetTransactionType(val newType: TransactionType) : AddTransactionEvent
     object SwitchTransactionType : AddTransactionEvent
     object OpenContextMenu : AddTransactionEvent
+    object CloseContextMenu : AddTransactionEvent
+
+    object OpenSourceAccountPopup : AddTransactionEvent
+    object OpenTargetAccountPopup : AddTransactionEvent
+    object CloseAccountsPopup : AddTransactionEvent
+
+    object OpenCategoriesPopup : AddTransactionEvent
+    object CloseCategoriesPopup : AddTransactionEvent
+
+    class SetSourceAccount(val account: Account) : AddTransactionEvent
+    class SetTargetAccount(val account: Account) : AddTransactionEvent
+    class SetCategory(val category: Category) : AddTransactionEvent
+    class SetChildCategory(val category: Category) : AddTransactionEvent
+    class SetNote(val text: String) : AddTransactionEvent
+
+    class PressNumericButton(val buttonValue: String) : AddTransactionEvent
+    object PressBackspaceButton : AddTransactionEvent
+    object OpenCloseTimePicker : AddTransactionEvent
+    object PressNegativeButton : AddTransactionEvent
+    object PressDecimalSeparatorButton : AddTransactionEvent
+    class SaveTransaction(val navigateUp: () -> Boolean) : AddTransactionEvent
 }
