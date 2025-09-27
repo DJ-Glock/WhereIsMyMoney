@@ -153,7 +153,7 @@ fun AddEditCategoryScreenContent(
                 BasicToolbar(title = title) {
                     if (!state.isChildCategory) {
                         Icon(
-                            painter = painterResource(AppIcon.ic_vertical_dots),
+                            painter = painterResource(AppIcon.ic_btn_vertical_dots),
                             contentDescription = "",
                             tint = Color.Unspecified,
                             modifier = Modifier
@@ -377,7 +377,7 @@ fun AddEditCategoryScreenContent(
                                                 horizontalAlignment = Alignment.End
                                             ) {
                                                 Icon(
-                                                    painter = painterResource(AppIcon.ic_vertical_dots),
+                                                    painter = painterResource(AppIcon.ic_btn_vertical_dots),
                                                     contentDescription = "",
                                                     tint = Color.Unspecified,
                                                     modifier = Modifier
@@ -427,7 +427,7 @@ fun AddEditCategoryScreenContent(
                                             contentAlignment = Alignment.Center
                                         ) {
                                             Icon(
-                                                painter = painterResource(AppIcon.ic_plus),
+                                                painter = painterResource(AppIcon.ic_btn_plus),
                                                 contentDescription = "",
                                                 modifier = Modifier
                                                     .size(48.dp)
@@ -473,8 +473,8 @@ fun AddEditCategoryScreenContent(
                                             horizontalAlignment = Alignment.End
                                         ) {
                                             val icon = when (state.showingArchived) {
-                                                true -> AppIcon.ic_expand_down
-                                                false -> AppIcon.ic_expand_up
+                                                true -> AppIcon.ic_btn_expand_down
+                                                false -> AppIcon.ic_btn_expand_up
                                             }
 
                                             Icon(
@@ -554,7 +554,7 @@ fun AddEditCategoryScreenContent(
                                                                 horizontalAlignment = Alignment.End
                                                             ) {
                                                                 Icon(
-                                                                    painter = painterResource(AppIcon.ic_vertical_dots),
+                                                                    painter = painterResource(AppIcon.ic_btn_vertical_dots),
                                                                     contentDescription = "",
                                                                     tint = Color.Unspecified,
                                                                     modifier = Modifier

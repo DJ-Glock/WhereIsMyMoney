@@ -81,6 +81,11 @@
     <string name="convert_category_to_parent_title">Преобразовать %1$s в категорию?</string>
     <string name="convert_category_to_parent_description">Подкатегория будет преобразована в категорию.</string>
 
+    <string name="new_income_transaction">Новый приход</string>
+    <string name="new_expense_transaction">Новый расход</string>
+    <string name="new_transfer_transaction">Новый перевод</string>
+    <string name="new_correction_transaction">Коррекция баланса</string>
+
     <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>
     <string name="request_notification_permission">Запрос разрешения</string>

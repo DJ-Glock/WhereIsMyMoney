@@ -69,8 +69,8 @@ fun CategoriesScreenContent(
 
                 BasicToolbar(title = title, actions = {
                     val iconId = when (state.categoryType) {
-                        CategoryType.INCOME -> AppIcon.ic_income
-                        CategoryType.EXPENSE -> AppIcon.ic_expense
+                        CategoryType.INCOME -> AppIcon.ic_btn_income
+                        CategoryType.EXPENSE -> AppIcon.ic_btn_expense
                     }
 
                     IconButton(onClick = {
@@ -86,7 +86,7 @@ fun CategoriesScreenContent(
                             true -> colorScheme.inversePrimary
                             false -> colorScheme.primary
                         }
-                        Icon(painterResource(AppIcon.ic_edit), tint = tintColor, contentDescription = "")
+                        Icon(painterResource(AppIcon.ic_btn_edit), tint = tintColor, contentDescription = "")
                     }
                 })
 
@@ -141,8 +141,8 @@ fun CategoriesScreenContent(
                                             horizontalAlignment = Alignment.End
                                         ) {
                                             val icon = when (state.showingArchived) {
-                                                true -> AppIcon.ic_expand_down
-                                                false -> AppIcon.ic_expand_up
+                                                true -> AppIcon.ic_btn_expand_down
+                                                false -> AppIcon.ic_btn_expand_up
                                             }
 
                                             Icon(

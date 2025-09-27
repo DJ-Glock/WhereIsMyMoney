@@ -156,7 +156,7 @@ fun CategoriesAndAmountsGrid(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(AppIcon.ic_plus),
+                            painter = painterResource(AppIcon.ic_btn_plus),
                             contentDescription = "",
                             modifier = Modifier.size(48.dp),
                             tint = Color.Unspecified,

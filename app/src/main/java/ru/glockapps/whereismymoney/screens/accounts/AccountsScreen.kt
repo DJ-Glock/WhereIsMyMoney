@@ -78,7 +78,7 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                 IconButton(onClick = {
                     onEvent(AccountEvent.OpenScreenContextMenu)
                 }) {
-                    Icon(painterResource(AppIcon.ic_vertical_dots), contentDescription = "")
+                    Icon(painterResource(AppIcon.ic_btn_vertical_dots), contentDescription = "")
                 }
 
                 if (state.showingScreenContextMenu) {
@@ -170,8 +170,8 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                                     }
                                     Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
                                         val icon = when (state.showingArchived) {
-                                            true -> AppIcon.ic_expand_down
-                                            false -> AppIcon.ic_expand_up
+                                            true -> AppIcon.ic_btn_expand_down
+                                            false -> AppIcon.ic_btn_expand_up
                                         }
 
                                         Icon(
