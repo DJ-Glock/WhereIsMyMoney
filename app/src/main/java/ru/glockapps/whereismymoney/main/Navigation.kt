@@ -70,7 +70,7 @@ fun Navigation(navController: NavHostController) {
 
         composable<RoutingNames.AddTransactionForCategoryScreen> {
             val args = it.toRoute<RoutingNames.AddTransactionForCategoryScreen>()
-            AddTransactionScreen(navController, categoryId = args.categoryId)
+            AddTransactionScreen(navController, categoryId = args.categoryId, transactionType = args.transType)
         }
     }
 }

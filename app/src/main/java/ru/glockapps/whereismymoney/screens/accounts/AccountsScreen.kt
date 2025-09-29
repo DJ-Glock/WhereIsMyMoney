@@ -152,7 +152,8 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
 
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Row(
-                                    modifier = Modifier.padding(8.dp)
+                                    modifier = Modifier
+                                        .padding(8.dp)
                                         .clickable(
                                             onClick = {
                                                 onEvent(AccountEvent.HideShowArchived)
@@ -227,7 +228,7 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
     }
 
     if (state.removingAccount) {
-        RemoveConfirmationDialog (
+        RemoveConfirmationDialog(
             title = stringResource(AppText.accounts_remove_title),
             description = stringResource(AppText.accounts_remove_description),
             onDismissRequest = {
@@ -477,40 +478,31 @@ fun TablesScreenPreview() {
             state = AccountsState(
                 accounts = mapOf(
                     AccountGroup() to listOf(
-                        Account(
-                            0, "Wallet", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0,
-                            LocalDateTime.now(), null, false, 0, 1, "", 0,
-                        ),
+                        Account(0, "Wallet", Currency.getInstance("EUR"), AccountType.CURRENT),
                     ),
                     AccountGroup(1, "N26", 2, true) to listOf(
-                        Account(
-                            1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0,
-                            LocalDateTime.now(), null, false, 1, 2, "", 0,
-                        ),
-                        Account(
-                            2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT, 2500.0, 0.0,
-                            LocalDateTime.now(), null, false, 1, 3, "", 0,
-                        ),
+                        Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
+                        Account(2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT),
                     ),
                     AccountGroup(2, "DB", 3, false) to listOf(
                         Account(
-                            2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 100.0, 2500.0,
+                            2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 100.0, 200.0, 2500.0,
                             LocalDateTime.now(), null, false, 2, 4, "", 0,
                         ),
                     ),
                 ),
                 archivedAccounts = listOf(
                     Account(
-                        4, "DB MC old", Currency.getInstance("EUR"), AccountType.CREDIT, -1000.0, 1000.0,
+                        4, "DB MC old", Currency.getInstance("EUR"), AccountType.CREDIT, 0.0, -1000.0, 1000.0,
                         LocalDateTime.now(), LocalDateTime.now(), false, 2, 5, "", 0,
                     ),
                     Account(
-                        5, "DB MC old 1", Currency.getInstance("EUR"), AccountType.CREDIT, -1000.0, 1000.0,
+                        5, "DB MC old 1", Currency.getInstance("EUR"), AccountType.CREDIT, 0.0, -1000.0, 1000.0,
                         LocalDateTime.now(), LocalDateTime.now(), false, 2, 5, "", 0,
                     ),
                 ),
                 selectedAccount = Account(
-                    2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 100.0, 2500.0,
+                    2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT,0.0,  100.0, 2500.0,
                     LocalDateTime.now(), null, false, 2, 4, "", 0,
                 ),
                 showingContextMenu = false,

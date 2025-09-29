@@ -8,6 +8,8 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
+import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DEFAULT_CURRENCY
+import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.serializers.CurrencyAsStringSerializer
 import java.time.LocalDateTime
@@ -28,18 +30,20 @@ import kotlin.math.abs
 )
 data class Account(
     @PrimaryKey(true) @ColumnInfo("ID") val id: Int = 0,
-    @ColumnInfo("NAME") val name: String,
-    @ColumnInfo("CURRENCY") @Serializable(CurrencyAsStringSerializer::class) val currency: Currency,
-    @ColumnInfo("TYPE") val type: AccountType,
-    @ColumnInfo("BALANCE") val balance: Double,
-    @ColumnInfo("CREDIT_LIMIT") val creditLimit: Double,
-    @ColumnInfo("OPEN_TIME") val openTime: LocalDateTime,
-    @ColumnInfo("CLOSE_TIME") val closeTime: LocalDateTime?,
-    @ColumnInfo("IS_HIDDEN") val hidden: Boolean,
-    @ColumnInfo("GROUP_ID", defaultValue = "0") val groupId: Int,
-    @ColumnInfo("POSITION") val position: Int,
-    @ColumnInfo("ICON_NAME") val iconName: String,
-    @ColumnInfo("COLOR") val colorLong: Long,
+    @ColumnInfo("NAME") val name: String = "",
+    @ColumnInfo("CURRENCY")
+    @Serializable(CurrencyAsStringSerializer::class) val currency: Currency = DEFAULT_CURRENCY,
+    @ColumnInfo("TYPE") val type: AccountType = AccountType.CURRENT,
+    @ColumnInfo("INITIAL_BALANCE") val initialBalance: Double = 0.0,
+    @ColumnInfo("BALANCE") val balance: Double = initialBalance,
+    @ColumnInfo("CREDIT_LIMIT") val creditLimit: Double = 0.0,
+    @ColumnInfo("OPEN_TIME") val openTime: LocalDateTime = LocalDateTime.now(),
+    @ColumnInfo("CLOSE_TIME") val closeTime: LocalDateTime? = null,
+    @ColumnInfo("IS_HIDDEN") val hidden: Boolean = false,
+    @ColumnInfo("GROUP_ID", defaultValue = "0") val groupId: Int = 0,
+    @ColumnInfo("POSITION") val position: Int = 0,
+    @ColumnInfo("ICON_NAME") val iconName: String = DEFAULT_ACCOUNT_ICON_NAME,
+    @ColumnInfo("COLOR") val colorLong: Long = 0,
 ) {
     val creditLeft: Double
         get() {

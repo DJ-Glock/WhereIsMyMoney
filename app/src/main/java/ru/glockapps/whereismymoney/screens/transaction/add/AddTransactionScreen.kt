@@ -19,6 +19,7 @@ import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,6 +53,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -91,6 +93,7 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @ExperimentalMaterial3Api
 fun AddTransactionScreen(
     navController: NavController,
+    transactionType: TransactionType? = null,
     accountId: Int? = null,
     categoryId: Int? = null,
     viewModel: AddTransactionViewModel = hiltViewModel()
@@ -100,6 +103,7 @@ fun AddTransactionScreen(
 
     LaunchedEffect(Unit) {
         if (!viewLoaded) {
+            transactionType?.let { viewModel.onEvent(AddTransactionEvent.SetTransactionType(it)) }
             categoryId?.let { viewModel.onEvent(AddTransactionEvent.SetSelectedCategoryId(it)) }
             accountId?.let { viewModel.onEvent(AddTransactionEvent.SetSourceAccountId(it)) }
             viewLoaded = true
@@ -294,6 +298,7 @@ fun AddTransactionScreenContent(
                         onValueChange = {
                             onEvent(AddTransactionEvent.SetNote(it))
                         },
+                        keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences)
                     )
                 }
 
@@ -307,6 +312,7 @@ fun AddTransactionScreenContent(
                             listOf(MINUS_SYMBOL, "1", "2", "3", CLOSE_SYMBOL),
                             listOf("", "", "0", DECIMAL_SEPARATOR, ENTER_SYMBOL)
                         )
+
                         else -> listOf(
                             listOf(DIVIDE_SYMBOL, "7", "8", "9", BACKSPACE_SYMBOL),
                             listOf(MULTIPLY_SYMBOL, "4", "5", "6", CALENDAR_SYMBOL),
@@ -392,6 +398,7 @@ fun CalculatorRow(
                                     else -> {}
                                 }
                             }
+
                             else -> onEvent(AddTransactionEvent.PressNumericButton(value))
                         }
                     })
@@ -719,7 +726,7 @@ fun AddTransactionScreenContentPreview() {
             state = AddTransactionState(
                 transactionType = TransactionType.TRANSFER,
                 sourceAccount = Account(
-                    1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0,
+                    1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
                     LocalDateTime.now(), null, false, 1, 2, "ic_acc_account_balance_wallet", -35388679388135424,
                 ),
                 selectedCategory = Category(

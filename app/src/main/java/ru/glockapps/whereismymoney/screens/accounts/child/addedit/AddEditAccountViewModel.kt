@@ -141,13 +141,12 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                         val accountPosition = (accountsWithGroups.value[group]?.size ?: 0) + 1
                         val account = Account(
                             id = 0,
-                            name = state.value.accountName,
+                            name = state.value.accountName.trim(),
                             currency = state.value.currency,
                             type = state.value.accountType,
-                            balance = state.value.balance.toDoubleOrNull() ?: 0.0,
+                            initialBalance = state.value.balance.toDoubleOrNull() ?: 0.0,
                             creditLimit = state.value.creditLimit.toDoubleOrNull()?.absoluteValue ?: 0.0,
                             openTime = LocalDateTime.now(),
-                            closeTime = null,
                             hidden = state.value.hidden,
                             iconName = state.value.iconName,
                             position = accountPosition,
@@ -159,18 +158,13 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                     } else {
                         state.value.selectedAccount?.let { selectedAccount ->
                             // Editing account
-                            val account = Account(
-                                id = selectedAccount.id,
-                                name = state.value.accountName,
+                            val account = selectedAccount.copy(
+                                name = state.value.accountName.trim(),
                                 currency = state.value.currency,
                                 type = state.value.accountType,
-                                balance = state.value.balance.toDoubleOrNull() ?: 0.0,
                                 creditLimit = state.value.creditLimit.toDoubleOrNull()?.absoluteValue ?: 0.0,
-                                openTime = LocalDateTime.now(),
-                                closeTime = selectedAccount.closeTime,
                                 hidden = state.value.hidden,
                                 iconName = state.value.iconName,
-                                position = state.value.position,
                                 groupId = state.value.accountGroup.id,
                                 colorLong = state.value.colorLong,
                             )

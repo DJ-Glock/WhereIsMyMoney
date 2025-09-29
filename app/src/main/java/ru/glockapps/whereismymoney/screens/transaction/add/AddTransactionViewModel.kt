@@ -241,7 +241,7 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                     type = state.value.transactionType,
                                     sourceAmount = delta,
                                     sourceCurrency = sourceAccount.currency,
-                                    comment = state.value.comment + " Old: $oldBalance New: $newBalance"
+                                    comment = state.value.comment
                                 )
                             }
                         }
@@ -272,9 +272,9 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             launchCatching { accountDao.update(newTargetAccount) }
                         }
                     }
-                }
 
-                event.navigateUp()
+                    event.navigateUp()
+                }
             }
 
             AddTransactionEvent.OpenSourceAccountPopup -> {

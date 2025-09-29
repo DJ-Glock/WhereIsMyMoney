@@ -121,7 +121,7 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                         // New category
                         val category = Category(
                             id = 0,
-                            name = state.value.categoryName,
+                            name = state.value.categoryName.trim(),
                             type = state.value.categoryType,
                             iconName = state.value.iconName,
                             colorLong = state.value.colorLong,
@@ -134,7 +134,7 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                         // Editing category
                         state.value.editedCategory?.let { editedCategory ->
                             val category = editedCategory.copy(
-                                name = state.value.categoryName,
+                                name = state.value.categoryName.trim(),
                                 iconName = state.value.iconName,
                                 colorLong = state.value.colorLong,
                             )
