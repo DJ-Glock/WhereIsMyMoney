@@ -23,7 +23,7 @@ object PriceCurrency {
         dropdownCountryList().first { (it.value as Currency).currencyCode == currencyCode }
 
     fun formatPrice(price: Double, symbol: String, locale: Locale = Locale.getDefault()): String {
-        val priceFormatted = NumberFormat.getInstance(locale).format(price)
+        val priceFormatted = String.format(locale = locale,"%.2f", price)
         return formatPrice(priceFormatted, symbol, locale)
     }
 

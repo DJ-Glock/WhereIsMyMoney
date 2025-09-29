@@ -217,29 +217,29 @@ fun AccountsPopupPreview() {
             accounts = mapOf(
                 AccountGroup() to listOf(
                     Account(
-                        0, "Wallet", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0,
+                        0, "Wallet", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
                         LocalDateTime.now(), null, false, 0, 1, "", 0,
                     ),
                 ),
                 AccountGroup(1, "N26", 2, true) to listOf(
                     Account(
-                        1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0,
+                        1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
                         LocalDateTime.now(), null, false, 1, 2, "", 0,
                     ),
                     Account(
-                        2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT, 2500.0, 0.0,
+                        2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 2500.0, 0.0,
                         LocalDateTime.now(), null, false, 1, 3, "", 0,
                     ),
                 ),
                 AccountGroup(2, "DB", 3, false) to listOf(
                     Account(
-                        2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 100.0, 2500.0,
+                        2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 0.0, 100.0, 2500.0,
                         LocalDateTime.now(), null, false, 2, 4, "", 0,
                     ),
                 ),
             ),
             accountToSkip = Account(
-                1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0,
+                1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
                 LocalDateTime.now(), null, false, 1, 2, "", 0,
             ),
             onDismiss = {},

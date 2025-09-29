@@ -39,6 +39,7 @@ import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
@@ -63,7 +64,7 @@ fun CategoriesScreenContent(
         Column(modifier = Modifier.fillMaxSize()) {
             Column {
                 val title = when (state.categoryType) {
-                    CategoryType.INCOME -> AppText.income
+                    CategoryType.INCOME -> AppText.incomes
                     CategoryType.EXPENSE -> AppText.expenses
                 }
 
@@ -107,7 +108,11 @@ fun CategoriesScreenContent(
                         categoryType = state.categoryType,
                         navigateTo = navigateTo,
                         onClickAction = { categoryId ->
-                            navigateTo(RoutingNames.AddTransactionForCategoryScreen(categoryId))
+                            val transactionType = when (state.categoryType) {
+                                CategoryType.INCOME -> TransactionType.INCOME
+                                else -> TransactionType.EXPENSE
+                            }
+                            navigateTo(RoutingNames.AddTransactionForCategoryScreen(categoryId, transactionType))
                         }
                     )
 

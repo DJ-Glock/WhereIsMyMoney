@@ -76,7 +76,7 @@ class AccountGroupViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                     )
                 } else {
                     _state.update { it.copy(showingAddNewGroupDialog = false) }
-                    val accountGroup = AccountGroup(0, event.accountGroupName, 0)
+                    val accountGroup = AccountGroup(0, groupName, 0)
                     launchCatching { accountGroupDao.upsert(accountGroup) }
                 }
             }
