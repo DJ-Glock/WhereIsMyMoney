@@ -17,6 +17,7 @@ data class AccountsState(
     val archivingAccount: Boolean = false,
     val unarchivingAccount: Boolean = false,
     val removingAccount: Boolean = false,
+    val swipedAccount: Account? = null,
 
     val settings: Settings = Settings(1, false, PriceCurrency.DEFAULT_CURRENCY),
 ) {

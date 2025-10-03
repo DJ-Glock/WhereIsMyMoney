@@ -34,8 +34,9 @@ fun RemoveConfirmationDialog(
     description: String,
     onDismissRequest: () -> Unit,
     onConfirmation: () -> Unit,
+    timer: Int = 5,
 ) {
-    var ticks by remember { mutableIntStateOf(5) }
+    var ticks by remember { mutableIntStateOf(timer) }
 
     LaunchedEffect(Unit) {
         while (ticks > 0) {

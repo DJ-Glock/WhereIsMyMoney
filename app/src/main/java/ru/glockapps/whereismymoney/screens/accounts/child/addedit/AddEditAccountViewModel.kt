@@ -25,11 +25,11 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
     private val accountGroupDao = appDatabase.accountGroupDao()
 
     private val accountsWithGroups = accountDao.selectActiveAccountsWithGroups()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyMap())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     private val groups = accountGroupDao.selectAccountGroups()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val activeGroups = accountGroupDao.selectGroupsInUse()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _state = MutableStateFlow(AddEditAccountState())
 

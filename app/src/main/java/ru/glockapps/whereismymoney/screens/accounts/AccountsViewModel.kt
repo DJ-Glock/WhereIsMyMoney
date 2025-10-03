@@ -22,13 +22,13 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
     private val settingsDao = appDatabase.settingsDao()
 
     private val accountsWithGroups = accountDao.selectActiveAccountsWithGroups()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyMap())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     private val groups = accountGroupDao.selectAccountGroups()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val archivedAccounts = accountDao.selectArchivedAccounts()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val settings = settingsDao.selectSettings()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), Settings())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
 
     private val _state = MutableStateFlow(AccountsState())
     private val stateOne =
@@ -39,7 +39,7 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
             archivedAccounts
         ) { state, accountsWithGroups, groups, archivedAccounts ->
             state.copy(accounts = accountsWithGroups, accountGroups = groups, archivedAccounts = archivedAccounts)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), AccountsState())
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AccountsState())
 
     val state = combine(stateOne, settings) { state, settings ->
         state.copy(settings = settings, showingArchived = settings.showArchived)
@@ -127,6 +127,15 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
                 val settings = state.value.settings.copy(showArchived = showingArchived)
                 launchCatching { settingsDao.update(settings) }
             }
+
+            is AccountEvent.SwipeReveal -> {
+                _state.update { it.copy(swipedAccount = event.account) }
+            }
+
+            is AccountEvent.SwipeClose -> {
+                _state.update { it.copy(swipedAccount = null) }
+            }
+
         }
     }
 }

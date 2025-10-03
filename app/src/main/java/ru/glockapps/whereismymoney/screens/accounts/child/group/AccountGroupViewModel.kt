@@ -20,7 +20,7 @@ class AccountGroupViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
 
     private val accountGroupDao = appDatabase.accountGroupDao()
     private val groups = accountGroupDao.selectAccountGroups()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     private val _state = MutableStateFlow(AccountGroupState())
     val state =

@@ -18,7 +18,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import ru.glockapps.whereismymoney.common.ext.dropdownSelector
 import ru.glockapps.whereismymoney.common.models.DropdownListItem
 import ru.glockapps.whereismymoney.common.theme.Typography
 
@@ -62,7 +61,9 @@ private fun CardEditor(
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(stringResource(title), style = Typography.bodyLarge, color = highlightColor)
@@ -87,6 +88,6 @@ fun CurrencyCardSelector(
     onNewValue: (DropdownListItem) -> Unit,
 ) {
     Card(modifier = modifier) {
-        DropdownSelector(label, options, selection, Modifier.dropdownSelector(), onNewValue)
+        DropdownSelector(label, options, selection, Modifier.fillMaxWidth(), onNewValue)
     }
 }

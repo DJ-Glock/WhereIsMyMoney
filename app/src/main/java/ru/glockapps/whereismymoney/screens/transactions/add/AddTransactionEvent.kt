@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.screens.transaction.add
+package ru.glockapps.whereismymoney.screens.transactions.add
 
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category

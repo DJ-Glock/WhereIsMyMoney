@@ -43,6 +43,8 @@ import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
+import ru.glockapps.whereismymoney.common.composable.swipe.ActionIcon
+import ru.glockapps.whereismymoney.common.composable.swipe.SwipeableItemWithActions
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -53,6 +55,7 @@ import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDateTime
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
@@ -92,7 +95,10 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     val groups = state.accounts.keys.toList().sortedBy { it.position }
                     groups.forEach { group ->
                         val accounts = state.accounts[group] ?: emptyList()
@@ -142,52 +148,50 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                 }
 
                 if (state.archivedAccountsExist) {
-                    Column {
-                        Column(
-                            modifier = Modifier.fillMaxHeight(),
-                            verticalArrangement = Arrangement.Bottom
-                        ) {
-                            val group = AccountGroup(0, stringResource(AppText.archive), Int.MAX_VALUE, false)
-                            val accounts = state.archivedAccounts.sortedBy { it.name }
+                    Column(
+                        modifier = Modifier.fillMaxHeight(),
+                        verticalArrangement = Arrangement.Bottom
+                    ) {
+                        val group = AccountGroup(0, stringResource(AppText.archive), Int.MAX_VALUE, false)
+                        val accounts = state.archivedAccounts.sortedBy { it.name }
 
-                            Card(modifier = Modifier.fillMaxWidth()) {
-                                Row(
-                                    modifier = Modifier
-                                        .padding(8.dp)
-                                        .clickable(
-                                            onClick = {
-                                                onEvent(AccountEvent.HideShowArchived)
-                                            }
-                                        ),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Column(modifier = Modifier.fillMaxWidth(0.5F)) {
-                                        Text(
-                                            text = group.name,
-                                            style = Typography.titleMedium,
-                                        )
-                                    }
-                                    Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                                        val icon = when (state.showingArchived) {
-                                            true -> AppIcon.ic_btn_expand_down
-                                            false -> AppIcon.ic_btn_expand_up
+                        Card(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .padding(8.dp)
+                                    .clickable(
+                                        onClick = {
+                                            onEvent(AccountEvent.HideShowArchived)
                                         }
-
-                                        Icon(
-                                            painter = painterResource(icon),
-                                            contentDescription = "",
-                                            modifier = Modifier
-                                                .size(32.dp),
-                                            tint = Color.Unspecified,
-                                        )
-                                    }
+                                    ),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(modifier = Modifier.fillMaxWidth(0.5F)) {
+                                    Text(
+                                        text = group.name,
+                                        style = Typography.titleMedium,
+                                    )
                                 }
-
-                                if (state.showingArchived) {
-                                    accounts.forEach { account ->
-                                        AccountsInGroup(state, onEvent, navigateTo, group, account)
+                                Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
+                                    val icon = when (state.showingArchived) {
+                                        true -> AppIcon.ic_btn_expand_down
+                                        false -> AppIcon.ic_btn_expand_up
                                     }
+
+                                    Icon(
+                                        painter = painterResource(icon),
+                                        contentDescription = "",
+                                        modifier = Modifier
+                                            .size(32.dp),
+                                        tint = Color.Unspecified,
+                                    )
+                                }
+                            }
+
+                            if (state.showingArchived) {
+                                accounts.forEach { account ->
+                                    AccountsInGroup(state, onEvent, navigateTo, group, account)
                                 }
                             }
                         }
@@ -266,58 +270,105 @@ fun AccountsInGroup(
             ),
         colors = CardDefaults.elevatedCardColors(),
     ) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.15f),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                val iconName = account.iconName.ifEmpty { DEFAULT_ACCOUNT_ICON_NAME }
-                val tintColor = when (account.colorLong.compareTo(0) == 0) {
-                    true -> LocalContentColor.current
-                    false -> account.color
-                }
+        val accountSwiped = account == state.swipedAccount
 
-                Icon(
-                    painter = painterResource(getResourceId(iconName)),
-                    contentDescription = "",
-                    modifier = Modifier.size(40.dp),
-                    tint = tintColor,
+        SwipeableItemWithActions(
+            isRevealed = accountSwiped,
+            modifier = Modifier.fillMaxHeight(),
+            actions = {
+                ActionIcon(
+                    modifier = Modifier.fillMaxHeight(),
+                    onClick = {
+                        navigateTo(RoutingNames.AddTransactionForAccountScreen(
+                            accountId = account.id,
+                            transactionType = TransactionType.EXPENSE)
+                        )
+                        onEvent(AccountEvent.SwipeClose)
+                    },
+                    backgroundColor = Color.Red,
+                    icon = painterResource(AppIcon.ic_btn_expense),
                 )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(0.7f)
-                    .padding(8.dp),
+                ActionIcon(
+                    modifier = Modifier.fillMaxHeight(),
+                    onClick = {
+                        navigateTo(RoutingNames.AddTransactionForAccountScreen(
+                            accountId = account.id,
+                            transactionType = TransactionType.INCOME)
+                        )
+                        onEvent(AccountEvent.SwipeClose)
+                    },
+                    backgroundColor = DarkGreen,
+                    icon = painterResource(AppIcon.ic_btn_income),
+                )
+                ActionIcon(
+                    modifier = Modifier.fillMaxHeight(),
+                    onClick = {
+                        navigateTo(RoutingNames.AddTransactionForAccountScreen(
+                            accountId = account.id,
+                            transactionType = TransactionType.TRANSFER)
+                        )
+                        onEvent(AccountEvent.SwipeClose)
+                    },
+                    backgroundColor = Color.Blue,
+                    icon = painterResource(AppIcon.ic_btn_transfer),
+                )
+            },
+            onExpanded = { onEvent(AccountEvent.SwipeReveal(account)) },
+            onCollapsed = { onEvent(AccountEvent.SwipeClose) }
+        ) {
+            Row(
+                modifier = Modifier.fillMaxHeight(),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Row(Modifier.fillMaxWidth()) {
-                    Text(
-                        text = account.name,
-                        style = Typography.titleMedium,
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.15f),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    val iconName = account.iconName.ifEmpty { DEFAULT_ACCOUNT_ICON_NAME }
+                    val tintColor = when (account.colorLong.compareTo(0) == 0) {
+                        true -> LocalContentColor.current
+                        false -> account.color
+                    }
+
+                    Icon(
+                        painter = painterResource(getResourceId(iconName)),
+                        contentDescription = "",
+                        modifier = Modifier.size(40.dp),
+                        tint = tintColor,
                     )
                 }
-                Row(Modifier.fillMaxWidth()) {
-                    val text = stringResource(account.type.resourceId)
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = text,
-                        style = Typography.bodyLarge,
-                    )
+                Column(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.7f),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Row(Modifier.fillMaxWidth()) {
+                        Text(
+                            text = account.name,
+                            style = Typography.titleMedium,
+                        )
+                    }
+                    Row(Modifier.fillMaxWidth()) {
+                        val text = stringResource(account.type.resourceId)
+                        Text(
+                            modifier = Modifier.fillMaxWidth(),
+                            text = text,
+                            style = Typography.bodyLarge,
+                        )
+                    }
                 }
-            }
 
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(end = 8.dp),
-            ) {
-                val symbol = account.currency.symbol
-
-                Row(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier
+                        .fillMaxHeight()
+                        .padding(end = 8.dp),
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    val symbol = account.currency.symbol
                     val accBalanceText = PriceCurrency.formatPrice(account.balance, symbol)
                     val balanceTextColor =
                         if (account.balance < 0) Color.Red else Color.Unspecified
@@ -329,31 +380,28 @@ fun AccountsInGroup(
                         style = Typography.titleMedium,
                         textAlign = TextAlign.Right,
                     )
-                }
-                if (account.type == AccountType.CREDIT) {
+
                     val creditLeft = account.creditLeft
                     val creditLeftText = PriceCurrency.formatPrice(creditLeft, symbol)
                     val creditColor = if (creditLeft > 0) DarkGreen else Color.Unspecified
 
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = creditLeftText,
-                            color = creditColor,
-                            style = Typography.bodyLarge,
-                            textAlign = TextAlign.Right,
-                        )
-                    }
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = creditLeftText,
+                        color = creditColor,
+                        style = Typography.bodyLarge,
+                        textAlign = TextAlign.Right,
+                    )
                 }
-            }
 
-            if (state.showingContextMenu && account == state.selectedAccount) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .wrapContentSize(Alignment.Center),
-                ) {
-                    AccountContextMenu(state = state, onEvent, navigateTo)
+                if (state.showingContextMenu && account == state.selectedAccount) {
+                    Box(
+                        modifier = Modifier
+//                            .fillMaxSize()
+                            .wrapContentSize(Alignment.Center),
+                    ) {
+                        AccountContextMenu(state = state, onEvent, navigateTo)
+                    }
                 }
             }
         }
@@ -472,7 +520,7 @@ fun ScreenContextMenu(state: AccountsState, onEvent: (AccountEvent) -> Unit, nav
 @Preview(showBackground = false)
 @ExperimentalMaterial3Api
 @Composable
-fun TablesScreenPreview() {
+fun AccountsScreenPreview() {
     WhereIsMyMoneyTheme(darkTheme = false) {
         AccountsScreenContent(
             state = AccountsState(
@@ -480,11 +528,11 @@ fun TablesScreenPreview() {
                     AccountGroup() to listOf(
                         Account(0, "Wallet", Currency.getInstance("EUR"), AccountType.CURRENT),
                     ),
-                    AccountGroup(1, "N26", 2, true) to listOf(
+                    AccountGroup(1, "N26", 2, false) to listOf(
                         Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
                         Account(2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT),
                     ),
-                    AccountGroup(2, "DB", 3, false) to listOf(
+                    AccountGroup(2, "DB", 3, true) to listOf(
                         Account(
                             2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 100.0, 200.0, 2500.0,
                             LocalDateTime.now(), null, false, 2, 4, "", 0,
@@ -502,11 +550,12 @@ fun TablesScreenPreview() {
                     ),
                 ),
                 selectedAccount = Account(
-                    2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT,0.0,  100.0, 2500.0,
+                    2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 0.0, 100.0, 2500.0,
                     LocalDateTime.now(), null, false, 2, 4, "", 0,
                 ),
                 showingContextMenu = false,
                 showingArchived = true,
+                swipedAccount = Account(2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT),
             ),
             onEvent = {},
             navigateTo = {},

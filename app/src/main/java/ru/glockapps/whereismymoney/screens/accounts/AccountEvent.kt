@@ -13,6 +13,9 @@ sealed interface AccountEvent {
     data class OpenContextMenu(val accountAndGroup: Pair<Account, AccountGroup>) : AccountEvent
     data object CloseContextMenu : AccountEvent
 
+    data class SwipeReveal(val account: Account) : AccountEvent
+    object SwipeClose : AccountEvent
+
     data class OpenArchiveAccountConfirmation(val account: Account) : AccountEvent
     data class ReceivedArchiveAccountConfirmation(val account: Account) : AccountEvent
     data object CloseArchiveAccountConfirmation : AccountEvent

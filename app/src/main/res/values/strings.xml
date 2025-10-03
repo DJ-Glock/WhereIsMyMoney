@@ -95,6 +95,10 @@
     <string name="select_correct_account">Please select account</string>
     <string name="select_correct_target_account">Please select target account</string>
 
+    <string name="transactions">Transactions</string>
+    <string name="transactions_remove_title">Transaction removal</string>
+    <string name="transactions_remove_description">Transaction will be removed forever.</string>
+
     <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>
     <string name="request_notification_permission">Request permission</string>
