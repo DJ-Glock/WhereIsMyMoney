@@ -21,6 +21,10 @@ interface AccountDao {
     fun selectActiveAccountsWithGroups(): Flow<Map<AccountGroup, List<Account>>>
 
     @Transaction
+    @Query("SELECT * FROM ACCOUNT A")
+    fun selectAllAccounts(): Flow<List<Account>>
+
+    @Transaction
     @Query(
         "SELECT * FROM ACCOUNT A " +
             "WHERE CLOSE_TIME IS NOT NULL",

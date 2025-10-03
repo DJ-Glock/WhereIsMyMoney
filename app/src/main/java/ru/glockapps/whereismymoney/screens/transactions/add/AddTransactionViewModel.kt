@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.screens.transaction.add
+package ru.glockapps.whereismymoney.screens.transactions.add
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DECIMAL_SEPARATOR
 import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.MAX_DECIMAL_LENGTH
+import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.R.string as AppText
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnackbar
@@ -204,7 +205,7 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 } else {
                     state.value.sourceAccount?.let { sourceAccount ->
                         var transaction = Transaction()
-                        val amount = state.value.amount.replace(",",".").toDouble()
+                        val amount = state.value.amount.replace(",",".").toDouble().round(2)
 
                         when (state.value.transactionType) {
                             TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
@@ -251,14 +252,14 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                         var newSourceAccount: Account
                         when (state.value.transactionType) {
                             TransactionType.INCOME, TransactionType.REFUND -> {
-                                val newBalance = sourceAccount.balance + amount
+                                val newBalance = (sourceAccount.balance + amount).round(2)
                                 newSourceAccount = sourceAccount.copy(balance = newBalance)
                             }
                             TransactionType.CORRECTION -> {
                                 newSourceAccount = sourceAccount.copy(balance = amount)
                             }
                             else -> {
-                                val newBalance = sourceAccount.balance - amount
+                                val newBalance = (sourceAccount.balance - amount).round(2)
                                 newSourceAccount = sourceAccount.copy(balance = newBalance)
                             }
                         }
@@ -266,8 +267,8 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                         launchCatching { accountDao.update(newSourceAccount) }
 
                         if (state.value.targetAccount != null && state.value.transactionType == TransactionType.TRANSFER) {
-                            val newBalance = state.value.targetAccount!!.balance + amount
-                            val newTargetAccount = state.value.targetAccount!!.copy(balance = newBalance)
+                            val newBalance = (state.value.targetAccount!!.balance + amount).round(2)
+                            val newTargetAccount = state.value.targetAccount!!.copy(balance = newBalance.round(2))
 
                             launchCatching { accountDao.update(newTargetAccount) }
                         }

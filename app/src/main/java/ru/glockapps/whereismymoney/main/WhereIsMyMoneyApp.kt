@@ -115,6 +115,29 @@ fun WhereIsMyMoneyApp() {
                                 Text(stringResource(AppText.categories))
                             }
                         )
+
+                        NavigationBarItem(
+                            selected = navigationState == RoutingNames.TransactionsScreen,
+                            onClick = {
+                                navigationState = RoutingNames.TransactionsScreen
+                                navController.navigate(RoutingNames.TransactionsScreen) {
+                                    navController.currentDestination?.route?.let { currentRoute ->
+                                        popUpTo(currentRoute) { inclusive = true }
+                                    }
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(AppIcon.ic_btn_transfer),
+                                    contentDescription = "",
+                                    modifier = Modifier.size(32.dp),
+                                    tint = Color.Unspecified,
+                                )
+                            },
+                            label = {
+                                Text(stringResource(AppText.transactions))
+                            }
+                        )
                     })
                 },
                 content = { paddingValues ->

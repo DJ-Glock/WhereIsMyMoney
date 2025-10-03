@@ -10,6 +10,9 @@ import ru.glockapps.whereismymoney.model.database.entities.Category
 
 @Dao
 interface CategoryDao {
+    @Query("SELECT * FROM CATEGORY")
+    fun selectAllCategories(): Flow<List<Category>>
+
     @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 0 AND PARENT_CATEGORY_ID IS NULL")
     fun selectActiveParentCategories(): Flow<List<Category>>
 

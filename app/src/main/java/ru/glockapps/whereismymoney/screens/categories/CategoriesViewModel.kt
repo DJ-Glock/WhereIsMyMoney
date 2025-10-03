@@ -20,12 +20,12 @@ class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
     private val settingsDao = appDatabase.settingsDao()
 
     private val settings = settingsDao.selectSettings()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), Settings())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
 
     private val activeCategories = categoryDao.selectActiveParentCategories()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val archivedCategories = categoryDao.selectArchivedParentCategories()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val _state = MutableStateFlow(CategoriesState())
 
     val state = combine(

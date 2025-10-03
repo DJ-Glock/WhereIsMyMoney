@@ -1,0 +1,423 @@
+package ru.glockapps.whereismymoney.screens.transactions.view
+
+import android.annotation.SuppressLint
+import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavController
+import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
+import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DEFAULT_CURRENCY
+import ru.glockapps.whereismymoney.common.composable.BasicToolbar
+import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
+import ru.glockapps.whereismymoney.common.models.date.DateConverter
+import ru.glockapps.whereismymoney.common.theme.DarkGreen
+import ru.glockapps.whereismymoney.common.theme.Typography
+import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
+import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.main.getResourceId
+import ru.glockapps.whereismymoney.model.database.entities.Account
+import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
+import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
+import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
+import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import ru.glockapps.whereismymoney.R.string as AppText
+
+@Composable
+@ExperimentalMaterial3Api
+fun TransactionsScreen(navController: NavController, viewModel: TransactionsViewModel = hiltViewModel()) {
+    val state: TransactionsState by viewModel.state.collectAsState()
+    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+
+    TransactionsScreenContent(state, viewModel::onEvent, navigateTo)
+}
+
+@SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "DiscouragedApi")
+@Composable
+@ExperimentalMaterial3Api
+fun TransactionsScreenContent(
+    state: TransactionsState,
+    onEvent: (TransactionEvent) -> Unit,
+    navigateTo: (RoutingNames) -> Unit
+) {
+    Scaffold {
+        Column(modifier = Modifier.fillMaxSize()) {
+            BasicToolbar(title = AppText.transactions)
+
+            LazyColumn(verticalArrangement = Arrangement.SpaceBetween) {
+                items(state.transactionsSorted) { transaction ->
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 80.dp, max = 100.dp)
+                            .padding(4.dp)
+                    ) {
+                        when (transaction.type) {
+                            TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
+                                TransactionWithCategoryCard(transaction, state, onEvent)
+                            }
+
+                            TransactionType.TRANSFER -> {
+                                TransferCard(transaction, state, onEvent)
+                            }
+
+                            TransactionType.CORRECTION -> {
+                                CorrectionCard(transaction, state, onEvent)
+                            }
+                        }
+
+                        if (state.showingContextMenu && state.selectedTransaction == transaction) {
+                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                TransactionContextMenu(state, onEvent)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (state.removingTransaction) {
+        RemoveConfirmationDialog(
+            title = stringResource(AppText.transactions_remove_title),
+            description = stringResource(AppText.transactions_remove_description),
+            onDismissRequest = {
+                onEvent(TransactionEvent.RemoveTransactionCancelled)
+            },
+            onConfirmation = {
+                state.selectedTransaction?.let { transaction ->
+                    onEvent(TransactionEvent.RemoveTransactionConfirmed(transaction))
+                }
+            },
+            timer = 0
+        )
+    }
+}
+
+@Composable
+fun TransactionWithCategoryCard(
+    transaction: Transaction,
+    state: TransactionsState,
+    onEvent: (TransactionEvent) -> Unit
+) {
+    Card(
+        colors = CardDefaults.elevatedCardColors(), modifier = Modifier.combinedClickable(
+            onClick = {},
+            onLongClick = {
+                onEvent(TransactionEvent.OpenTransactionContextMenu(transaction))
+            }
+        )) {
+        Row(
+            modifier = Modifier.padding(4.dp)
+        ) {
+            val account = state.getAccount(transaction.accountId)
+            val category = state.getCategory(transaction.categoryId ?: 0)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.15f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val iconName = category.iconName.ifEmpty {
+                    if (category.type == CategoryType.EXPENSE) DEFAULT_EXPENSE_ICON_NAME else DEFAULT_INCOME_ICON_NAME
+                }
+                val tintColor = category.color
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(colorScheme.inversePrimary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(getResourceId(iconName)),
+                        contentDescription = "",
+                        modifier = Modifier.size(36.dp),
+                        tint = tintColor,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .fillMaxHeight()
+            ) {
+                Text(text = category.name, style = Typography.titleMedium, modifier = Modifier.fillMaxWidth())
+                Text(text = account.name, style = Typography.titleSmall, modifier = Modifier.fillMaxWidth())
+
+                val date = DateConverter.dateFormatShort.format(transaction.creationDate)
+                val time = DateConverter.dateFormatTime.format(transaction.creationTime)
+                val timeText = "$date $time"
+                Text(text = timeText, style = Typography.bodySmall)
+
+                if (transaction.comment.isNotEmpty()) {
+                    Text(text = transaction.comment, style = Typography.bodySmall)
+                }
+            }
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.Center
+            ) {
+                val sign = if (transaction.type == TransactionType.EXPENSE) "-" else "+"
+                val color = if (transaction.type == TransactionType.EXPENSE) Color.Red else DarkGreen
+
+                val price = "$sign${transaction.sourceAmount}"
+                val priceText = PriceCurrency.formatPrice(price, transaction.sourceCurrency.symbol)
+                Text(priceText, color = color)
+
+                Text(text = transaction.type.name, style = Typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (TransactionEvent) -> Unit) {
+    Card(
+        colors = CardDefaults.elevatedCardColors(), modifier = Modifier.combinedClickable(
+            onClick = {},
+            onLongClick = {
+                onEvent(TransactionEvent.OpenTransactionContextMenu(transaction))
+            }
+        )) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp)
+        ) {
+            val sourceAccount = state.getAccount(transaction.accountId)
+            val targetAccount = state.getAccount(transaction.targetAccountId ?: 0)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.15f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val iconName = sourceAccount.iconName.ifEmpty { DEFAULT_ACCOUNT_ICON_NAME }
+                val tintColor = sourceAccount.color
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(colorScheme.inversePrimary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(getResourceId(iconName)),
+                        contentDescription = "",
+                        modifier = Modifier.size(36.dp),
+                        tint = tintColor,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .fillMaxHeight()
+            ) {
+
+                Text(
+                    text = "${sourceAccount.name} -> ${targetAccount.name}",
+                    style = Typography.titleMedium,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                val date = DateConverter.dateFormatShort.format(transaction.creationDate)
+                val time = DateConverter.dateFormatTime.format(transaction.creationTime)
+                val timeText = "$date $time"
+                Text(text = timeText, style = Typography.bodySmall)
+
+                if (transaction.comment.isNotEmpty()) {
+                    Text(text = transaction.comment, style = Typography.bodySmall)
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.Center
+            ) {
+                val priceText = PriceCurrency.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
+                Text(priceText)
+
+                Text(text = transaction.type.name, style = Typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: (TransactionEvent) -> Unit) {
+    Card(
+        colors = CardDefaults.elevatedCardColors(), modifier = Modifier.combinedClickable(
+            onClick = {},
+            onLongClick = {
+                onEvent(TransactionEvent.OpenTransactionContextMenu(transaction))
+            }
+        )) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(4.dp)
+        ) {
+            val account = state.getAccount(transaction.accountId)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.15f)
+                    .fillMaxHeight(),
+                verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                val iconName = account.iconName.ifEmpty { DEFAULT_ACCOUNT_ICON_NAME }
+                val tintColor = account.color
+
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(CircleShape)
+                        .background(colorScheme.inversePrimary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(getResourceId(iconName)),
+                        contentDescription = "",
+                        modifier = Modifier.size(36.dp),
+                        tint = tintColor,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth(0.6f)
+                    .fillMaxHeight()
+            ) {
+                Text(text = account.name, style = Typography.titleMedium, modifier = Modifier.fillMaxWidth())
+
+                val date = DateConverter.dateFormatShort.format(transaction.creationDate)
+                val time = DateConverter.dateFormatTime.format(transaction.creationTime)
+                val timeText = "$date $time"
+                Text(text = timeText, style = Typography.bodySmall)
+
+                if (transaction.comment.isNotEmpty()) {
+                    Text(text = transaction.comment, style = Typography.bodySmall)
+                }
+            }
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.Center
+            ) {
+                val sign = if (transaction.sourceAmount < 0) "" else "+"
+                val color = if (transaction.sourceAmount < 0) Color.Red else DarkGreen
+
+                val price = "$sign${transaction.sourceAmount}"
+                val priceFormatted = PriceCurrency.formatPrice(price, transaction.sourceCurrency.symbol)
+                Text(priceFormatted, color = color)
+
+                Text(text = transaction.type.name, style = Typography.bodySmall)
+            }
+        }
+    }
+}
+
+@Composable
+fun TransactionContextMenu(state: TransactionsState, onEvent: (TransactionEvent) -> Unit) {
+    DropdownMenu(
+        expanded = state.showingContextMenu,
+        onDismissRequest = { onEvent(TransactionEvent.CloseTransactionContextMenu) },
+    ) {
+        state.selectedTransaction?.let { selectedTransaction ->
+            if (selectedTransaction.type != TransactionType.CORRECTION) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(AppText.context_menu_remove),
+                            style = Typography.labelLarge,
+                            color = Color.Red,
+                        )
+                    },
+                    onClick = {
+                        onEvent(TransactionEvent.RemoveTransaction(selectedTransaction))
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Preview(showBackground = false)
+@ExperimentalMaterial3Api
+@Composable
+fun TransactionsScreenPreview() {
+    WhereIsMyMoneyTheme(darkTheme = false) {
+        TransactionsScreenContent(
+            state = TransactionsState(
+                listOf(
+                    Transaction(categoryId = 1, accountId = 1, sourceAmount = 200.0, sourceCurrency = DEFAULT_CURRENCY),
+                    Transaction(
+                        categoryId = 2, accountId = 1, sourceAmount = 250.0, sourceCurrency = DEFAULT_CURRENCY,
+                        type = TransactionType.INCOME,
+                    ),
+                    Transaction(
+                        accountId = 1, targetAccountId = 2, sourceAmount = 250.0, sourceCurrency = DEFAULT_CURRENCY,
+                        targetAmount = 250.0, targetCurrency = DEFAULT_CURRENCY, type = TransactionType.TRANSFER,
+                    ),
+                ),
+                accounts = listOf(
+                    Account(id = 1, name = "Test Account 1"),
+                    Account(id = 2, name = "Test Account 2"),
+                ),
+                categories = listOf(
+                    Category(id = 1, name = "Expense category"),
+                    Category(id = 2, name = "Income category"),
+                )
+            ),
+            onEvent = {},
+            navigateTo = { }
+        )
+    }
+}

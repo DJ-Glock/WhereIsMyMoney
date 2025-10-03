@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.screens.transaction.add
+package ru.glockapps.whereismymoney.screens.transactions.add
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
@@ -146,10 +146,12 @@ fun AddTransactionScreenContent(
 
                 Row {
                     Box(
-                        modifier = Modifier.combinedClickable(
-                            onClick = { onEvent(AddTransactionEvent.SwitchTransactionType) },
-                            onLongClick = { onEvent(AddTransactionEvent.OpenContextMenu) }
-                        )
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .combinedClickable(
+                                onClick = { onEvent(AddTransactionEvent.SwitchTransactionType) },
+                                onLongClick = { onEvent(AddTransactionEvent.OpenContextMenu) }
+                            )
                     ) {
                         Icon(painterResource(iconId), modifier = Modifier.size(32.dp), contentDescription = "")
                     }

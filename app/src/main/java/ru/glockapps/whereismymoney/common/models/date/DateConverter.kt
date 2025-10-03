@@ -4,14 +4,15 @@ import android.icu.util.Calendar
 import android.icu.util.TimeZone
 import java.text.DateFormat
 import java.text.SimpleDateFormat
+import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
 object DateConverter {
-    val dateFormatShort: DateFormat
-        get() = DateFormat.getDateInstance(DateFormat.SHORT, Locale.getDefault())
+    val dateFormatShort: DateTimeFormatter
+        get() = DateTimeFormatter.ISO_LOCAL_DATE
 
-    val dateFormatTime: SimpleDateFormat
+    val dateFormatTime: DateTimeFormatter
         get() {
             val locale = Locale.getDefault()
             val countryCode = locale.country
@@ -21,7 +22,7 @@ object DateConverter {
                 "HH:mm"
             }
 
-            return SimpleDateFormat(pattern, locale)
+            return DateTimeFormatter.ofPattern(pattern, locale)
         }
 
     fun setStartOfDay(inputDate: Date): Date {
