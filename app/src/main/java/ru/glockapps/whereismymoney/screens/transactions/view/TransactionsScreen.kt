@@ -260,7 +260,13 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
             ) {
 
                 Text(
-                    text = "${sourceAccount.name} -> ${targetAccount.name}",
+                    text = "${sourceAccount.name} ->",
+                    style = Typography.titleMedium,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Text(
+                    text = targetAccount.name,
                     style = Typography.titleMedium,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -281,6 +287,12 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
             ) {
                 val priceText = PriceCurrency.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
                 Text(priceText)
+
+                if (transaction.sourceCurrency != transaction.targetCurrency) {
+                    val priceText =
+                        PriceCurrency.formatPrice(transaction.targetAmount ?: 0.0, transaction.targetCurrency.symbol)
+                    Text(priceText)
+                }
 
                 Text(text = transaction.type.name, style = Typography.bodySmall)
             }

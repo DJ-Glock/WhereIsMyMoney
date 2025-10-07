@@ -19,12 +19,14 @@ data class AddTransactionState(
     val groupsAndAccounts: Map<AccountGroup, List<Account>> = emptyMap(),
 
     val amount: String = "",
+    val targetAmount: String = "",
     val comment: String = "",
 
     val showingContextMenu: Boolean = false,
     val showingCategoriesPopup: Boolean = false,
     val choosingSourceAccount: Boolean = false,
     val choosingTargetAccount: Boolean = false,
+    val enteringTargetAmount: Boolean = false,
 ) {
     val categoryType: CategoryType
         get() = when (transactionType) {

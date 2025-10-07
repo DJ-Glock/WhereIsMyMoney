@@ -27,6 +27,9 @@ sealed interface AddTransactionEvent {
     class SetChildCategory(val category: Category) : AddTransactionEvent
     class SetNote(val text: String) : AddTransactionEvent
 
+    object SelectAmount : AddTransactionEvent
+    object SelectTargetAmount : AddTransactionEvent
+
     class PressNumericButton(val buttonValue: String) : AddTransactionEvent
     object PressBackspaceButton : AddTransactionEvent
     object OpenCloseTimePicker : AddTransactionEvent

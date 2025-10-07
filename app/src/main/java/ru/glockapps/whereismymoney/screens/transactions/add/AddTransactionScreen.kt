@@ -243,28 +243,54 @@ fun AddTransactionScreenContent(
                         }
                     }
                 }
-
                 HorizontalDivider(color = colorScheme.primary)
+
+                val focusColor =
+                    if (!state.enteringTargetAmount) colorScheme.surfaceContainer else colorScheme.background
                 Row(
                     modifier = Modifier
                         .height(60.dp)
                         .fillMaxWidth()
-                        .background(colorScheme.background)
+                        .background(focusColor)
                         .clickable(onClick = {
+                            onEvent(AddTransactionEvent.SelectAmount)
                             focusManager.clearFocus()
                         }),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val currencySymbol = when (state.transactionType) {
-                        TransactionType.TRANSFER -> state.targetAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
-                        else -> state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
-                    }
-
+                    val currencySymbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
                     val textFormatted = PriceCurrency.formatPrice(price = state.amount, symbol = currencySymbol)
                     Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
                 }
                 HorizontalDivider(color = colorScheme.primary)
+
+                if (state.transactionType == TransactionType.TRANSFER &&
+                    state.sourceAccount != null &&
+                    state.targetAccount != null &&
+                    state.sourceAccount.currency != state.targetAccount.currency
+                ) {
+                    val focusColor =
+                        if (state.enteringTargetAmount) colorScheme.surfaceContainer else colorScheme.background
+                    Row(
+                        modifier = Modifier
+                            .height(60.dp)
+                            .fillMaxWidth()
+                            .background(focusColor)
+                            .clickable(onClick = {
+                                onEvent(AddTransactionEvent.SelectTargetAmount)
+                                focusManager.clearFocus()
+                            }),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val currencySymbol = state.targetAccount.currency.symbol ?: DEFAULT_CURRENCY.symbol
+                        val textFormatted =
+                            PriceCurrency.formatPrice(price = state.targetAmount, symbol = currencySymbol)
+                        Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
+                    }
+                    HorizontalDivider(color = colorScheme.primary)
+                }
 
                 Row(
                     modifier = Modifier
@@ -353,6 +379,7 @@ fun AddTransactionScreenContent(
                     ) { selectedAccountId ->
                         onEvent(AddTransactionEvent.SetTargetAccountId(selectedAccountId))
                         onEvent(AddTransactionEvent.CloseAccountsPopup)
+                        onEvent(AddTransactionEvent.SelectAmount)
                     }
                 }
 
@@ -731,6 +758,7 @@ fun AddTransactionScreenContentPreview() {
                     1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
                     LocalDateTime.now(), null, false, 1, 2, "ic_acc_account_balance_wallet", -35388679388135424,
                 ),
+                targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
                 selectedCategory = Category(
                     name = "Home",
                     position = 1,
