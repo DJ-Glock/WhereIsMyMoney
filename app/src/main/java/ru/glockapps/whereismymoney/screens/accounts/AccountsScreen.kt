@@ -343,23 +343,22 @@ fun AccountsInGroup(
                 Column(
                     modifier = Modifier
                         .fillMaxHeight()
-                        .fillMaxWidth(0.7f),
+                        .fillMaxWidth(0.5f),
                     verticalArrangement = Arrangement.Center
                 ) {
-                    Row(Modifier.fillMaxWidth()) {
-                        Text(
-                            text = account.name,
-                            style = Typography.titleMedium,
-                        )
-                    }
-                    Row(Modifier.fillMaxWidth()) {
-                        val text = stringResource(account.type.resourceId)
-                        Text(
-                            modifier = Modifier.fillMaxWidth(),
-                            text = text,
-                            style = Typography.bodyLarge,
-                        )
-                    }
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = account.name,
+                        style = Typography.titleMedium,
+                        maxLines = 2
+                    )
+                    val text = stringResource(account.type.resourceId)
+                    Text(
+                        modifier = Modifier.fillMaxWidth(),
+                        text = text,
+                        style = Typography.bodyLarge,
+                        maxLines = 1
+                    )
                 }
 
                 Column(
@@ -377,8 +376,9 @@ fun AccountsInGroup(
                         modifier = Modifier.fillMaxWidth(),
                         text = accBalanceText,
                         color = balanceTextColor,
-                        style = Typography.titleMedium,
+                        style = Typography.bodyLarge,
                         textAlign = TextAlign.Right,
+                        maxLines = 2
                     )
 
                     if (account.type == AccountType.CREDIT) {
