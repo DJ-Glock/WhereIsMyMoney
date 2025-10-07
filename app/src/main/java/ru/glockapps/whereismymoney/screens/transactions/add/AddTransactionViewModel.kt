@@ -99,7 +99,14 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                     TransactionType.CORRECTION -> TransactionType.EXPENSE
                 }
 
-                _state.update { it.copy(transactionType = newType, selectedCategory = null) }
+                _state.update {
+                    it.copy(
+                        transactionType = newType,
+                        selectedCategory = null,
+                        enteringTargetAmount = false,
+                        targetAmount = ""
+                    )
+                }
                 selectedCategoryId.value = null
             }
 
@@ -128,53 +135,78 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 _state.update { it.copy(comment = event.text) }
             }
 
+            is AddTransactionEvent.SelectAmount -> {
+                _state.update { it.copy(enteringTargetAmount = false) }
+            }
+
+            is AddTransactionEvent.SelectTargetAmount -> {
+                _state.update { it.copy(enteringTargetAmount = true) }
+            }
+
             is AddTransactionEvent.PressNumericButton -> {
                 val buttonValue = event.buttonValue
-                val currentValue = state.value.amount
-                var newValue = state.value.amount
+                val value = if (state.value.enteringTargetAmount) state.value.targetAmount else state.value.amount
+                var newValue = value
 
                 if (buttonValue.toIntOrNull() != null) {
-                    if (!currentValue.contains(DECIMAL_SEPARATOR)) {
+                    if (!value.contains(DECIMAL_SEPARATOR)) {
                         newValue += buttonValue
-                    } else if ((currentValue.substring(
-                            currentValue.indexOf(DECIMAL_SEPARATOR),
-                            currentValue.length
+                    } else if ((value.substring(
+                            value.indexOf(DECIMAL_SEPARATOR),
+                            value.length
                         ).length) <= MAX_DECIMAL_LENGTH
                     ) {
                         newValue += buttonValue
                     }
-                } else if (buttonValue == DECIMAL_SEPARATOR && !currentValue.contains(DECIMAL_SEPARATOR)) {
+                } else if (buttonValue == DECIMAL_SEPARATOR && !value.contains(DECIMAL_SEPARATOR)) {
                     newValue += buttonValue
                 }
 
-                _state.update { it.copy(amount = newValue) }
+                if (state.value.enteringTargetAmount) {
+                    _state.update { it.copy(targetAmount = newValue) }
+                } else {
+                    _state.update { it.copy(amount = newValue) }
+                }
             }
 
             AddTransactionEvent.PressNegativeButton -> {
-                val currentState = state.value.amount
-                var newState: String
-
-                if (currentState.contains("-")) {
-                    newState = currentState.replace("-", "")
+                val value = if (state.value.enteringTargetAmount) state.value.targetAmount else state.value.amount
+                val newValue = if (value.contains("-")) {
+                    value.replace("-", "")
                 } else {
-                    newState = "-$currentState"
+                    "-$value"
                 }
 
-                _state.update { it.copy(amount = newState) }
+                if (state.value.enteringTargetAmount) {
+                    _state.update { it.copy(targetAmount = newValue) }
+                } else {
+                    _state.update { it.copy(amount = newValue) }
+                }
             }
 
             AddTransactionEvent.PressDecimalSeparatorButton -> {
-                val currentValue = state.value.amount
-                if (!currentValue.contains(DECIMAL_SEPARATOR)) {
-                    val newValue = currentValue + DECIMAL_SEPARATOR
+                val value = if (state.value.enteringTargetAmount) state.value.targetAmount else state.value.amount
+                var newValue = value
 
+                if (!value.contains(DECIMAL_SEPARATOR)) {
+                    newValue += DECIMAL_SEPARATOR
+                }
+
+                if (state.value.enteringTargetAmount) {
+                    _state.update { it.copy(targetAmount = newValue) }
+                } else {
                     _state.update { it.copy(amount = newValue) }
                 }
             }
 
             AddTransactionEvent.PressBackspaceButton -> {
-                val newValue = state.value.amount.dropLast(1)
-                _state.update { it.copy(amount = newValue) }
+                if (state.value.enteringTargetAmount) {
+                    val newValue = state.value.targetAmount.dropLast(1)
+                    _state.update { it.copy(targetAmount = newValue) }
+                } else {
+                    val newValue = state.value.amount.dropLast(1)
+                    _state.update { it.copy(amount = newValue) }
+                }
             }
 
             AddTransactionEvent.OpenCloseTimePicker -> {
@@ -186,7 +218,7 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.select_correct_account),
                     )
-                } else if (state.value.amount.isEmpty()) {
+                } else if (state.value.amount.isEmpty() || state.value.enteringTargetAmount && state.value.targetAmount.isEmpty()) {
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.enter_correct_amount),
                     )
@@ -205,11 +237,16 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 } else {
                     state.value.sourceAccount?.let { sourceAccount ->
                         var transaction = Transaction()
-                        val amount = state.value.amount.replace(",",".").toDouble().round(2)
+                        val amount = state.value.amount.replace(",", ".").toDouble().round(2)
+                        val targetAmount = when (sourceAccount.currency == state.value.targetAccount?.currency) {
+                            true -> amount
+                            false -> state.value.targetAmount.replace(",", ".").toDouble().round(2)
+                        }
 
                         when (state.value.transactionType) {
                             TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
-                                val categoryId = state.value.selectedChildCategory?.id ?: state.value.selectedCategory!!.id
+                                val categoryId =
+                                    state.value.selectedChildCategory?.id ?: state.value.selectedCategory!!.id
                                 transaction = transaction.copy(
                                     accountId = sourceAccount.id,
                                     categoryId = categoryId,
@@ -227,11 +264,12 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                     type = state.value.transactionType,
                                     sourceAmount = amount,
                                     sourceCurrency = sourceAccount.currency,
-                                    targetAmount = amount,
+                                    targetAmount = targetAmount,
                                     targetCurrency = state.value.targetAccount!!.currency,
                                     comment = state.value.comment
                                 )
                             }
+
                             TransactionType.CORRECTION -> {
                                 val oldBalance = sourceAccount.balance
                                 val newBalance = amount
@@ -255,9 +293,11 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                 val newBalance = (sourceAccount.balance + amount).round(2)
                                 newSourceAccount = sourceAccount.copy(balance = newBalance)
                             }
+
                             TransactionType.CORRECTION -> {
                                 newSourceAccount = sourceAccount.copy(balance = amount)
                             }
+
                             else -> {
                                 val newBalance = (sourceAccount.balance - amount).round(2)
                                 newSourceAccount = sourceAccount.copy(balance = newBalance)
@@ -267,7 +307,7 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                         launchCatching { accountDao.update(newSourceAccount) }
 
                         if (state.value.targetAccount != null && state.value.transactionType == TransactionType.TRANSFER) {
-                            val newBalance = (state.value.targetAccount!!.balance + amount).round(2)
+                            val newBalance = (state.value.targetAccount!!.balance + targetAmount).round(2)
                             val newTargetAccount = state.value.targetAccount!!.copy(balance = newBalance.round(2))
 
                             launchCatching { accountDao.update(newTargetAccount) }
