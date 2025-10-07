@@ -381,17 +381,19 @@ fun AccountsInGroup(
                         textAlign = TextAlign.Right,
                     )
 
-                    val creditLeft = account.creditLeft
-                    val creditLeftText = PriceCurrency.formatPrice(creditLeft, symbol)
-                    val creditColor = if (creditLeft > 0) DarkGreen else Color.Unspecified
+                    if (account.type == AccountType.CREDIT) {
+                        val creditLeft = account.creditLeft
+                        val creditLeftText = PriceCurrency.formatPrice(creditLeft, symbol)
+                        val creditColor = if (creditLeft > 0) DarkGreen else Color.Unspecified
 
-                    Text(
-                        modifier = Modifier.fillMaxWidth(),
-                        text = creditLeftText,
-                        color = creditColor,
-                        style = Typography.bodyLarge,
-                        textAlign = TextAlign.Right,
-                    )
+                        Text(
+                            modifier = Modifier.fillMaxWidth(),
+                            text = creditLeftText,
+                            color = creditColor,
+                            style = Typography.bodyLarge,
+                            textAlign = TextAlign.Right,
+                        )
+                    }
                 }
 
                 if (state.showingContextMenu && account == state.selectedAccount) {
