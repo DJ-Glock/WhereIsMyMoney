@@ -7,10 +7,13 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import ru.glockapps.whereismymoney.common.ext.getEndOfMonth
+import ru.glockapps.whereismymoney.common.ext.getStartOfMonth
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
@@ -22,19 +25,21 @@ class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
     private val settings = settingsDao.selectSettings()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
 
-    private val activeCategories = categoryDao.selectActiveParentCategories()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val categoriesAndAmounts = categoryDao.selectActiveParentCategoriesWithSummary(
+        dateFrom = LocalDate.now().getStartOfMonth(),
+        dateTo = LocalDate.now().getEndOfMonth()
+    )
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     private val archivedCategories = categoryDao.selectArchivedParentCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val _state = MutableStateFlow(CategoriesState())
 
     val state = combine(
         _state,
-        activeCategories,
+        categoriesAndAmounts,
         archivedCategories,
         settings
-    ) { state, activeCategories, archivedCategories, settings ->
-        val categoriesAndAmounts = activeCategories.associateWith { category -> 0.0 }
+    ) { state, categoriesAndAmounts, archivedCategories, settings ->
         state.copy(
             categoriesAndAmounts = categoriesAndAmounts,
             archivedCategories = archivedCategories,
