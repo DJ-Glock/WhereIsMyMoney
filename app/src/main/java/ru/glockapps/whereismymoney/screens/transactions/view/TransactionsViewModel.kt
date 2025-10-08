@@ -66,8 +66,8 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                 launchCatching { transactionDao.delete(transaction) }
 
                 when (transaction.type) {
-                    TransactionType.INCOME, TransactionType.REFUND -> {
-                        // Debit source account
+                    TransactionType.INCOME, TransactionType.REFUND, TransactionType.CORRECTION -> {
+                        // Debit source account (can be credit for Correction, when amount has sign for correction)
                         val newBalance = (sourceAccount.balance - transaction.sourceAmount).round(2)
                         val updatedAccount = sourceAccount.copy(balance = newBalance)
 
@@ -100,9 +100,6 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                             launchCatching { accountDao.update(updatedTargetAccount) }
                         }
                     }
-
-                    /* Correction should not be removed */
-                    TransactionType.CORRECTION -> {}
                 }
             }
         }

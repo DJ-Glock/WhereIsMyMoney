@@ -383,20 +383,18 @@ fun TransactionContextMenu(state: TransactionsState, onEvent: (TransactionEvent)
         onDismissRequest = { onEvent(TransactionEvent.CloseTransactionContextMenu) },
     ) {
         state.selectedTransaction?.let { selectedTransaction ->
-            if (selectedTransaction.type != TransactionType.CORRECTION) {
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(AppText.context_menu_remove),
-                            style = Typography.labelLarge,
-                            color = Color.Red,
-                        )
-                    },
-                    onClick = {
-                        onEvent(TransactionEvent.RemoveTransaction(selectedTransaction))
-                    },
-                )
-            }
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(AppText.context_menu_remove),
+                        style = Typography.labelLarge,
+                        color = Color.Red,
+                    )
+                },
+                onClick = {
+                    onEvent(TransactionEvent.RemoveTransaction(selectedTransaction))
+                },
+            )
         }
     }
 }
