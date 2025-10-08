@@ -238,54 +238,6 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                     state.value.sourceAccount?.let { sourceAccount ->
                         var transaction = Transaction()
                         val amount = state.value.amount.replace(",", ".").toDouble().round(2)
-                        val targetAmount = when (sourceAccount.currency == state.value.targetAccount?.currency) {
-                            true -> amount
-                            false -> state.value.targetAmount.replace(",", ".").toDouble().round(2)
-                        }
-
-                        when (state.value.transactionType) {
-                            TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
-                                val categoryId =
-                                    state.value.selectedChildCategory?.id ?: state.value.selectedCategory!!.id
-                                transaction = transaction.copy(
-                                    accountId = sourceAccount.id,
-                                    categoryId = categoryId,
-                                    type = state.value.transactionType,
-                                    sourceAmount = amount,
-                                    sourceCurrency = sourceAccount.currency,
-                                    comment = state.value.comment
-                                )
-                            }
-
-                            TransactionType.TRANSFER -> {
-                                transaction = transaction.copy(
-                                    accountId = sourceAccount.id,
-                                    targetAccountId = state.value.targetAccount!!.id,
-                                    type = state.value.transactionType,
-                                    sourceAmount = amount,
-                                    sourceCurrency = sourceAccount.currency,
-                                    targetAmount = targetAmount,
-                                    targetCurrency = state.value.targetAccount!!.currency,
-                                    comment = state.value.comment
-                                )
-                            }
-
-                            TransactionType.CORRECTION -> {
-                                val oldBalance = sourceAccount.balance
-                                val newBalance = amount
-                                val delta = newBalance - oldBalance
-
-                                transaction = transaction.copy(
-                                    accountId = sourceAccount.id,
-                                    type = state.value.transactionType,
-                                    sourceAmount = delta,
-                                    sourceCurrency = sourceAccount.currency,
-                                    comment = state.value.comment
-                                )
-                            }
-                        }
-
-                        launchCatching { transactionDao.insert(transaction) }
 
                         var newSourceAccount: Account
                         when (state.value.transactionType) {
@@ -306,12 +258,61 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
 
                         launchCatching { accountDao.update(newSourceAccount) }
 
-                        if (state.value.targetAccount != null && state.value.transactionType == TransactionType.TRANSFER) {
-                            val newBalance = (state.value.targetAccount!!.balance + targetAmount).round(2)
-                            val newTargetAccount = state.value.targetAccount!!.copy(balance = newBalance.round(2))
+                        when (state.value.transactionType) {
+                            TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
+                                val categoryId =
+                                    state.value.selectedChildCategory?.id ?: state.value.selectedCategory!!.id
+                                transaction = transaction.copy(
+                                    accountId = sourceAccount.id,
+                                    categoryId = categoryId,
+                                    type = state.value.transactionType,
+                                    sourceAmount = amount,
+                                    sourceCurrency = sourceAccount.currency,
+                                    comment = state.value.comment
+                                )
+                            }
 
-                            launchCatching { accountDao.update(newTargetAccount) }
+                            TransactionType.TRANSFER -> {
+                                state.value.targetAccount?.let { targetAccount ->
+                                    val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
+                                        true -> amount
+                                        false -> state.value.targetAmount.replace(",", ".").toDouble().round(2)
+                                    }
+
+                                    transaction = transaction.copy(
+                                        accountId = sourceAccount.id,
+                                        targetAccountId = targetAccount.id,
+                                        type = state.value.transactionType,
+                                        sourceAmount = amount,
+                                        sourceCurrency = sourceAccount.currency,
+                                        targetAmount = targetAmount,
+                                        targetCurrency = targetAccount.currency,
+                                        comment = state.value.comment
+                                    )
+
+                                    val newBalance = (targetAccount.balance + targetAmount).round(2)
+                                    val newTargetAccount = targetAccount.copy(balance = newBalance.round(2))
+
+                                    launchCatching { accountDao.update(newTargetAccount) }
+                                }
+                            }
+
+                            TransactionType.CORRECTION -> {
+                                val oldBalance = sourceAccount.balance
+                                val newBalance = amount
+                                val delta = newBalance - oldBalance
+
+                                transaction = transaction.copy(
+                                    accountId = sourceAccount.id,
+                                    type = state.value.transactionType,
+                                    sourceAmount = delta,
+                                    sourceCurrency = sourceAccount.currency,
+                                    comment = state.value.comment
+                                )
+                            }
                         }
+
+                        launchCatching { transactionDao.insert(transaction) }
                     }
 
                     event.navigateUp()
