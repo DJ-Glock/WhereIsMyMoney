@@ -74,7 +74,7 @@ import ru.glockapps.whereismymoney.model.defaults.Constants.CALENDAR_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.CLOSE_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.DIVIDE_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.ENTER_SYMBOL
-import ru.glockapps.whereismymoney.model.defaults.Constants.EQUAL_SYMBOL
+import ru.glockapps.whereismymoney.model.defaults.Constants.EQUALS_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.MINUS_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.MULTIPLY_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.PLUS_SYMBOL
@@ -259,9 +259,14 @@ fun AddTransactionScreenContent(
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    val currencySymbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
-                    val textFormatted = PriceCurrency.formatPrice(price = state.amount, symbol = currencySymbol)
-                    Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
+                    Column {
+                        val currencySymbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
+                        val calculationText = "${state.calcOperand} ${state.calcOperation}"
+                        val priceAndCurrency = PriceCurrency.formatPrice(price = state.amount, symbol = currencySymbol)
+                        val textFormatted = "$calculationText $priceAndCurrency"
+
+                        Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
+                    }
                 }
                 HorizontalDivider(color = colorScheme.primary)
 
@@ -345,7 +350,7 @@ fun AddTransactionScreenContent(
                             listOf(DIVIDE_SYMBOL, "7", "8", "9", BACKSPACE_SYMBOL),
                             listOf(MULTIPLY_SYMBOL, "4", "5", "6", CALENDAR_SYMBOL),
                             listOf(MINUS_SYMBOL, "1", "2", "3", CLOSE_SYMBOL),
-                            listOf(PLUS_SYMBOL, EQUAL_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL)
+                            listOf(PLUS_SYMBOL, EQUALS_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL)
                         )
                     }
 
@@ -413,24 +418,53 @@ fun CalculatorRow(
                     .weight(1f)
                     .height(80.dp)
                     .background(colorScheme.background)
-                    .clickable(onClick = {
-                        focusManager.clearFocus()
-                        when (value) {
-                            BACKSPACE_SYMBOL -> onEvent(AddTransactionEvent.PressBackspaceButton)
-                            CALENDAR_SYMBOL -> onEvent(AddTransactionEvent.OpenCloseTimePicker)
-                            CLOSE_SYMBOL -> navigateUp()
-                            ENTER_SYMBOL -> onEvent(AddTransactionEvent.SaveTransaction(navigateUp))
-                            DECIMAL_SEPARATOR -> onEvent(AddTransactionEvent.PressDecimalSeparatorButton)
-                            MINUS_SYMBOL -> {
-                                when (transactionType) {
-                                    TransactionType.CORRECTION -> onEvent(AddTransactionEvent.PressNegativeButton)
-                                    else -> {}
+                    .combinedClickable(
+                        onClick = {
+                            focusManager.clearFocus()
+                            when (value) {
+                                BACKSPACE_SYMBOL -> onEvent(AddTransactionEvent.PressBackspaceButton)
+                                CALENDAR_SYMBOL -> onEvent(AddTransactionEvent.OpenCloseTimePicker)
+                                CLOSE_SYMBOL -> navigateUp()
+                                ENTER_SYMBOL -> onEvent(AddTransactionEvent.SaveTransaction(navigateUp))
+                                DECIMAL_SEPARATOR -> onEvent(AddTransactionEvent.PressDecimalSeparatorButton)
+                                DIVIDE_SYMBOL -> {
+                                    onEvent(AddTransactionEvent.PressDivideButton)
                                 }
-                            }
 
-                            else -> onEvent(AddTransactionEvent.PressNumericButton(value))
+                                MULTIPLY_SYMBOL -> {
+                                    onEvent(AddTransactionEvent.PressMultiplyButton)
+                                }
+
+                                MINUS_SYMBOL -> {
+                                    when (transactionType) {
+                                        TransactionType.CORRECTION -> onEvent(AddTransactionEvent.PressNegativeButton)
+                                        else -> {
+                                            onEvent(AddTransactionEvent.PressMinusButton)
+                                        }
+                                    }
+                                }
+
+                                PLUS_SYMBOL -> {
+                                    onEvent(AddTransactionEvent.PressPlusButton)
+                                }
+
+                                EQUALS_SYMBOL -> {
+                                    onEvent(AddTransactionEvent.PressEqualsButton)
+                                }
+
+                                else -> onEvent(AddTransactionEvent.PressNumericButton(value))
+                            }
+                        },
+                        onLongClick = {
+                            when (value) {
+                                BACKSPACE_SYMBOL -> {
+                                    onEvent(AddTransactionEvent.ResetCalculator)
+                                }
+
+                                else -> {}
+                            }
                         }
-                    })
+                    )
             ) {
                 Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -693,6 +727,7 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
             onClick = {
                 onEvent(AddTransactionEvent.SetTransactionType(TransactionType.INCOME))
                 onEvent(AddTransactionEvent.CloseContextMenu)
+                onEvent(AddTransactionEvent.ResetCalculator)
             },
         )
         DropdownMenuItem(
@@ -705,6 +740,7 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
             onClick = {
                 onEvent(AddTransactionEvent.SetTransactionType(TransactionType.EXPENSE))
                 onEvent(AddTransactionEvent.CloseContextMenu)
+                onEvent(AddTransactionEvent.ResetCalculator)
             },
         )
         DropdownMenuItem(
@@ -717,6 +753,7 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
             onClick = {
                 onEvent(AddTransactionEvent.SetTransactionType(TransactionType.TRANSFER))
                 onEvent(AddTransactionEvent.CloseContextMenu)
+                onEvent(AddTransactionEvent.ResetCalculator)
             },
         )
         DropdownMenuItem(
@@ -729,6 +766,7 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
             onClick = {
                 onEvent(AddTransactionEvent.SetTransactionType(TransactionType.REFUND))
                 onEvent(AddTransactionEvent.CloseContextMenu)
+                onEvent(AddTransactionEvent.ResetCalculator)
             },
         )
         DropdownMenuItem(
@@ -741,6 +779,7 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
             onClick = {
                 onEvent(AddTransactionEvent.SetTransactionType(TransactionType.CORRECTION))
                 onEvent(AddTransactionEvent.CloseContextMenu)
+                onEvent(AddTransactionEvent.ResetCalculator)
             },
         )
     }

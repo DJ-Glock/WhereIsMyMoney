@@ -18,6 +18,9 @@ data class AddTransactionState(
     val childCategories: List<Category> = emptyList(),
     val groupsAndAccounts: Map<AccountGroup, List<Account>> = emptyMap(),
 
+    val calcOperation: String = "",
+    val calcOperand: String = "",
+
     val amount: String = "",
     val targetAmount: String = "",
     val comment: String = "",

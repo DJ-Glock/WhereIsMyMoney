@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DECIMAL_SEPARATOR
 import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.MAX_DECIMAL_LENGTH
 import ru.glockapps.whereismymoney.common.ext.round
+import ru.glockapps.whereismymoney.common.ext.toMyDouble
 import ru.glockapps.whereismymoney.R.string as AppText
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnackbar
@@ -20,6 +21,10 @@ import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.defaults.Constants.DIVIDE_SYMBOL
+import ru.glockapps.whereismymoney.model.defaults.Constants.MINUS_SYMBOL
+import ru.glockapps.whereismymoney.model.defaults.Constants.MULTIPLY_SYMBOL
+import ru.glockapps.whereismymoney.model.defaults.Constants.PLUS_SYMBOL
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import javax.inject.Inject
 
@@ -150,7 +155,11 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
 
                 if (buttonValue.toIntOrNull() != null) {
                     if (!value.contains(DECIMAL_SEPARATOR)) {
-                        newValue += buttonValue
+                        if (value.isEmpty() || value == "0") {
+                            newValue = buttonValue
+                        } else {
+                            newValue += buttonValue
+                        }
                     } else if ((value.substring(
                             value.indexOf(DECIMAL_SEPARATOR),
                             value.length
@@ -209,6 +218,70 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 }
             }
 
+            AddTransactionEvent.PressPlusButton -> {
+                if (state.value.calcOperand.isEmpty() || state.value.calcOperand.isEmpty()) {
+                    _state.update {
+                        it.copy(
+                            amount = "",
+                            calcOperand = state.value.amount,
+                            calcOperation = PLUS_SYMBOL
+                        )
+                    }
+                } else {
+                    calculateAmount()
+                }
+            }
+
+            AddTransactionEvent.PressMinusButton -> {
+                if (state.value.calcOperand.isEmpty() || state.value.calcOperand.isEmpty()) {
+                    _state.update {
+                        it.copy(
+                            amount = "",
+                            calcOperand = state.value.amount,
+                            calcOperation = MINUS_SYMBOL
+                        )
+                    }
+                } else {
+                    calculateAmount()
+                }
+            }
+
+            AddTransactionEvent.PressMultiplyButton -> {
+                if (state.value.calcOperand.isEmpty() || state.value.calcOperand.isEmpty()) {
+                    _state.update {
+                        it.copy(
+                            amount = "",
+                            calcOperand = state.value.amount,
+                            calcOperation = MULTIPLY_SYMBOL
+                        )
+                    }
+                } else {
+                    calculateAmount()
+                }
+            }
+
+            AddTransactionEvent.PressDivideButton -> {
+                if (state.value.calcOperand.isEmpty() || state.value.calcOperand.isEmpty()) {
+                    _state.update {
+                        it.copy(
+                            amount = "",
+                            calcOperand = state.value.amount,
+                            calcOperation = DIVIDE_SYMBOL
+                        )
+                    }
+                } else {
+                    calculateAmount()
+                }
+            }
+
+            AddTransactionEvent.PressEqualsButton -> {
+                calculateAmount()
+            }
+
+            AddTransactionEvent.ResetCalculator -> {
+                _state.update { it.copy(amount = "", calcOperand = "", calcOperation = "") }
+            }
+
             AddTransactionEvent.OpenCloseTimePicker -> {
                 // TODO: show DateTimePicker
             }
@@ -237,7 +310,7 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 } else {
                     state.value.sourceAccount?.let { sourceAccount ->
                         var transaction = Transaction()
-                        val amount = state.value.amount.replace(",", ".").toDouble().round(2)
+                        val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
 
                         var newSourceAccount: Account
                         when (state.value.transactionType) {
@@ -276,7 +349,7 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                 state.value.targetAccount?.let { targetAccount ->
                                     val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
                                         true -> amount
-                                        false -> state.value.targetAmount.replace(",", ".").toDouble().round(2)
+                                        false -> state.value.targetAmount.toMyDouble()
                                     }
 
                                     transaction = transaction.copy(
@@ -339,5 +412,41 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 _state.update { it.copy(showingCategoriesPopup = false) }
             }
         }
+    }
+
+    private fun calculateAmount() {
+        if ((state.value.calcOperation.isEmpty() || state.value.calcOperand.isEmpty() || state.value.amount.isEmpty())
+        ) {
+            return
+        } else if (state.value.calcOperation == DIVIDE_SYMBOL && state.value.amount.toMyDouble() == 0.0
+        ) {
+            return
+        }
+
+        val firstOperand = state.value.calcOperand.toMyDouble()
+        val secondOperand = state.value.amount.toMyDouble()
+        var result = 0.0
+
+        when (state.value.calcOperation) {
+            PLUS_SYMBOL -> {
+                result = firstOperand + secondOperand
+            }
+
+            MINUS_SYMBOL -> {
+                result = firstOperand - secondOperand
+            }
+
+            MULTIPLY_SYMBOL -> {
+                result = firstOperand * secondOperand
+            }
+
+            DIVIDE_SYMBOL -> {
+                result = firstOperand / secondOperand
+            }
+
+            else -> {}
+        }
+
+        _state.update { it.copy(amount = result.toString(), calcOperand = "", calcOperation = "") }
     }
 }

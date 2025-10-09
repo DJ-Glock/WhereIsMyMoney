@@ -2,6 +2,7 @@ package ru.glockapps.whereismymoney.common.ext
 
 import android.util.Patterns
 import java.util.regex.Pattern
+import kotlin.text.toDouble
 
 private const val MIN_PASS_LENGTH = 6
 private const val PASS_PATTERN = "^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z])(?=\\S+$).{4,}$"
@@ -15,3 +16,6 @@ fun String.isValidPassword(): Boolean = this.isNotBlank() &&
 fun String.passwordMatches(repeated: String): Boolean = this == repeated
 
 fun String.idFromParameter(): String = this.substring(1, this.length - 1)
+
+fun String.toMyDouble(): Double =
+    (this.replace(",", ".").toDoubleOrNull() ?: 0.0).round(2)
