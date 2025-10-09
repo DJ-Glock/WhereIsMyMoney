@@ -398,15 +398,15 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                     calcOperation = buttonValue
                 )
             }
-        } else if (state.value.amount.isEmpty()) {
-            val operation = when (state.value.calcOperation) {
-                buttonValue -> ""
-                else -> buttonValue
-            }
-            _state.update {
-                it.copy(
-                    calcOperation = operation
-                )
+        } else if (state.value.calcOperand.isNotEmpty() && state.value.amount.isEmpty()) {
+            when (state.value.calcOperation) {
+                buttonValue -> {
+                    _state.update { it.copy(calcOperation = "", amount = state.value.calcOperand, calcOperand = "") }
+                }
+
+                else -> {
+                    _state.update { it.copy(calcOperation = buttonValue) }
+                }
             }
         } else if (state.value.calcOperand.isNotEmpty() && state.value.amount.isNotEmpty() && state.value.calcOperation.isEmpty()) {
             _state.update {
