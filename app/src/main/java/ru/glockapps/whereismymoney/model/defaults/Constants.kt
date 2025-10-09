@@ -4,7 +4,7 @@ object Constants {
     const val EMPTY_STRING = ""
 
     const val BACKSPACE_SYMBOL = "⌫"
-    const val CALENDAR_SYMBOL = "\uD83D\uDDD3"
+    const val CALENDAR_SYMBOL = "\uD83D\uDCC5"
     const val CLOSE_SYMBOL = "✕"
     const val ENTER_SYMBOL = "⏎"
     const val DIVIDE_SYMBOL = "÷"

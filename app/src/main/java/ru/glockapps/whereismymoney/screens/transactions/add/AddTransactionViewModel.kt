@@ -282,10 +282,6 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 _state.update { it.copy(amount = "", calcOperand = "", calcOperation = "") }
             }
 
-            AddTransactionEvent.OpenCloseTimePicker -> {
-                // TODO: show DateTimePicker
-            }
-
             is AddTransactionEvent.SaveTransaction -> {
                 if (state.value.sourceAccount == null) {
                     SnackbarManager.showMessage(
@@ -341,7 +337,9 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                     type = state.value.transactionType,
                                     sourceAmount = amount,
                                     sourceCurrency = sourceAccount.currency,
-                                    comment = state.value.comment
+                                    comment = state.value.comment,
+                                    creationTime = state.value.dateTime,
+                                    creationDate = state.value.dateTime.toLocalDate()
                                 )
                             }
 
@@ -360,7 +358,9 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                         sourceCurrency = sourceAccount.currency,
                                         targetAmount = targetAmount,
                                         targetCurrency = targetAccount.currency,
-                                        comment = state.value.comment
+                                        comment = state.value.comment,
+                                        creationTime = state.value.dateTime,
+                                        creationDate = state.value.dateTime.toLocalDate()
                                     )
 
                                     val newBalance = (targetAccount.balance + targetAmount).round(2)
@@ -380,7 +380,9 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                     type = state.value.transactionType,
                                     sourceAmount = delta,
                                     sourceCurrency = sourceAccount.currency,
-                                    comment = state.value.comment
+                                    comment = state.value.comment,
+                                    creationTime = state.value.dateTime,
+                                    creationDate = state.value.dateTime.toLocalDate()
                                 )
                             }
                         }
@@ -410,6 +412,18 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
 
             AddTransactionEvent.CloseCategoriesPopup -> {
                 _state.update { it.copy(showingCategoriesPopup = false) }
+            }
+
+            AddTransactionEvent.OpenDatePicker -> {
+                _state.update { it.copy(showingDatePicker = true) }
+            }
+
+            AddTransactionEvent.CloseDatePicker -> {
+                _state.update { it.copy(showingDatePicker = false) }
+            }
+
+            is AddTransactionEvent.SetDateTime -> {
+                _state.update { it.copy(dateTime = event.date) }
             }
         }
     }

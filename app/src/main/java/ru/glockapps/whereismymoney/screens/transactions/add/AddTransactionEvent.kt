@@ -3,6 +3,7 @@ package ru.glockapps.whereismymoney.screens.transactions.add
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import java.time.LocalDateTime
 
 sealed interface AddTransactionEvent {
     class SetSelectedCategoryId(val id: Int) : AddTransactionEvent
@@ -21,6 +22,10 @@ sealed interface AddTransactionEvent {
     object OpenCategoriesPopup : AddTransactionEvent
     object CloseCategoriesPopup : AddTransactionEvent
 
+    class SetDateTime(val date: LocalDateTime) : AddTransactionEvent
+    object OpenDatePicker : AddTransactionEvent
+    object CloseDatePicker : AddTransactionEvent
+
     class SetSourceAccount(val account: Account) : AddTransactionEvent
     class SetTargetAccount(val account: Account) : AddTransactionEvent
     class SetCategory(val category: Category) : AddTransactionEvent
@@ -32,7 +37,6 @@ sealed interface AddTransactionEvent {
 
     class PressNumericButton(val buttonValue: String) : AddTransactionEvent
     object PressBackspaceButton : AddTransactionEvent
-    object OpenCloseTimePicker : AddTransactionEvent
     object PressNegativeButton : AddTransactionEvent
     object PressDecimalSeparatorButton : AddTransactionEvent
     object PressPlusButton : AddTransactionEvent
