@@ -220,59 +220,19 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             }
 
             AddTransactionEvent.PressPlusButton -> {
-                if (state.value.calcOperand.isEmpty() || state.value.calcOperand.isEmpty()) {
-                    _state.update {
-                        it.copy(
-                            amount = "",
-                            calcOperand = state.value.amount,
-                            calcOperation = PLUS_SYMBOL
-                        )
-                    }
-                } else {
-                    calculateAmount()
-                }
+                calculatorOperation(PLUS_SYMBOL)
             }
 
             AddTransactionEvent.PressMinusButton -> {
-                if (state.value.calcOperand.isEmpty() || state.value.calcOperand.isEmpty()) {
-                    _state.update {
-                        it.copy(
-                            amount = "",
-                            calcOperand = state.value.amount,
-                            calcOperation = MINUS_SYMBOL
-                        )
-                    }
-                } else {
-                    calculateAmount()
-                }
+                calculatorOperation(MINUS_SYMBOL)
             }
 
             AddTransactionEvent.PressMultiplyButton -> {
-                if (state.value.calcOperand.isEmpty() || state.value.calcOperand.isEmpty()) {
-                    _state.update {
-                        it.copy(
-                            amount = "",
-                            calcOperand = state.value.amount,
-                            calcOperation = MULTIPLY_SYMBOL
-                        )
-                    }
-                } else {
-                    calculateAmount()
-                }
+                calculatorOperation(MULTIPLY_SYMBOL)
             }
 
             AddTransactionEvent.PressDivideButton -> {
-                if (state.value.calcOperand.isEmpty() || state.value.calcOperand.isEmpty()) {
-                    _state.update {
-                        it.copy(
-                            amount = "",
-                            calcOperand = state.value.amount,
-                            calcOperation = DIVIDE_SYMBOL
-                        )
-                    }
-                } else {
-                    calculateAmount()
-                }
+                calculatorOperation(DIVIDE_SYMBOL)
             }
 
             AddTransactionEvent.PressEqualsButton -> {
@@ -426,6 +386,34 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             is AddTransactionEvent.SetDateTime -> {
                 _state.update { it.copy(dateTime = event.date) }
             }
+        }
+    }
+
+    private fun calculatorOperation(buttonValue: String) {
+        if (state.value.calcOperand.isEmpty() && state.value.amount.isNotEmpty()) {
+            _state.update {
+                it.copy(
+                    amount = "",
+                    calcOperand = state.value.amount,
+                    calcOperation = buttonValue
+                )
+            }
+        } else if (state.value.amount.isEmpty()) {
+            val operation = when (state.value.calcOperation) {
+                buttonValue -> ""
+                else -> buttonValue
+            }
+            _state.update {
+                it.copy(
+                    calcOperation = operation
+                )
+            }
+        } else if (state.value.calcOperand.isNotEmpty() && state.value.amount.isNotEmpty() && state.value.calcOperation.isEmpty()) {
+            _state.update {
+                it.copy(calcOperation = buttonValue)
+            }
+        } else {
+            calculateAmount()
         }
     }
 

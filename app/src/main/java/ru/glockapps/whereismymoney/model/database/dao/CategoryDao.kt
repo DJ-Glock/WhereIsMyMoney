@@ -22,42 +22,47 @@ interface CategoryDao {
             FROM
             (
             SELECT C.ID AS ID, SUM(CASE WHEN T.TYPE = 'REFUND' THEN -T.SOURCE_AMOUNT ELSE T.SOURCE_AMOUNT END) AS SUM
-                            FROM CATEGORY C
-                            INNER JOIN TRANSACTIONS T
-                                    ON C.ID = T.CATEGORY_ID
-                                    AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
-                            WHERE 1=1
-                            AND PARENT_CATEGORY_ID IS NULL
-                            AND C.ARCHIVED = 0
-                            GROUP BY C.ID
-                                    )
+                                            FROM CATEGORY C
+                                            INNER JOIN TRANSACTIONS T
+                                                            ON C.ID = T.CATEGORY_ID
+                                                            AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
+                                            WHERE 1=1
+                                            AND PARENT_CATEGORY_ID IS NULL
+                                            AND C.ARCHIVED = 0
+                                            GROUP BY C.ID
+                                                            )
         ),
 
         CHILD_CATEGORIES AS (
-                        SELECT PARENT_CATEGORY_ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
-                        FROM
-                        (
-                        SELECT C.PARENT_CATEGORY_ID AS PARENT_CATEGORY_ID, SUM(CASE WHEN T.TYPE = 'REFUND' THEN -T.SOURCE_AMOUNT ELSE T.SOURCE_AMOUNT END) AS SUM
-                        FROM CATEGORY C
-                        INNER JOIN TRANSACTIONS T
+            SELECT PARENT_CATEGORY_ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
+            FROM
+            (
+                SELECT C.PARENT_CATEGORY_ID AS PARENT_CATEGORY_ID, SUM(CASE WHEN T.TYPE = 'REFUND' THEN -T.SOURCE_AMOUNT ELSE T.SOURCE_AMOUNT END) AS SUM
+                FROM CATEGORY C
+                INNER JOIN TRANSACTIONS T
                                 ON  C.ID = T.CATEGORY_ID
                                 AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
-                        WHERE 1=1
-                        AND C.PARENT_CATEGORY_ID IS NOT NULL
-                        AND C.ARCHIVED = 0
-                        GROUP BY C.PARENT_CATEGORY_ID
+                WHERE 1=1
+                AND C.PARENT_CATEGORY_ID IS NOT NULL
+                AND C.ARCHIVED = 0
+                GROUP BY C.PARENT_CATEGORY_ID
+            )
+        ),
+        ALL_CATEGORIES AS (
+                        SELECT ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
+                        FROM
+                        (
+                        SELECT P.ID, SUM
+                        FROM PARENT_CATEGORIES P
+                        UNION
+                        SELECT C.PARENT_CATEGORY_ID, SUM
+                        FROM CHILD_CATEGORIES C
                         )
         ),
         SUMMARY AS (
-                SELECT ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
-                FROM
-                (
-                SELECT P.ID, SUM
-                FROM PARENT_CATEGORIES P
-                UNION
-                SELECT C.PARENT_CATEGORY_ID, SUM
-                FROM CHILD_CATEGORIES C
-                )
+            SELECT ID, SUM(SUM)  AS SUM
+            FROM ALL_CATEGORIES
+            GROUP BY ID
         )
 
         SELECT C.*, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
