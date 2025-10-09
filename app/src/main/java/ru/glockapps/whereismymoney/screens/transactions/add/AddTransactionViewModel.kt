@@ -450,6 +450,6 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             else -> {}
         }
 
-        _state.update { it.copy(amount = result.toString(), calcOperand = "", calcOperation = "") }
+        _state.update { it.copy(amount = result.round(2).toString(), calcOperand = "", calcOperation = "") }
     }
 }
