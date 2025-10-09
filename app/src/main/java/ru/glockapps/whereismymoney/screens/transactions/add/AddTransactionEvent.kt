@@ -35,5 +35,11 @@ sealed interface AddTransactionEvent {
     object OpenCloseTimePicker : AddTransactionEvent
     object PressNegativeButton : AddTransactionEvent
     object PressDecimalSeparatorButton : AddTransactionEvent
+    object PressPlusButton : AddTransactionEvent
+    object PressMinusButton : AddTransactionEvent
+    object PressMultiplyButton : AddTransactionEvent
+    object PressDivideButton : AddTransactionEvent
+    object PressEqualsButton : AddTransactionEvent
+    object ResetCalculator : AddTransactionEvent
     class SaveTransaction(val navigateUp: () -> Boolean) : AddTransactionEvent
 }

@@ -11,5 +11,5 @@ object Constants {
     const val MULTIPLY_SYMBOL = "×"
     const val MINUS_SYMBOL = "−"
     const val PLUS_SYMBOL = "+"
-    const val EQUAL_SYMBOL = "="
+    const val EQUALS_SYMBOL = "="
 }
