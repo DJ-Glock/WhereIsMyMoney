@@ -27,6 +27,7 @@ import ru.glockapps.whereismymoney.model.defaults.Constants.MULTIPLY_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.PLUS_SYMBOL
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import javax.inject.Inject
+import kotlin.math.abs
 
 @HiltViewModel
 class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
@@ -335,7 +336,7 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                     accountId = sourceAccount.id,
                                     categoryId = categoryId,
                                     type = state.value.transactionType,
-                                    sourceAmount = amount,
+                                    sourceAmount = abs(amount),
                                     sourceCurrency = sourceAccount.currency,
                                     comment = state.value.comment,
                                     creationTime = state.value.dateTime,
@@ -354,9 +355,9 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                         accountId = sourceAccount.id,
                                         targetAccountId = targetAccount.id,
                                         type = state.value.transactionType,
-                                        sourceAmount = amount,
+                                        sourceAmount = abs(amount),
                                         sourceCurrency = sourceAccount.currency,
-                                        targetAmount = targetAmount,
+                                        targetAmount = abs(targetAmount),
                                         targetCurrency = targetAccount.currency,
                                         comment = state.value.comment,
                                         creationTime = state.value.dateTime,
