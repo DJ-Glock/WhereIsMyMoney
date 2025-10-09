@@ -17,7 +17,7 @@ android {
 
     defaultConfig {
         applicationId = "ru.glockapps.whereismymoney"
-        minSdk = 33
+        minSdk = 34
         //noinspection OldTargetApi
         targetSdk = 35
         versionCode = 1

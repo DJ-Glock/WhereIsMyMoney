@@ -23,6 +23,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -32,9 +34,11 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -84,7 +88,11 @@ import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.screens.categories.CategoriesPopup
+import java.time.Instant
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
@@ -398,6 +406,37 @@ fun AddTransactionScreenContent(
                         onEvent(AddTransactionEvent.CloseCategoriesPopup)
                     }
                 }
+
+                if (state.showingDatePicker) {
+                    val datePickerState =
+                        rememberDatePickerState(initialSelectedDateMillis = Instant.now().toEpochMilli())
+
+                    DatePickerDialog(
+                        onDismissRequest = { onEvent(AddTransactionEvent.CloseDatePicker) },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                val instantDate = Instant.ofEpochMilli(
+                                    datePickerState.selectedDateMillis ?: Instant.now().toEpochMilli()
+                                )
+                                val date = LocalDate.ofInstant(instantDate, ZoneId.systemDefault())
+                                val time = LocalTime.now()
+                                val dateTime = LocalDateTime.of(date, time)
+
+                                onEvent(AddTransactionEvent.SetDateTime(dateTime))
+                                onEvent(AddTransactionEvent.CloseDatePicker)
+                            }) {
+                                Text(stringResource(AppText.ok))
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { onEvent(AddTransactionEvent.CloseDatePicker) }) {
+                                Text(stringResource(AppText.cancel))
+                            }
+                        }
+                    ) {
+                        DatePicker(state = datePickerState)
+                    }
+                }
             }
         }
     }
@@ -423,7 +462,7 @@ fun CalculatorRow(
                             focusManager.clearFocus()
                             when (value) {
                                 BACKSPACE_SYMBOL -> onEvent(AddTransactionEvent.PressBackspaceButton)
-                                CALENDAR_SYMBOL -> onEvent(AddTransactionEvent.OpenCloseTimePicker)
+                                CALENDAR_SYMBOL -> onEvent(AddTransactionEvent.OpenDatePicker)
                                 CLOSE_SYMBOL -> navigateUp()
                                 ENTER_SYMBOL -> onEvent(AddTransactionEvent.SaveTransaction(navigateUp))
                                 DECIMAL_SEPARATOR -> onEvent(AddTransactionEvent.PressDecimalSeparatorButton)
