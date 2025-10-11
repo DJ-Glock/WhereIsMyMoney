@@ -77,7 +77,8 @@ fun DateRangePickerModal(
                 )
             },
             headline = {
-                val dateFormat = (DateConverter.dateFormatShort as SimpleDateFormat).toLocalizedPattern()
+                // TODO: this should be reworked
+                val dateFormat = (DateConverter.SHORT_DATE_FORMATTER as SimpleDateFormat).toLocalizedPattern()
                 DateRangePickerHeadline(
                     selectedStartDateMillis = dateRangePickerState.selectedStartDateMillis,
                     selectedEndDateMillis = dateRangePickerState.selectedEndDateMillis,

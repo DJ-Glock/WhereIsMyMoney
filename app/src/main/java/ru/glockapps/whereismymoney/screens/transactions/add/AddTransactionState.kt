@@ -30,6 +30,7 @@ data class AddTransactionState(
     val showingContextMenu: Boolean = false,
     val showingCategoriesPopup: Boolean = false,
     val showingDatePicker: Boolean = false,
+    val showingTimePicker: Boolean = false,
     val choosingSourceAccount: Boolean = false,
     val choosingTargetAccount: Boolean = false,
     val enteringTargetAmount: Boolean = false,

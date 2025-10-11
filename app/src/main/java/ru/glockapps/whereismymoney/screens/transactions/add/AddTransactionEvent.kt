@@ -25,6 +25,8 @@ sealed interface AddTransactionEvent {
     class SetDateTime(val date: LocalDateTime) : AddTransactionEvent
     object OpenDatePicker : AddTransactionEvent
     object CloseDatePicker : AddTransactionEvent
+    object OpenTimePicker : AddTransactionEvent
+    object CloseTimePicker : AddTransactionEvent
 
     class SetSourceAccount(val account: Account) : AddTransactionEvent
     class SetTargetAccount(val account: Account) : AddTransactionEvent

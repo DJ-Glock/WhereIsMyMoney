@@ -383,6 +383,14 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 _state.update { it.copy(showingDatePicker = false) }
             }
 
+            AddTransactionEvent.OpenTimePicker -> {
+                _state.update { it.copy(showingTimePicker = true) }
+            }
+
+            AddTransactionEvent.CloseTimePicker -> {
+                _state.update { it.copy(showingTimePicker = false) }
+            }
+
             is AddTransactionEvent.SetDateTime -> {
                 _state.update { it.copy(dateTime = event.date) }
             }
