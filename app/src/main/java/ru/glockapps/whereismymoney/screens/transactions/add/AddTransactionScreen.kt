@@ -37,8 +37,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -67,6 +69,10 @@ import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
 import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DECIMAL_SEPARATOR
 import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
+import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.TIME_FORMATTER
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.IS_24_HOURS_LOCALE
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.getResourceId
@@ -74,7 +80,6 @@ import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.Constants.BACKSPACE_SYMBOL
-import ru.glockapps.whereismymoney.model.defaults.Constants.CALENDAR_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.CLOSE_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.DIVIDE_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.ENTER_SYMBOL
@@ -345,18 +350,53 @@ fun AddTransactionScreenContent(
 
                 HorizontalDivider(color = colorScheme.primary)
 
+                Row(
+                    modifier = Modifier
+                        .height(60.dp)
+                        .fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val dateText = SHORT_DATE_FORMATTER.format(state.dateTime.toLocalDate())
+                    Text(
+                        text = dateText,
+                        style = Typography.titleMedium,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .clickable(
+                                onClick = {
+                                    onEvent(AddTransactionEvent.OpenDatePicker)
+                                }
+                            ))
+
+                    val timeText = TIME_FORMATTER.format(state.dateTime)
+                    Text(
+                        text = timeText,
+                        style = Typography.titleMedium,
+                        maxLines = 1,
+                        modifier = Modifier
+                            .padding(end = 8.dp)
+                            .clickable(
+                                onClick = {
+                                    onEvent(AddTransactionEvent.OpenTimePicker)
+                                }
+                            ))
+                }
+                HorizontalDivider(color = colorScheme.primary)
+
                 Column(modifier = Modifier.padding(top = 2.dp)) {
                     val lines = when (state.transactionType) {
                         TransactionType.CORRECTION -> listOf(
                             listOf("", "7", "8", "9", BACKSPACE_SYMBOL),
-                            listOf("", "4", "5", "6", CALENDAR_SYMBOL),
+                            listOf("", "4", "5", "6", ""),
                             listOf(MINUS_SYMBOL, "1", "2", "3", CLOSE_SYMBOL),
                             listOf("", "", "0", DECIMAL_SEPARATOR, ENTER_SYMBOL)
                         )
 
                         else -> listOf(
                             listOf(DIVIDE_SYMBOL, "7", "8", "9", BACKSPACE_SYMBOL),
-                            listOf(MULTIPLY_SYMBOL, "4", "5", "6", CALENDAR_SYMBOL),
+                            listOf(MULTIPLY_SYMBOL, "4", "5", "6", ""),
                             listOf(MINUS_SYMBOL, "1", "2", "3", CLOSE_SYMBOL),
                             listOf(PLUS_SYMBOL, EQUALS_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL)
                         )
@@ -437,6 +477,30 @@ fun AddTransactionScreenContent(
                         DatePicker(state = datePickerState)
                     }
                 }
+
+                if (state.showingTimePicker) {
+                    val currentTime = state.dateTime
+                    val timePickerState = rememberTimePickerState(
+                        initialHour = currentTime.hour,
+                        initialMinute = currentTime.minute,
+                        is24Hour = IS_24_HOURS_LOCALE,
+                    )
+
+                    TimePickerDialog(
+                        onDismiss = { onEvent(AddTransactionEvent.CloseTimePicker) },
+                        onConfirm = {
+                            val time = LocalTime.of(timePickerState.hour, timePickerState.minute)
+                            val date = state.dateTime.toLocalDate()
+                            val dateTime = LocalDateTime.of(date, time)
+                            onEvent(AddTransactionEvent.SetDateTime(dateTime))
+                            onEvent(AddTransactionEvent.CloseTimePicker)
+                        }
+                    ) {
+                        TimePicker(
+                            state = timePickerState,
+                        )
+                    }
+                }
             }
         }
     }
@@ -462,7 +526,6 @@ fun CalculatorRow(
                             focusManager.clearFocus()
                             when (value) {
                                 BACKSPACE_SYMBOL -> onEvent(AddTransactionEvent.PressBackspaceButton)
-                                CALENDAR_SYMBOL -> onEvent(AddTransactionEvent.OpenDatePicker)
                                 CLOSE_SYMBOL -> navigateUp()
                                 ENTER_SYMBOL -> onEvent(AddTransactionEvent.SaveTransaction(navigateUp))
                                 DECIMAL_SEPARATOR -> onEvent(AddTransactionEvent.PressDecimalSeparatorButton)
