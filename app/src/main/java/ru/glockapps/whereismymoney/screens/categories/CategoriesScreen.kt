@@ -77,7 +77,7 @@ fun CategoriesScreenContent(
                     IconButton(onClick = {
                         onEvent(CategoriesEvent.SwitchCategoryType)
                     }) {
-                        Icon(painterResource(iconId), contentDescription = "")
+                        Icon(painterResource(iconId), contentDescription = "", modifier = Modifier.size(30.dp))
                     }
 
                     IconButton(onClick = {
@@ -87,7 +87,12 @@ fun CategoriesScreenContent(
                             true -> colorScheme.surfaceContainerLowest
                             false -> colorScheme.primary
                         }
-                        Icon(painterResource(AppIcon.ic_btn_edit), tint = tintColor, contentDescription = "")
+                        Icon(
+                            painterResource(AppIcon.ic_btn_edit),
+                            tint = tintColor,
+                            contentDescription = "",
+                            modifier = Modifier.size(30.dp)
+                        )
                     }
                 })
 
@@ -155,7 +160,7 @@ fun CategoriesScreenContent(
                                                 contentDescription = "",
                                                 modifier = Modifier
                                                     .size(32.dp),
-                                                tint = Color.Unspecified,
+                                                tint = colorScheme.primary,
                                             )
                                         }
                                     }

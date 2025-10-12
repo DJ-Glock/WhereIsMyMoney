@@ -2,26 +2,29 @@ package ru.glockapps.whereismymoney.screens.transactions.add
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -73,7 +76,7 @@ fun AccountsPopup(
                         val accounts = accounts[group] ?: emptyList()
                         val balance = accounts.sumUpBalance()
                         val balanceText = PriceCurrency.formatPrice(balance, PriceCurrency.DEFAULT_CURRENCY.symbol)
-                        val textColor = if (balance < 0) Color.Red else Color.Unspecified
+                        val textColor = if (balance < 0) Color.Red else colorScheme.primary
 
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -126,12 +129,19 @@ fun AccountsPopup(
                                                 false -> account.color
                                             }
 
-                                            Icon(
-                                                painter = painterResource(getResourceId(iconName)),
-                                                contentDescription = "",
-                                                modifier = Modifier.size(40.dp),
-                                                tint = tintColor,
-                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(48.dp)
+                                                    .clip(CircleShape)
+                                                    .background(tintColor),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Image(
+                                                    painter = painterResource(getResourceId(iconName)),
+                                                    contentDescription = "",
+                                                    modifier = Modifier.size(40.dp),
+                                                )
+                                            }
                                         }
                                         Column(
                                             modifier = Modifier
@@ -164,7 +174,7 @@ fun AccountsPopup(
                                             Row(Modifier.fillMaxWidth()) {
                                                 val accBalanceText = PriceCurrency.formatPrice(account.balance, symbol)
                                                 val balanceTextColor =
-                                                    if (account.balance < 0) Color.Red else Color.Unspecified
+                                                    if (account.balance < 0) Color.Red else colorScheme.primary
 
                                                 Text(
                                                     modifier = Modifier.fillMaxWidth(),
@@ -177,7 +187,7 @@ fun AccountsPopup(
                                             if (account.type == AccountType.CREDIT) {
                                                 val creditLeft = account.creditLeft
                                                 val creditLeftText = PriceCurrency.formatPrice(creditLeft, symbol)
-                                                val creditColor = if (creditLeft > 0) DarkGreen else Color.Unspecified
+                                                val creditColor = if (creditLeft > 0) DarkGreen else colorScheme.primary
 
                                                 Row(Modifier.fillMaxWidth()) {
                                                     Text(

@@ -1,21 +1,29 @@
 package ru.glockapps.whereismymoney.model.defaults
 
 object IncomeIcons {
-    const val DEFAULT_INCOME_ICON_NAME = "ic_inc_balance"
+    const val DEFAULT_INCOME_ICON_NAME = "ic_inc_salary"
 
     val INCOME_ICON_NAMES = listOf(
-        "ic_inc_globe",
-        "ic_inc_home_work",
-        "ic_inc_apartment",
-        "ic_inc_balance",
-        "ic_inc_checkbook",
-        "ic_inc_compare_arrows",
-        "ic_inc_currency_exchange",
-        "ic_inc_family_group",
-        "ic_inc_money_bag",
-        "ic_inc_payment_arrow_down",
-        "ic_inc_real_estate_agent",
-        "ic_inc_sell",
-        "ic_inc_work",
+        "ic_inc_acquisition",
+        "ic_inc_apartments",
+        "ic_inc_contractor",
+        "ic_inc_coupon",
+        "ic_inc_exchange",
+        "ic_inc_exchange_rate",
+        "ic_inc_exchanging",
+        "ic_inc_office",
+        "ic_inc_salary",
+        "ic_inc_suitcase",
+        "ic_inc_wrench",
+        "ic_inc_investments1",
+        "ic_inc_investments2",
+        "ic_inc_investments3",
+        "ic_inc_investments4",
+        "ic_inc_investments5",
+        "ic_inc_investments6",
+        "ic_inc_investments7",
+        "ic_inc_savings1",
+        "ic_inc_savings2",
+        "ic_inc_savings3",
     )
 }

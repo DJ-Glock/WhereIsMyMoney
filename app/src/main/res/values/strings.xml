@@ -1,6 +1,13 @@
 <resources>
     <string name="app_name">WhereIsMyMoney</string>
 
+    <!-- Enum -->
+    <string name="EXPENSE">Expense</string>
+    <string name="INCOME">Income</string>
+    <string name="TRANSFER">Transfer</string>
+    <string name="REFUND">Refund</string>
+    <string name="CORRECTION">Correction</string>
+
     <!-- Common -->
     <string name="please_sign_in_message">"Please sign in or register"</string>
     <string name="email">Email</string>
@@ -24,6 +31,7 @@
     <string name="accounts">Accounts</string>
     <string name="accounts_context_menu_edit">Edit</string>
     <string name="accounts_context_menu_reorder">Reorder</string>
+    <string name="accounts_context_menu_reorder_finish">Finish reordering</string>
     <string name="accounts_context_menu_show_archived">Show archived</string>
     <string name="accounts_context_menu_hide_archived">Hide archived</string>
     <string name="context_menu_archive">Archive</string>

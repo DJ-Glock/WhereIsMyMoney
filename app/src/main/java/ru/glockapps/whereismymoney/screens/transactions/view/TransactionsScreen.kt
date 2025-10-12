@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.screens.transactions.view
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,8 +22,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.main.getResourceId
+import ru.glockapps.whereismymoney.main.getStringResourceId
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
@@ -154,8 +154,13 @@ fun TransactionWithCategoryCard(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                val iconName = category.iconName.ifEmpty {
-                    if (category.type == CategoryType.EXPENSE) DEFAULT_EXPENSE_ICON_NAME else DEFAULT_INCOME_ICON_NAME
+                val iconName = when (transaction.type) {
+                    TransactionType.TRANSFER, TransactionType.CORRECTION ->
+                        state.getAccount(transaction.accountId).iconName.ifEmpty { DEFAULT_ACCOUNT_ICON_NAME }
+
+                    else -> category.iconName.ifEmpty {
+                        if (category.type == CategoryType.EXPENSE) DEFAULT_EXPENSE_ICON_NAME else DEFAULT_INCOME_ICON_NAME
+                    }
                 }
                 val tintColor = category.color
 
@@ -163,14 +168,13 @@ fun TransactionWithCategoryCard(
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(colorScheme.inversePrimary),
+                        .background(tintColor),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    Image(
                         painter = painterResource(getResourceId(iconName)),
                         contentDescription = "",
                         modifier = Modifier.size(36.dp),
-                        tint = tintColor,
                     )
                 }
             }
@@ -205,7 +209,9 @@ fun TransactionWithCategoryCard(
                 val priceText = PriceCurrency.formatPrice(price, transaction.sourceCurrency.symbol)
                 Text(priceText, color = color)
 
-                Text(text = transaction.type.name, style = Typography.bodySmall)
+                val resourceId = getStringResourceId(transaction.type.name)
+                val typeText = stringResource(resourceId)
+                Text(text = typeText, style = Typography.bodySmall)
             }
         }
     }
@@ -242,14 +248,13 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(colorScheme.inversePrimary),
+                        .background(tintColor),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    Image(
                         painter = painterResource(getResourceId(iconName)),
                         contentDescription = "",
                         modifier = Modifier.size(36.dp),
-                        tint = tintColor,
                     )
                 }
             }
@@ -295,7 +300,9 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
                     Text(priceText)
                 }
 
-                Text(text = transaction.type.name, style = Typography.bodySmall)
+                val resourceId = getStringResourceId(transaction.type.name)
+                val typeText = stringResource(resourceId)
+                Text(text = typeText, style = Typography.bodySmall)
             }
         }
     }
@@ -331,14 +338,13 @@ fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: 
                     modifier = Modifier
                         .size(48.dp)
                         .clip(CircleShape)
-                        .background(colorScheme.inversePrimary),
+                        .background(tintColor),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    Image(
                         painter = painterResource(getResourceId(iconName)),
                         contentDescription = "",
                         modifier = Modifier.size(36.dp),
-                        tint = tintColor,
                     )
                 }
             }
@@ -371,7 +377,9 @@ fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: 
                 val priceFormatted = PriceCurrency.formatPrice(price, transaction.sourceCurrency.symbol)
                 Text(priceFormatted, color = color)
 
-                Text(text = transaction.type.name, style = Typography.bodySmall)
+                val resourceId = getStringResourceId(transaction.type.name)
+                val typeText = stringResource(resourceId)
+                Text(text = typeText, style = Typography.bodySmall)
             }
         }
     }

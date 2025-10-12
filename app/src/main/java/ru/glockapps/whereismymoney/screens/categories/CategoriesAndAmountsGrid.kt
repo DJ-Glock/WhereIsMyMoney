@@ -1,5 +1,6 @@
 package ru.glockapps.whereismymoney.screens.categories
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -20,7 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -59,7 +59,7 @@ fun CategoriesAndAmountsGrid(
             val category = categoryAndAmount.key
             val amount = categoryAndAmount.value
             val color = when (category.colorLong) {
-                0L -> Color.Unspecified
+                0L -> colorScheme.primary
                 else -> category.color
             }
 
@@ -79,7 +79,7 @@ fun CategoriesAndAmountsGrid(
                     modifier = Modifier
                         .size(72.dp)
                         .clip(CircleShape)
-                        .background(colorScheme.inversePrimary)
+                        .background(color)
                         .clickable {
                             when (editingMode) {
                                 true -> navigateTo(
@@ -102,11 +102,10 @@ fun CategoriesAndAmountsGrid(
                             CategoryType.INCOME -> DEFAULT_INCOME_ICON_NAME
                         }
                     }
-                    Icon(
+                    Image(
                         painter = painterResource(getResourceId(iconName)),
                         contentDescription = "",
                         modifier = Modifier.size(48.dp),
-                        tint = color,
                     )
                 }
                 val expenseText = PriceCurrency.formatPrice(
@@ -159,7 +158,7 @@ fun CategoriesAndAmountsGrid(
                             painter = painterResource(AppIcon.ic_btn_plus),
                             contentDescription = "",
                             modifier = Modifier.size(48.dp),
-                            tint = Color.Unspecified,
+                            tint = colorScheme.primary,
                         )
                     }
                 }

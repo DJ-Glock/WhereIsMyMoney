@@ -1,6 +1,13 @@
 <resources>
     <string name="app_name">CafeManager</string>
 
+    <!-- Enum -->
+    <string name="EXPENSE">Расход</string>
+    <string name="INCOME">Доход</string>
+    <string name="TRANSFER">Перевод</string>
+    <string name="REFUND">Возврат</string>
+    <string name="CORRECTION">Коррекция</string>
+
     <!-- Common -->
     <string name="please_sign_in_message">"Пожалуйста войдите или зарегистрируйтесь"</string>
     <string name="email">Электронная почта</string>
@@ -23,7 +30,8 @@
     <string name="archive">Архив</string>
     <string name="accounts">Счета</string>
     <string name="accounts_context_menu_edit">Изменить</string>
-    <string name="accounts_context_menu_reorder">Изменить порядок</string>
+    <string name="accounts_context_menu_reorder">Изменение порядка</string>
+    <string name="accounts_context_menu_reorder_finish">Зафиксировать порядок</string>
     <string name="accounts_context_menu_show_archived">Показать архивные</string>
     <string name="accounts_context_menu_hide_archived">Скрыть архивные</string>
     <string name="context_menu_archive">Архивировать</string>

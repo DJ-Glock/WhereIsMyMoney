@@ -10,6 +10,7 @@ import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
@@ -25,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -85,7 +85,7 @@ fun WhereIsMyMoneyApp() {
                                     painter = painterResource(AppIcon.ic_btn_accounts),
                                     contentDescription = "",
                                     modifier = Modifier.size(32.dp),
-                                    tint = Color.Unspecified,
+                                    tint = colorScheme.primary,
                                 )
                             },
                             label = {
@@ -108,7 +108,7 @@ fun WhereIsMyMoneyApp() {
                                     painter = painterResource(AppIcon.ic_btn_categories),
                                     contentDescription = "",
                                     modifier = Modifier.size(32.dp),
-                                    tint = Color.Unspecified,
+                                    tint = colorScheme.primary,
                                 )
                             },
                             label = {
@@ -128,10 +128,10 @@ fun WhereIsMyMoneyApp() {
                             },
                             icon = {
                                 Icon(
-                                    painter = painterResource(AppIcon.ic_btn_transfer),
+                                    painter = painterResource(AppIcon.ic_btn_transactions),
                                     contentDescription = "",
                                     modifier = Modifier.size(32.dp),
-                                    tint = Color.Unspecified,
+                                    tint = colorScheme.primary,
                                 )
                             },
                             label = {
@@ -187,4 +187,16 @@ fun getPackageName(): String = LocalContext.current.applicationInfo.packageName
 
 @SuppressLint("DiscouragedApi")
 @Composable
-fun getResourceId(name: String) = resources().getIdentifier(name, "drawable", getPackageName())
+fun getResourceId(name: String): Int {
+    val result = resources().getIdentifier(name, "drawable", getPackageName()).takeIf { it != 0 }
+    result?.let { return it }
+    return AppIcon.ic_not_found
+}
+
+@SuppressLint("DiscouragedApi")
+@Composable
+fun getStringResourceId(name: String): Int {
+    val result = resources().getIdentifier(name, "string", getPackageName()).takeIf { it != 0 }
+    result?.let { return it }
+    return AppText.error
+}
