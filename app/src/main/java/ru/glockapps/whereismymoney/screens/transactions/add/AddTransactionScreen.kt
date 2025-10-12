@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.screens.transactions.add
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -117,8 +118,25 @@ fun AddTransactionScreen(
     LaunchedEffect(Unit) {
         if (!viewLoaded) {
             transactionType?.let { viewModel.onEvent(AddTransactionEvent.SetTransactionType(it)) }
-            categoryId?.let { viewModel.onEvent(AddTransactionEvent.SetSelectedCategoryId(it)) }
-            accountId?.let { viewModel.onEvent(AddTransactionEvent.SetSourceAccountId(it)) }
+            categoryId?.let {
+                viewModel.onEvent(AddTransactionEvent.SetSelectedCategoryId(it))
+                viewModel.onEvent(AddTransactionEvent.OpenSourceAccountPopup)
+            }
+            accountId?.let {
+                viewModel.onEvent(AddTransactionEvent.SetSourceAccountId(it))
+
+                when (transactionType) {
+                    TransactionType.EXPENSE, TransactionType.REFUND, TransactionType.INCOME -> {
+                        viewModel.onEvent(AddTransactionEvent.OpenCategoriesPopup)
+                    }
+
+                    TransactionType.TRANSFER -> {
+                        viewModel.onEvent(AddTransactionEvent.OpenTargetAccountPopup)
+                    }
+
+                    else -> {}
+                }
+            }
             viewLoaded = true
         }
     }
@@ -186,7 +204,7 @@ fun AddTransactionScreenContent(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(60.dp)
+                        .height(50.dp)
                 ) {
                     Column(modifier = Modifier.fillMaxWidth(0.5f)) {
                         AccountBox(
@@ -245,7 +263,7 @@ fun AddTransactionScreenContent(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .height(60.dp)
+                            .height(50.dp)
                     ) {
                         Column(modifier = Modifier.fillMaxWidth(0.5f)) {
                             BalanceBox(state.sourceAccount, focusManager)
@@ -262,7 +280,7 @@ fun AddTransactionScreenContent(
                     if (!state.enteringTargetAmount) colorScheme.surfaceContainer else colorScheme.background
                 Row(
                     modifier = Modifier
-                        .height(60.dp)
+                        .height(50.dp)
                         .fillMaxWidth()
                         .background(focusColor)
                         .clickable(onClick = {
@@ -276,7 +294,7 @@ fun AddTransactionScreenContent(
                         val currencySymbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
                         val calculationText = "${state.calcOperand} ${state.calcOperation}"
                         val priceAndCurrency = PriceCurrency.formatPrice(price = state.amount, symbol = currencySymbol)
-                        val textFormatted = "$calculationText $priceAndCurrency"
+                        val textFormatted = "$calculationText $priceAndCurrency".replace(".", DECIMAL_SEPARATOR)
 
                         Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
                     }
@@ -292,7 +310,7 @@ fun AddTransactionScreenContent(
                         if (state.enteringTargetAmount) colorScheme.surfaceContainer else colorScheme.background
                     Row(
                         modifier = Modifier
-                            .height(60.dp)
+                            .height(50.dp)
                             .fillMaxWidth()
                             .background(focusColor)
                             .clickable(onClick = {
@@ -312,7 +330,7 @@ fun AddTransactionScreenContent(
 
                 Row(
                     modifier = Modifier
-                        .height(60.dp)
+                        .height(50.dp)
                         .fillMaxWidth()
                         .background(colorScheme.inversePrimary),
                     horizontalArrangement = Arrangement.Center,
@@ -352,7 +370,7 @@ fun AddTransactionScreenContent(
 
                 Row(
                     modifier = Modifier
-                        .height(60.dp)
+                        .height(50.dp)
                         .fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
@@ -388,17 +406,18 @@ fun AddTransactionScreenContent(
                 Column(modifier = Modifier.padding(top = 2.dp)) {
                     val lines = when (state.transactionType) {
                         TransactionType.CORRECTION -> listOf(
-                            listOf("", "7", "8", "9", BACKSPACE_SYMBOL),
-                            listOf("", "4", "5", "6", ""),
-                            listOf(MINUS_SYMBOL, "1", "2", "3", CLOSE_SYMBOL),
-                            listOf("", "", "0", DECIMAL_SEPARATOR, ENTER_SYMBOL)
+                            listOf("7", "8", "9", BACKSPACE_SYMBOL),
+                            listOf("4", "5", "6", ""),
+                            listOf("1", "2", "3", CLOSE_SYMBOL),
+                            listOf(MINUS_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL)
                         )
 
                         else -> listOf(
-                            listOf(DIVIDE_SYMBOL, "7", "8", "9", BACKSPACE_SYMBOL),
-                            listOf(MULTIPLY_SYMBOL, "4", "5", "6", ""),
-                            listOf(MINUS_SYMBOL, "1", "2", "3", CLOSE_SYMBOL),
-                            listOf(PLUS_SYMBOL, EQUALS_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL)
+                            listOf(DIVIDE_SYMBOL, MULTIPLY_SYMBOL, MINUS_SYMBOL, PLUS_SYMBOL),
+                            listOf("7", "8", "9", EQUALS_SYMBOL),
+                            listOf("4", "5", "6", BACKSPACE_SYMBOL),
+                            listOf("1", "2", "3", CLOSE_SYMBOL),
+                            listOf("", "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
                         )
                     }
 
@@ -519,7 +538,7 @@ fun CalculatorRow(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(80.dp)
+                    .height(70.dp)
                     .background(colorScheme.background)
                     .combinedClickable(
                         onClick = {
@@ -604,28 +623,40 @@ fun AccountBox(account: Account? = null, focusManager: FocusManager, onEvent: ()
                     false -> account.color
                 }
 
-                Icon(
-                    painter = painterResource(getResourceId(iconName)),
-                    contentDescription = "",
+                Box(
                     modifier = Modifier
-                        .size(60.dp)
-                        .padding(4.dp),
-                    tint = tintColor,
-                )
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(tintColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(getResourceId(iconName)),
+                        contentDescription = "",
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
                 Text(
                     text = account.name,
                     style = Typography.titleLarge,
                     maxLines = 1,
                 )
             } else {
-                Icon(
-                    painter = painterResource(getResourceId(DEFAULT_ACCOUNT_ICON_NAME)),
-                    contentDescription = "",
+                Box(
                     modifier = Modifier
-                        .size(60.dp)
-                        .padding(4.dp),
-                    tint = LocalContentColor.current,
-                )
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(LocalContentColor.current),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(getResourceId(DEFAULT_ACCOUNT_ICON_NAME)),
+                        contentDescription = "",
+                        modifier = Modifier
+                            .size(36.dp)
+                            .padding(end = 4.dp),
+                    )
+                }
                 Text(
                     text = stringResource(AppText.select_account),
                     style = Typography.titleMedium,
@@ -662,14 +693,20 @@ fun CategoryBox(
                     false -> category.color
                 }
 
-                Icon(
-                    painter = painterResource(getResourceId(iconName)),
-                    contentDescription = "",
+                Box(
                     modifier = Modifier
-                        .size(60.dp)
-                        .padding(4.dp),
-                    tint = tintColor,
-                )
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(tintColor),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(getResourceId(iconName)),
+                        contentDescription = "",
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
+
                 Text(
                     text = category.name,
                     style = Typography.titleLarge,
@@ -681,14 +718,21 @@ fun CategoryBox(
                     else -> DEFAULT_EXPENSE_ICON_NAME
                 }
 
-                Icon(
-                    painter = painterResource(getResourceId(iconName)),
-                    contentDescription = "",
+                Box(
                     modifier = Modifier
-                        .size(60.dp)
-                        .padding(4.dp),
-                    tint = LocalContentColor.current,
-                )
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(LocalContentColor.current)
+                        .padding(end = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(getResourceId(iconName)),
+                        contentDescription = "",
+                        modifier = Modifier.size(36.dp),
+                    )
+                }
+
                 Text(
                     text = stringResource(AppText.select_category),
                     style = Typography.titleMedium,
@@ -748,7 +792,7 @@ fun ChildCategoriesBox(
         Modifier
             .background(colorScheme.background)
             .fillMaxWidth()
-            .height(60.dp)
+            .height(50.dp)
             .padding(4.dp)
     ) {
         LazyHorizontalGrid(GridCells.Adaptive(120.dp)) {
@@ -764,7 +808,7 @@ fun ChildCategoriesBox(
                 ) {
                     Row(
                         modifier = Modifier
-                            .padding(4.dp)
+                            .padding(2.dp)
                             .fillMaxHeight()
                             .clickable {
                                 focusManager.clearFocus()
@@ -772,32 +816,28 @@ fun ChildCategoriesBox(
                             },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val tintColor = when (childCategory.colorLong.compareTo(0) == 0) {
+                            true -> LocalContentColor.current
+                            false -> Color.fromColorLong(childCategory.colorLong)
+                        }
+                        val iconName = childCategory.iconName.ifEmpty {
+                            when (childCategory.type) {
+                                CategoryType.EXPENSE -> DEFAULT_EXPENSE_ICON_NAME
+                                CategoryType.INCOME -> DEFAULT_INCOME_ICON_NAME
+                            }
+                        }
+
                         Box(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(CircleShape)
-                                .background(colorScheme.inversePrimary),
+                                .background(tintColor),
                             contentAlignment = Alignment.Center
                         ) {
-                            val iconName = childCategory.iconName.ifEmpty {
-                                when (childCategory.type) {
-                                    CategoryType.EXPENSE -> DEFAULT_EXPENSE_ICON_NAME
-                                    CategoryType.INCOME -> DEFAULT_INCOME_ICON_NAME
-                                }
-                            }
-
-                            val tintColor =
-                                when (childCategory.colorLong.compareTo(0) == 0) {
-                                    true -> LocalContentColor.current
-                                    false -> Color.fromColorLong(childCategory.colorLong)
-                                }
-                            Icon(
+                            Image(
                                 painter = painterResource(getResourceId(iconName)),
                                 contentDescription = "",
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .padding(4.dp),
-                                tint = tintColor,
+                                modifier = Modifier.size(36.dp),
                             )
                         }
 
@@ -894,10 +934,10 @@ fun AddTransactionScreenContentPreview() {
     WhereIsMyMoneyTheme {
         AddTransactionScreenContent(
             state = AddTransactionState(
-                transactionType = TransactionType.TRANSFER,
+                transactionType = TransactionType.EXPENSE,
                 sourceAccount = Account(
                     1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
-                    LocalDateTime.now(), null, false, 1, 2, "ic_acc_account_balance_wallet", -35388679388135424,
+                    LocalDateTime.now(), null, false, 1, 2, DEFAULT_ACCOUNT_ICON_NAME, -35388679388135424,
                 ),
                 targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
                 selectedCategory = Category(

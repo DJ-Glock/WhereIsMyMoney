@@ -1,10 +1,54 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960"
-    android:tint="?attr/colorControlNormal">
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
   <path
-      android:fillColor="@android:color/white"
-      android:pathData="M480,720Q506,720 523,703Q540,686 540,660Q540,634 523,617Q506,600 480,600Q454,600 437,617Q420,634 420,660Q420,686 437,703Q454,720 480,720ZM480,540Q506,540 523,523Q540,506 540,480Q540,454 523,437Q506,420 480,420Q454,420 437,437Q420,454 420,480Q420,506 437,523Q454,540 480,540ZM480,360Q506,360 523,343Q540,326 540,300Q540,274 523,257Q506,240 480,240Q454,240 437,257Q420,274 420,300Q420,326 437,343Q454,360 480,360ZM280,600L280,554Q229,540 194.5,498Q160,456 160,400L280,400L280,354Q229,340 194.5,298Q160,256 160,200L280,200L280,200Q280,167 303.5,143.5Q327,120 360,120L600,120Q633,120 656.5,143.5Q680,167 680,200L680,200L800,200Q800,256 765.5,298Q731,340 680,354L680,400L800,400Q800,456 765.5,498Q731,540 680,554L680,600L800,600Q800,656 765.5,698Q731,740 680,754L680,760Q680,793 656.5,816.5Q633,840 600,840L360,840Q327,840 303.5,816.5Q280,793 280,760L280,754Q229,740 194.5,698Q160,656 160,600L280,600ZM360,760L600,760L600,200L360,200L360,760ZM360,760L360,200L360,200L360,760Z"/>
+      android:pathData="m168,40h176v400h-176z"
+      android:fillColor="#3e3d42"/>
+  <path
+      android:pathData="M256,240m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0"
+      android:fillColor="#ffda44"/>
+  <path
+      android:pathData="M256,112m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0"
+      android:fillColor="#d80027"/>
+  <path
+      android:pathData="M256,368m-48,0a48,48 0,1 1,96 0a48,48 0,1 1,-96 0"
+      android:fillColor="#91cc04"/>
+  <path
+      android:pathData="m220,16h72a20,20 0,0 1,20 20v4a0,0 0,0 1,0 0h-112a0,0 0,0 1,0 0v-4a20,20 0,0 1,20 -20z"
+      android:fillColor="#2d2d30"/>
+  <path
+      android:pathData="m224,440h64v56h-64z"
+      android:fillColor="#2d2d30"/>
+  <path
+      android:pathData="m368,160h-24v-96h40z"
+      android:fillColor="#2d2d30"/>
+  <path
+      android:pathData="m368,296h-24v-96h40z"
+      android:fillColor="#2d2d30"/>
+  <path
+      android:pathData="m368,424h-24v-96h40z"
+      android:fillColor="#2d2d30"/>
+  <path
+      android:pathData="m144,160h24v-96h-40z"
+      android:fillColor="#2d2d30"/>
+  <path
+      android:pathData="m144,296h24v-96h-40z"
+      android:fillColor="#2d2d30"/>
+  <path
+      android:pathData="m144,424h24v-96h-40z"
+      android:fillColor="#2d2d30"/>
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="m256,184a56,56 0,1 0,56 56,56.06 56.06,0 0,0 -56,-56zM256,280a40,40 0,1 1,40 -40,40.04 40.04,0 0,1 -40,40z"/>
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="m256,56a56,56 0,1 0,56 56,56.06 56.06,0 0,0 -56,-56zM256,152a40,40 0,1 1,40 -40,40.04 40.04,0 0,1 -40,40z"/>
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="m256,312a56,56 0,1 0,56 56,56.06 56.06,0 0,0 -56,-56zM256,408a40,40 0,1 1,40 -40,40.04 40.04,0 0,1 -40,40z"/>
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="m368,304a8,8 0,0 0,7.89 -6.68l16,-96a8.01,8.01 0,0 0,-7.89 -9.32h-32v-24h16a8,8 0,0 0,7.89 -6.68l16,-96a8.01,8.01 0,0 0,-7.89 -9.32h-32v-16a8,8 0,0 0,-8 -8h-24.29a28.04,28.04 0,0 0,-27.71 -24h-72a28.04,28.04 0,0 0,-27.71 24h-24.29a8,8 0,0 0,-8 8v16h-32a8.01,8.01 0,0 0,-7.89 9.32l16,96a8,8 0,0 0,7.89 6.68h16v24h-32a8.01,8.01 0,0 0,-7.89 9.32l16,96a8,8 0,0 0,7.89 6.68h16v16h-32a8.01,8.01 0,0 0,-7.89 9.32l16,96a8,8 0,0 0,7.89 6.68h16v8a8,8 0,0 0,8 8h48v48a8,8 0,0 0,8 8h64a8,8 0,0 0,8 -8v-48h48a8,8 0,0 0,8 -8v-8h16a8,8 0,0 0,7.89 -6.68l16,-96a8.01,8.01 0,0 0,-7.89 -9.32h-32v-16zM352,72h22.56l-13.34,80h-9.22zM352,208h22.56l-13.34,80h-9.22zM160,416h-9.22l-13.34,-80h22.56zM160,288h-9.22l-13.34,-80h22.56zM160,152h-9.22l-13.34,-80h22.56zM220,24h72a12.01,12.01 0,0 1,11.31 8h-94.62a12.01,12.01 0,0 1,11.31 -8zM280,488h-48v-40h48zM336,432h-160v-384h160zM374.56,336 L361.22,416h-9.22v-80z"/>
 </vector>

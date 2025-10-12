@@ -2,6 +2,7 @@ package ru.glockapps.whereismymoney.screens.categories.child
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -155,7 +156,7 @@ fun AddEditCategoryScreenContent(
                         Icon(
                             painter = painterResource(AppIcon.ic_btn_vertical_dots),
                             contentDescription = "",
-                            tint = Color.Unspecified,
+                            tint = colorScheme.primary,
                             modifier = Modifier
                                 .size(48.dp)
                                 .padding(4.dp)
@@ -211,16 +212,22 @@ fun AddEditCategoryScreenContent(
                                         false -> Color.fromColorLong(state.colorLong)
                                     }
 
-                                Icon(
-                                    painter = painterResource(getResourceId(iconName)),
-                                    contentDescription = "",
+                                Box(
                                     modifier = Modifier
-                                        .size(40.dp)
+                                        .size(48.dp)
+                                        .clip(CircleShape)
+                                        .background(tintColor)
                                         .clickable {
                                             onEvent(AddEditCategoryEvent.OpenCloseImagePicker)
                                         },
-                                    tint = tintColor,
-                                )
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Image(
+                                        painter = painterResource(getResourceId(iconName)),
+                                        contentDescription = "",
+                                        modifier = Modifier.size(36.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -246,7 +253,7 @@ fun AddEditCategoryScreenContent(
                                             .padding(2.dp)
                                             .size(72.dp)
                                             .clip(CircleShape)
-                                            .background(colorScheme.inversePrimary)
+                                            .background(tintColor)
                                             .clickable(
                                                 onClick = {
                                                     onEvent(AddEditCategoryEvent.SetIcon(iconName))
@@ -254,15 +261,12 @@ fun AddEditCategoryScreenContent(
                                             ),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(
+                                        Image(
                                             painter = painterResource(getResourceId(iconName)),
                                             contentDescription = "",
-                                            modifier = Modifier
-                                                .size(48.dp),
-                                            tint = tintColor,
+                                            modifier = Modifier.size(48.dp),
                                         )
                                     }
-
                                 }
                             }
 
@@ -322,11 +326,16 @@ fun AddEditCategoryScreenContent(
                                             verticalAlignment = Alignment.CenterVertically,
                                             modifier = Modifier.fillMaxWidth(),
                                         ) {
+                                            val tintColor = when (childCategory.colorLong.compareTo(0) == 0) {
+                                                true -> LocalContentColor.current
+                                                false -> Color.fromColorLong(childCategory.colorLong)
+                                            }
+
                                             Box(
                                                 modifier = Modifier
                                                     .size(48.dp)
                                                     .clip(CircleShape)
-                                                    .background(colorScheme.inversePrimary)
+                                                    .background(tintColor)
                                                     .clickable {
                                                         state.selectedCategory?.let { selectedCategory ->
                                                             navigateTo(
@@ -347,18 +356,11 @@ fun AddEditCategoryScreenContent(
                                                         CategoryType.INCOME -> DEFAULT_INCOME_ICON_NAME
                                                     }
                                                 }
-                                                val tintColor =
-                                                    when (childCategory.colorLong.compareTo(0) == 0) {
-                                                        true -> LocalContentColor.current
-                                                        false -> Color.fromColorLong(childCategory.colorLong)
-                                                    }
-                                                Icon(
+
+                                                Image(
                                                     painter = painterResource(getResourceId(iconName)),
                                                     contentDescription = "",
-                                                    modifier = Modifier
-                                                        .size(48.dp)
-                                                        .padding(4.dp),
-                                                    tint = tintColor,
+                                                    modifier = Modifier.size(36.dp),
                                                 )
                                             }
 
@@ -379,7 +381,7 @@ fun AddEditCategoryScreenContent(
                                                 Icon(
                                                     painter = painterResource(AppIcon.ic_btn_vertical_dots),
                                                     contentDescription = "",
-                                                    tint = Color.Unspecified,
+                                                    tint = colorScheme.primary,
                                                     modifier = Modifier
                                                         .size(48.dp)
                                                         .padding(4.dp)
@@ -432,7 +434,7 @@ fun AddEditCategoryScreenContent(
                                                 modifier = Modifier
                                                     .size(48.dp)
                                                     .padding(4.dp),
-                                                tint = Color.Unspecified,
+                                                tint = colorScheme.primary,
                                             )
                                         }
 
@@ -482,7 +484,7 @@ fun AddEditCategoryScreenContent(
                                                 contentDescription = "",
                                                 modifier = Modifier
                                                     .size(32.dp),
-                                                tint = Color.Unspecified,
+                                                tint = colorScheme.primary,
                                             )
                                         }
                                     }
@@ -499,11 +501,17 @@ fun AddEditCategoryScreenContent(
                                                             verticalAlignment = Alignment.CenterVertically,
                                                             modifier = Modifier.fillMaxWidth(),
                                                         ) {
+                                                            val tintColor =
+                                                                when (childCategory.colorLong.compareTo(0) == 0) {
+                                                                    true -> LocalContentColor.current
+                                                                    false -> Color.fromColorLong(childCategory.colorLong)
+                                                                }
+
                                                             Box(
                                                                 modifier = Modifier
                                                                     .size(48.dp)
                                                                     .clip(CircleShape)
-                                                                    .background(colorScheme.inversePrimary)
+                                                                    .background(tintColor)
                                                                     .clickable {
                                                                         state.selectedCategory?.let { selectedCategory ->
                                                                             navigateTo(
@@ -524,18 +532,11 @@ fun AddEditCategoryScreenContent(
                                                                         CategoryType.INCOME -> DEFAULT_INCOME_ICON_NAME
                                                                     }
                                                                 }
-                                                                val tintColor =
-                                                                    when (childCategory.colorLong.compareTo(0) == 0) {
-                                                                        true -> LocalContentColor.current
-                                                                        false -> Color.fromColorLong(childCategory.colorLong)
-                                                                    }
-                                                                Icon(
+
+                                                                Image(
                                                                     painter = painterResource(getResourceId(iconName)),
                                                                     contentDescription = "",
-                                                                    modifier = Modifier
-                                                                        .size(48.dp)
-                                                                        .padding(4.dp),
-                                                                    tint = tintColor,
+                                                                    modifier = Modifier.size(36.dp),
                                                                 )
                                                             }
 
@@ -556,7 +557,7 @@ fun AddEditCategoryScreenContent(
                                                                 Icon(
                                                                     painter = painterResource(AppIcon.ic_btn_vertical_dots),
                                                                     contentDescription = "",
-                                                                    tint = Color.Unspecified,
+                                                                    tint = colorScheme.primary,
                                                                     modifier = Modifier
                                                                         .size(48.dp)
                                                                         .padding(4.dp)

@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+  <path
+      android:pathData="M348,70c-53.07,22.82 -91.96,19.84 -153,0l147,302H502L348,70z"
+      android:fillColor="#FEDC75"/>
+  <path
+      android:pathData="M342,372h160v70h-160z"
+      android:fillColor="#FFB571"/>
+  <path
+      android:pathData="M268,442l-73,-121l-73,121z"
+      android:fillColor="#6E6E6E"/>
+  <path
+      android:pathData="M195,70l-145,302l0,70l72,0l73,-121l0,-251z"
+      android:fillColor="#FFB571"/>
+  <path
+      android:pathData="M195,70l0,251l73,121l74,0l0,-70z"
+      android:fillColor="#FFB571"/>
+  <path
+      android:pathData="M195,321l73,121l0,-104z"
+      android:fillColor="#FEDC75"/>
+  <path
+      android:pathData="M122,442l73,-121l-73,14z"
+      android:fillColor="#FEDC75"/>
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M510.91,367.46l-154,-302c-2.39,-4.69 -8.02,-6.72 -12.86,-4.64C296.81,81.13 261.34,81.05 198.09,60.49c-4.63,-1.5 -9.99,0.8 -12.1,5.18L41.14,367.35L1.32,437.04c-2.74,4.8 -1.07,10.9 3.72,13.64c4.74,2.71 10.94,1 13.64,-3.72l21.32,-37.31v32.34c0,5.52 4.48,10 10,10H502c5.52,0 10,-4.48 10,-10c0,0 0,-69.97 0,-70C512,371.78 511.52,368.66 510.91,367.46zM112,335v97h-52v-57.72l125,-260.35v198.8l-64.88,12.44C115.41,326.08 112,330.2 112,335zM132,343.27l42.85,-8.22l-42.85,71.02V343.27zM139.71,432l55.29,-91.64l55.29,91.64H139.71zM258,406.07l-42.2,-69.96l42.2,9.83V406.07zM332,432h-54v-94c0,-4.65 -3.2,-8.69 -7.73,-9.74l-65.27,-15.2V113.39l127,260.91v57.7H332zM241.76,143.22c5.64,1.28 12.04,2.58 18.87,3.69c5.36,0.89 10.61,-2.93 11.47,-8.27c0.88,-5.45 -2.83,-10.59 -8.27,-11.47c-10.66,-1.73 -20.34,-4.01 -26.59,-5.63c-2.4,-0.61 -4.72,-1.25 -6.95,-1.89L214.02,86.22c45.31,12.58 82.65,14.58 129.25,-3.48l142.4,279.26H348.26L241.76,143.22zM352,432v-30.67l23.66,30.67H352zM492,432h-91.08l-38.57,-50H492V432z"/>
+  <path
+      android:fillColor="#FF000000"
+      android:pathData="M302.09,139.2m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0"/>
+</vector>
