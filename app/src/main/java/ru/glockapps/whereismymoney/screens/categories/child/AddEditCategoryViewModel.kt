@@ -269,6 +269,17 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
             is AddEditCategoryEvent.UnarchiveCategoryCancelled -> {
                 _state.update { it.copy(unarchivingCategory = false) }
             }
+
+            is AddEditCategoryEvent.MoveCategory -> {
+                val categoryDown = event.categoryDown.copy(position = event.categoryDown.position + 1)
+                val categoryUp = event.categoryUp.copy(position = event.categoryUp.position - 1)
+
+                launchCatching {
+                    categoryDao.update(categoryDown)
+                    categoryDao.update(categoryUp)
+                }
+            }
+
         }
     }
 }

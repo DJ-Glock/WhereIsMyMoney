@@ -105,7 +105,7 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                 ) {
                     val groups = state.accounts.keys.toList().sortedBy { it.position }
                     groups.forEach { group ->
-                        val accounts = state.accounts[group] ?: emptyList()
+                        val accounts = (state.accounts[group] ?: emptyList()).sortedBy { it.position }
                         val balance = accounts.sumUpBalance()
                         val balanceText = PriceCurrency.formatPrice(balance, PriceCurrency.DEFAULT_CURRENCY.symbol)
                         val textColor = if (balance < 0) Color.Red else colorScheme.primary
@@ -125,6 +125,56 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                if (state.reorderingMode) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 4.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(AppIcon.ic_btn_up),
+                                            contentDescription = "",
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clickable(
+                                                    onClick = {
+                                                        if (group.position > 1 && groups.size > 1) {
+                                                            // Position starts from 1, not 0
+                                                            val groupDown = groups[group.position - 2]
+                                                            onEvent(
+                                                                AccountEvent.MoveAccountGroup(
+                                                                    groupDown = groupDown,
+                                                                    groupUp = group
+                                                                )
+                                                            )
+                                                        }
+                                                    }
+                                                ),
+                                            tint = colorScheme.primary
+                                        )
+
+                                        Icon(
+                                            painter = painterResource(AppIcon.ic_btn_down),
+                                            contentDescription = "",
+                                            modifier = Modifier
+                                                .size(24.dp)
+                                                .clickable(
+                                                    onClick = {
+                                                        if (group.position < groups.size && groups.size > 1) {
+                                                            // Position starts from 1, not 0
+                                                            val groupUp = groups[group.position]
+                                                            onEvent(
+                                                                AccountEvent.MoveAccountGroup(
+                                                                    groupDown = group,
+                                                                    groupUp = groupUp
+                                                                )
+                                                            )
+                                                        }
+                                                    }
+                                                ),
+                                            tint = colorScheme.primary
+                                        )
+                                    }
+                                }
                                 Column(modifier = Modifier.fillMaxWidth(0.7F)) {
                                     Text(
                                         text = group.name,
@@ -342,6 +392,59 @@ fun AccountsInGroup(
                         modifier = Modifier.fillMaxHeight(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
+                        if (state.reorderingMode && !account.archived) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .padding(8.dp),
+                                verticalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Icon(
+                                    painter = painterResource(AppIcon.ic_btn_up),
+                                    contentDescription = "",
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clickable(
+                                            onClick = {
+                                                if (account.position > 1 && accounts.size > 1) {
+                                                    // Position starts from 1, not 0
+                                                    val accountDown = accounts[account.position - 2]
+                                                    onEvent(
+                                                        AccountEvent.MoveAccount(
+                                                            accountDown = accountDown,
+                                                            accountUp = account
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        ),
+                                    tint = colorScheme.primary
+                                )
+
+                                Icon(
+                                    painter = painterResource(AppIcon.ic_btn_down),
+                                    contentDescription = "",
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .clickable(
+                                            onClick = {
+                                                if (account.position < accounts.size && accounts.size > 1) {
+                                                    // Position starts from 1, not 0
+                                                    val accountUp = accounts[account.position]
+                                                    onEvent(
+                                                        AccountEvent.MoveAccount(
+                                                            accountDown = account,
+                                                            accountUp = accountUp
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        ),
+                                    tint = colorScheme.primary
+                                )
+                            }
+                        }
+
                         Column(
                             modifier = Modifier
                                 .fillMaxHeight()
@@ -478,6 +581,7 @@ fun AccountsScreenPreview() {
                 ),
                 showingContextMenu = false,
                 showingArchived = true,
+                reorderingMode = false,
                 swipedAccount = Account(2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT),
             ),
             onEvent = {},
