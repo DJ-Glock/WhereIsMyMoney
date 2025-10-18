@@ -144,6 +144,25 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
                 _state.update { it.copy(swipedAccount = null) }
             }
 
+            is AccountEvent.MoveAccount -> {
+                val accountDown = event.accountDown.copy(position = event.accountDown.position + 1)
+                val accountUp = event.accountUp.copy(position = event.accountUp.position - 1)
+
+                launchCatching {
+                    accountDao.update(accountDown)
+                    accountDao.update(accountUp)
+                }
+            }
+
+            is AccountEvent.MoveAccountGroup -> {
+                val groupDown = event.groupDown.copy(position = event.groupDown.position + 1)
+                val groupUp = event.groupUp.copy(position = event.groupUp.position - 1)
+
+                launchCatching {
+                    accountGroupDao.update(groupDown)
+                    accountGroupDao.update(groupUp)
+                }
+            }
         }
     }
 }

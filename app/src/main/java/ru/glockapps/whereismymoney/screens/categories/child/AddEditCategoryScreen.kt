@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -364,7 +365,7 @@ fun AddEditCategoryScreenContent(
                                                 )
                                             }
 
-                                            Column(modifier = Modifier.fillMaxWidth(0.8f)) {
+                                            Column(modifier = Modifier.fillMaxWidth(0.7f)) {
                                                 Text(
                                                     style = Typography.titleLarge,
                                                     text = childCategory.name,
@@ -374,26 +375,84 @@ fun AddEditCategoryScreenContent(
                                                 )
                                             }
 
-                                            Column(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalAlignment = Alignment.End
+                                            Row(
+                                                modifier = Modifier.fillMaxSize(),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.Absolute.Right
                                             ) {
-                                                Icon(
-                                                    painter = painterResource(AppIcon.ic_btn_vertical_dots),
-                                                    contentDescription = "",
-                                                    tint = colorScheme.primary,
+                                                Column(
                                                     modifier = Modifier
-                                                        .size(48.dp)
-                                                        .padding(4.dp)
-                                                        .clickable {
-                                                            onEvent(
-                                                                AddEditCategoryEvent.OpenChildContextMenu(childCategory)
-                                                            )
-                                                        }
-                                                )
+                                                        .fillMaxHeight()
+                                                        .padding(4.dp),
+                                                    verticalArrangement = Arrangement.SpaceBetween
+                                                ) {
+                                                    Icon(
+                                                        painter = painterResource(AppIcon.ic_btn_up),
+                                                        contentDescription = "",
+                                                        modifier = Modifier
+                                                            .size(24.dp)
+                                                            .clickable(
+                                                                onClick = {
+                                                                    if (childCategory.position > 1 && childCategories.size > 1) {
+                                                                        // Position starts from 1, not 0
+                                                                        val categoryDown =
+                                                                            childCategories[childCategory.position - 2]
+                                                                        onEvent(
+                                                                            AddEditCategoryEvent.MoveCategory(
+                                                                                categoryDown = categoryDown,
+                                                                                categoryUp = childCategory
+                                                                            )
+                                                                        )
+                                                                    }
+                                                                }
+                                                            ),
+                                                        tint = colorScheme.primary
+                                                    )
 
-                                                if (state.showingChildContextMenu && childCategory == state.selectedCategory) {
-                                                    AddEditChildCategoryContextMenu(state, onEvent, navigateTo)
+                                                    Icon(
+                                                        painter = painterResource(AppIcon.ic_btn_down),
+                                                        contentDescription = "",
+                                                        modifier = Modifier
+                                                            .size(24.dp)
+                                                            .clickable(
+                                                                onClick = {
+                                                                    if (childCategory.position < childCategories.size && childCategories.size > 1) {
+                                                                        // Position starts from 1, not 0
+                                                                        val categoryUp =
+                                                                            childCategories[childCategory.position]
+                                                                        onEvent(
+                                                                            AddEditCategoryEvent.MoveCategory(
+                                                                                categoryDown = childCategory,
+                                                                                categoryUp = categoryUp
+                                                                            )
+                                                                        )
+                                                                    }
+                                                                }
+                                                            ),
+                                                        tint = colorScheme.primary
+                                                    )
+                                                }
+
+                                                Column {
+                                                    Icon(
+                                                        painter = painterResource(AppIcon.ic_btn_vertical_dots),
+                                                        contentDescription = "",
+                                                        tint = colorScheme.primary,
+                                                        modifier = Modifier
+                                                            .size(48.dp)
+                                                            .padding(4.dp)
+                                                            .clickable {
+                                                                onEvent(
+                                                                    AddEditCategoryEvent.OpenChildContextMenu(
+                                                                        childCategory
+                                                                    )
+                                                                )
+                                                            }
+                                                    )
+
+                                                    if (state.showingChildContextMenu && childCategory == state.selectedCategory) {
+                                                        AddEditChildCategoryContextMenu(state, onEvent, navigateTo)
+                                                    }
                                                 }
                                             }
                                         }
