@@ -157,7 +157,11 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
 
             is AddEditCategoryEvent.ArchiveCategoryConfirmationReceived -> {
                 val category = event.selectedCategory.copy(archived = true)
-                launchCatching { categoryDao.update(category) }
+                launchCatching {
+                    categoryDao.update(category)
+                    updateAllPositions()
+                    updateArchivedPositions()
+                }
 
                 _state.update { it.copy(archivingCategory = false) }
 
@@ -178,6 +182,7 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                 val position = state.value.categories.size + 1
                 val category = event.selectedCategory.copy(parentCategoryId = null, position = position)
                 launchCatching { categoryDao.update(category) }
+                updateAllPositions()
 
                 _state.update { it.copy(convertingToCategory = false) }
             }
@@ -220,6 +225,7 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                         ).flatten()
 
                         categoriesToConvert.forEach { categoryDao.update(it) }
+                        updateAllPositions()
                     }
                 }
 
@@ -237,6 +243,8 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                 launchCatching { categoryDao.delete(category) }
 
                 _state.update { it.copy(removingCategory = false) }
+
+                updateAllPositions()
 
                 event.navigateUp?.let { navigateUp ->
                     navigateUp()
@@ -257,7 +265,10 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                     false -> state.value.categories.size + 1
                 }
                 val category = event.selectedCategory.copy(archived = false, position = position)
-                launchCatching { categoryDao.update(category) }
+                launchCatching {
+                    categoryDao.update(category)
+                    updateArchivedPositions()
+                }
 
                 _state.update { it.copy(unarchivingCategory = false, selectedCategory = event.selectedCategory) }
 
@@ -279,7 +290,35 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                     categoryDao.update(categoryUp)
                 }
             }
-
         }
+    }
+
+    private fun updateAllPositions() {
+        launchCatching {
+            val parentCategories = categoryDao.selectActiveParentCategoriesOnce(state.value.categoryType)
+            updatePositions(parentCategories)
+
+            editedCategoryId.value?.let { parentCategoryId ->
+                val childCategories = categoryDao.selectActiveChildCategoriesOnce(parentCategoryId)
+                updatePositions(childCategories)
+            }
+        }
+    }
+
+    private suspend fun updateArchivedPositions() {
+        val archivedCategories = categoryDao.selectArchivedParentCategoriesOnce(state.value.categoryType)
+        updatePositions(archivedCategories)
+
+        editedCategoryId.value?.let { parentCategoryId ->
+            val childCategories = categoryDao.selectArchivedChildCategoriesOnce(parentCategoryId)
+            updatePositions(childCategories)
+        }
+    }
+
+    private suspend fun updatePositions(categories: List<Category>) {
+        val categoriesToUpdate = categories.sortedBy { it.position }
+            .mapIndexed { index, category -> category.copy(position = index + 1) }
+
+        categoryDao.update(categoriesToUpdate)
     }
 }

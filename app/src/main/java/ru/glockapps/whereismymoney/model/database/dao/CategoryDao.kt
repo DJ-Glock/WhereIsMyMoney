@@ -8,6 +8,7 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import java.time.LocalDate
 
 @Dao
@@ -82,8 +83,14 @@ interface CategoryDao {
     @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 0 AND PARENT_CATEGORY_ID IS NULL")
     fun selectActiveParentCategories(): Flow<List<Category>>
 
+    @Query("SELECT * FROM CATEGORY WHERE TYPE = :type AND ARCHIVED = 0 AND PARENT_CATEGORY_ID IS NULL")
+    suspend fun selectActiveParentCategoriesOnce(type: CategoryType): List<Category>
+
     @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 1 AND PARENT_CATEGORY_ID IS NULL")
     fun selectArchivedParentCategories(): Flow<List<Category>>
+
+    @Query("SELECT * FROM CATEGORY WHERE TYPE = :type AND ARCHIVED = 1 AND PARENT_CATEGORY_ID IS NULL")
+    suspend fun selectArchivedParentCategoriesOnce(type: CategoryType): List<Category>
 
     @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 0 AND PARENT_CATEGORY_ID = :id")
     fun selectActiveChildCategories(id: Int): Flow<List<Category>>
@@ -93,6 +100,9 @@ interface CategoryDao {
 
     @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 1 AND PARENT_CATEGORY_ID = :id")
     fun selectArchivedChildCategories(id: Int): Flow<List<Category>>
+
+    @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 1 AND PARENT_CATEGORY_ID = :id")
+    suspend fun selectArchivedChildCategoriesOnce(id: Int): List<Category>
 
     @Query("SELECT * FROM CATEGORY WHERE ID = :id")
     suspend fun selectCategoryById(id: Int): Category
@@ -105,6 +115,9 @@ interface CategoryDao {
 
     @Update
     suspend fun update(category: Category)
+
+    @Update
+    suspend fun update(categories: List<Category>)
 
     @Delete
     suspend fun delete(category: Category)

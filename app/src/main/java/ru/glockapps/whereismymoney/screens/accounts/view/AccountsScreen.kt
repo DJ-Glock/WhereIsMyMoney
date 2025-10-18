@@ -235,7 +235,7 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                                         painter = painterResource(icon),
                                         contentDescription = "",
                                         modifier = Modifier
-                                            .size(32.dp),
+                                            .size(20.dp),
                                         tint = colorScheme.primary,
                                     )
                                 }
