@@ -76,13 +76,17 @@ class AccountGroupViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                     )
                 } else {
                     _state.update { it.copy(showingAddNewGroupDialog = false) }
-                    val accountGroup = AccountGroup(0, groupName, 0)
+                    // There is group with id = 0, so positions start from 0
+                    val accountGroup = AccountGroup(0, groupName, state.value.accountGroups.size)
                     launchCatching { accountGroupDao.upsert(accountGroup) }
                 }
             }
 
             is AccountGroupEvent.ConfirmedGroupRemoval -> {
-                launchCatching { accountGroupDao.delete(event.accountGroup) }
+                launchCatching {
+                    accountGroupDao.delete(event.accountGroup)
+                    updateAllGroupPositions()
+                }
                 _state.update { it.copy(showingRemoveGroupDialog = false) }
             }
 
@@ -92,5 +96,20 @@ class AccountGroupViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                 launchCatching { accountGroupDao.update(changedGroup) }
             }
         }
+    }
+
+    private suspend fun updateAllGroupPositions() {
+        val groups = accountGroupDao.selectAccountGroupsOnce()
+        updatePositions(groups)
+    }
+
+    private suspend fun updatePositions(groups: List<AccountGroup>) {
+        val groupsToUpdate = groups.sortedBy { it.position }
+            .mapIndexed { index, account ->
+                // There is group with id = 0, so positions start from 0
+                account.copy(position = index)
+            }
+
+        accountGroupDao.update(groupsToUpdate)
     }
 }
