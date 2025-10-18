@@ -542,7 +542,7 @@ fun AddEditCategoryScreenContent(
                                                 painter = painterResource(icon),
                                                 contentDescription = "",
                                                 modifier = Modifier
-                                                    .size(32.dp),
+                                                    .size(20.dp),
                                                 tint = colorScheme.primary,
                                             )
                                         }
