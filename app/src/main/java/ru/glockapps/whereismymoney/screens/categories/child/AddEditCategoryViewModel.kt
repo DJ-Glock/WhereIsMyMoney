@@ -260,7 +260,7 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
             }
 
             is AddEditCategoryEvent.UnarchiveCategoryConfirmationReceived -> {
-                val position = when (state.value.isChildCategory) {
+                val position = when (event.selectedCategory.parentCategoryId != null) {
                     true -> state.value.activeChildCategories.size + 1
                     false -> state.value.categories.size + 1
                 }

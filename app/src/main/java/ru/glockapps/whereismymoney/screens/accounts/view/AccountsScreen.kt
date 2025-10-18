@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -49,7 +50,10 @@ import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.swipe.ActionIcon
 import ru.glockapps.whereismymoney.common.composable.swipe.SwipeableItemWithActions
+import ru.glockapps.whereismymoney.common.theme.Brown
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
+import ru.glockapps.whereismymoney.common.theme.DarkRed
+import ru.glockapps.whereismymoney.common.theme.DarkYellow
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
@@ -328,62 +332,88 @@ fun AccountsInGroup(
                     modifier = Modifier.fillMaxHeight(),
                     isRevealed = accountSwiped,
                     actions = {
-                        ActionIcon(
-                            modifier = Modifier.fillMaxHeight(),
-                            onClick = {
-                                navigateTo(
-                                    RoutingNames.AddTransactionForAccountScreen(
-                                        accountId = account.id,
-                                        transactionType = TransactionType.EXPENSE
+                        if (!account.archived) {
+                            ActionIcon(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .width(50.dp),
+                                onClick = {
+                                    navigateTo(
+                                        RoutingNames.AddTransactionForAccountScreen(
+                                            accountId = account.id,
+                                            transactionType = TransactionType.EXPENSE
+                                        )
                                     )
-                                )
-                                onEvent(AccountEvent.SwipeClose)
-                            },
-                            backgroundColor = Color.Red,
-                            icon = painterResource(AppIcon.ic_btn_expense),
-                        )
-                        ActionIcon(
-                            modifier = Modifier.fillMaxHeight(),
-                            onClick = {
-                                navigateTo(
-                                    RoutingNames.AddTransactionForAccountScreen(
-                                        accountId = account.id,
-                                        transactionType = TransactionType.INCOME
+                                    onEvent(AccountEvent.SwipeClose)
+                                },
+                                backgroundColor = DarkRed,
+                                icon = painterResource(AppIcon.ic_btn_expense),
+                            )
+                            ActionIcon(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .width(50.dp),
+                                onClick = {
+                                    navigateTo(
+                                        RoutingNames.AddTransactionForAccountScreen(
+                                            accountId = account.id,
+                                            transactionType = TransactionType.INCOME
+                                        )
                                     )
-                                )
-                                onEvent(AccountEvent.SwipeClose)
-                            },
-                            backgroundColor = DarkGreen,
-                            icon = painterResource(AppIcon.ic_btn_income),
-                        )
-                        ActionIcon(
-                            modifier = Modifier.fillMaxHeight(),
-                            onClick = {
-                                navigateTo(
-                                    RoutingNames.AddTransactionForAccountScreen(
-                                        accountId = account.id,
-                                        transactionType = TransactionType.TRANSFER
+                                    onEvent(AccountEvent.SwipeClose)
+                                },
+                                backgroundColor = DarkGreen,
+                                icon = painterResource(AppIcon.ic_btn_income),
+                            )
+                            ActionIcon(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .width(50.dp),
+                                onClick = {
+                                    navigateTo(
+                                        RoutingNames.AddTransactionForAccountScreen(
+                                            accountId = account.id,
+                                            transactionType = TransactionType.TRANSFER
+                                        )
                                     )
-                                )
-                                onEvent(AccountEvent.SwipeClose)
-                            },
-                            backgroundColor = Color.Blue,
-                            icon = painterResource(AppIcon.ic_btn_transfer),
-                        )
-                        ActionIcon(
-                            modifier = Modifier.fillMaxHeight(),
-                            onClick = {
-                                navigateTo(
-                                    RoutingNames.AddTransactionForAccountScreen(
-                                        accountId = account.id,
-                                        transactionType = TransactionType.CORRECTION
+                                    onEvent(AccountEvent.SwipeClose)
+                                },
+                                backgroundColor = Color.Blue,
+                                icon = painterResource(AppIcon.ic_btn_transfer),
+                            )
+                            ActionIcon(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .width(50.dp),
+                                onClick = {
+                                    navigateTo(
+                                        RoutingNames.AddTransactionForAccountScreen(
+                                            accountId = account.id,
+                                            transactionType = TransactionType.REFUND
+                                        )
                                     )
-                                )
-                                onEvent(AccountEvent.SwipeClose)
-                            },
-                            backgroundColor = Color.Gray,
-                            icon = painterResource(AppIcon.ic_btn_edit),
-                        )
+                                    onEvent(AccountEvent.SwipeClose)
+                                },
+                                backgroundColor = DarkYellow,
+                                icon = painterResource(AppIcon.ic_btn_income),
+                            )
+                            ActionIcon(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .width(50.dp),
+                                onClick = {
+                                    navigateTo(
+                                        RoutingNames.AddTransactionForAccountScreen(
+                                            accountId = account.id,
+                                            transactionType = TransactionType.CORRECTION
+                                        )
+                                    )
+                                    onEvent(AccountEvent.SwipeClose)
+                                },
+                                backgroundColor = Brown,
+                                icon = painterResource(AppIcon.ic_btn_edit),
+                            )
+                        }
                     },
                     onExpanded = { onEvent(AccountEvent.SwipeReveal(account)) },
                     onCollapsed = { onEvent(AccountEvent.SwipeClose) }
@@ -502,7 +532,7 @@ fun AccountsInGroup(
                             val symbol = account.currency.symbol
                             val accBalanceText = PriceCurrency.formatPrice(account.balance, symbol)
                             val balanceTextColor =
-                                if (account.balance < 0) Color.Red else colorScheme.primary
+                                if (account.balance < 0) DarkRed else colorScheme.primary
 
                             Text(
                                 modifier = Modifier.fillMaxWidth(),
@@ -582,7 +612,7 @@ fun AccountsScreenPreview() {
                 showingContextMenu = false,
                 showingArchived = true,
                 reorderingMode = false,
-                swipedAccount = Account(2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT),
+                swipedAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
             ),
             onEvent = {},
             navigateTo = {},
