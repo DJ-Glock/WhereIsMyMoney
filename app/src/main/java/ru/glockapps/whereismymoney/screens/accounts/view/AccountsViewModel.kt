@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import java.time.LocalDateTime
@@ -98,7 +99,10 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
                 _state.update { it.copy(archivingAccount = false) }
                 val account = event.account.copy(closeTime = LocalDateTime.now())
 
-                launchCatching { accountDao.update(account) }
+                launchCatching {
+                    accountDao.update(account)
+                    updateAccountPositions(event.account.groupId)
+                }
             }
 
             is AccountEvent.OpenRemoveAccountConfirmation -> {
@@ -111,7 +115,10 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
 
             is AccountEvent.ReceivedRemoveAccountConfirmation -> {
                 _state.update { it.copy(removingAccount = false) }
-                launchCatching { accountDao.delete(event.account) }
+                launchCatching {
+                    accountDao.delete(event.account)
+                    updateAccountPositions(event.account.groupId)
+                }
             }
 
             is AccountEvent.ExpandMinimizeGroup -> {
@@ -164,5 +171,17 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
                 }
             }
         }
+    }
+
+    private suspend fun updateAccountPositions(groupId: Int) {
+        val accounts = accountDao.selectActiveAccountsByGroupIdOnce(groupId)
+        updatePositions(accounts)
+    }
+
+    private suspend fun updatePositions(accounts: List<Account>) {
+        val accountsToUpdate = accounts.sortedBy { it.position }
+            .mapIndexed { index, account -> account.copy(position = index + 1) }
+
+        accountDao.update(accountsToUpdate)
     }
 }

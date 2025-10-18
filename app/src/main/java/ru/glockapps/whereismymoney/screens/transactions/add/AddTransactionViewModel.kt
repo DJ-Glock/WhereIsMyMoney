@@ -51,10 +51,10 @@ class AddTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             it?.let(categoryDao::selectActiveChildCategories) ?: flowOf(null)
         },
         flow4 = sourceAccountId.flatMapLatest {
-            it?.let(accountDao::selectAccountByIdFlow) ?: flowOf(null)
+            it?.let(accountDao::selectAccountById) ?: flowOf(null)
         },
         flow5 = targetAccountId.flatMapLatest {
-            it?.let(accountDao::selectAccountByIdFlow) ?: flowOf(null)
+            it?.let(accountDao::selectAccountById) ?: flowOf(null)
         }
     ) { state, selectedCategory, childCategories, sourceAccount, targetAccount ->
         state.copy(

@@ -59,7 +59,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
 
             is AddEditAccountEvent.SetEditingAccount -> {
                 launchCatching {
-                    val account = accountDao.selectAccountById(event.accountId)
+                    val account = accountDao.selectAccountByIdOnce(event.accountId)
                     val group = accountGroupDao.selectGroupById(account.groupId)
 
                     _state.update {
