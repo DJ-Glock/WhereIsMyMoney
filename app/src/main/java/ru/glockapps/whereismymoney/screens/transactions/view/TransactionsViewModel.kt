@@ -68,7 +68,9 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                 when (transaction.type) {
                     TransactionType.INCOME, TransactionType.REFUND, TransactionType.CORRECTION -> {
                         // Debit source account (can be credit for Correction, when amount has sign for correction)
-                        val newBalance = (sourceAccount.balance - transaction.sourceAmount).round(2)
+                        val newBalance = sourceAccount.balance
+                            .minus(transaction.sourceAmount)
+                            .round(2)
                         val updatedAccount = sourceAccount.copy(balance = newBalance)
 
                         launchCatching { accountDao.update(updatedAccount) }
@@ -77,7 +79,9 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                     TransactionType.EXPENSE -> {
                         // Credit source account
                         val sourceAccount = state.value.getAccount(transaction.accountId)
-                        val newBalance = (sourceAccount.balance + transaction.sourceAmount).round(2)
+                        val newBalance = sourceAccount.balance
+                            .plus(transaction.sourceAmount)
+                            .round(2)
                         val updatedAccount = sourceAccount.copy(balance = newBalance)
 
                         launchCatching { accountDao.update(updatedAccount) }
@@ -86,7 +90,9 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                     TransactionType.TRANSFER -> {
                         // Credit source account
                         val sourceAccount = state.value.getAccount(transaction.accountId)
-                        val newBalance = (sourceAccount.balance + transaction.sourceAmount).round(2)
+                        val newBalance = sourceAccount.balance
+                            .plus(transaction.sourceAmount)
+                            .round(2)
                         val updatedAccount = sourceAccount.copy(balance = newBalance)
 
                         launchCatching { accountDao.update(updatedAccount) }
@@ -94,7 +100,9 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                         // Debit target account
                         transaction.targetAccountId?.let { targetAccountId ->
                             val targetAccount = state.value.getAccount(targetAccountId)
-                            val newBalance = (targetAccount.balance - (transaction.targetAmount ?: 0.0)).round(2)
+                            val newBalance = targetAccount.balance
+                                .minus((transaction.targetAmount ?: 0.0))
+                                .round(2)
                             val updatedTargetAccount = targetAccount.copy(balance = newBalance)
 
                             launchCatching { accountDao.update(updatedTargetAccount) }

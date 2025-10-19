@@ -105,10 +105,13 @@ interface CategoryDao {
     suspend fun selectArchivedChildCategoriesOnce(id: Int): List<Category>
 
     @Query("SELECT * FROM CATEGORY WHERE ID = :id")
-    suspend fun selectCategoryById(id: Int): Category
+    suspend fun selectCategoryByIdOnce(id: Int): Category
 
     @Query("SELECT * FROM CATEGORY WHERE ID = :id")
-    fun selectCategoryByIdFlow(id: Int): Flow<Category>
+    fun selectCategoryById(id: Int): Flow<Category>
+
+    @Query("SELECT * FROM CATEGORY WHERE ID = (SELECT CASE WHEN PARENT_CATEGORY_ID IS NULL THEN ID ELSE PARENT_CATEGORY_ID END AS ID FROM CATEGORY WHERE ID = :id)")
+    suspend fun selectParentCategoryOrSelfByIdOnce(id: Int): Category
 
     @Insert
     suspend fun insert(category: Category)

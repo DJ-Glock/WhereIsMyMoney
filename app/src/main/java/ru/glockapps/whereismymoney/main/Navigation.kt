@@ -11,7 +11,7 @@ import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountScreen
 import ru.glockapps.whereismymoney.screens.accounts.group.AccountGroupsScreen
 import ru.glockapps.whereismymoney.screens.categories.CategoriesScreen
 import ru.glockapps.whereismymoney.screens.categories.child.AddEditCategoryScreen
-import ru.glockapps.whereismymoney.screens.transactions.add.AddTransactionScreen
+import ru.glockapps.whereismymoney.screens.transactions.addedit.AddTransactionScreen
 import ru.glockapps.whereismymoney.screens.transactions.view.TransactionsScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -77,6 +77,11 @@ fun Navigation(navController: NavHostController) {
         composable<RoutingNames.AddTransactionForAccountScreen> {
             val args = it.toRoute<RoutingNames.AddTransactionForAccountScreen>()
             AddTransactionScreen(navController, accountId = args.accountId, transactionType = args.transactionType)
+        }
+
+        composable<RoutingNames.EditTransaction> {
+            val args = it.toRoute<RoutingNames.EditTransaction>()
+            AddTransactionScreen(navController, editedTransactionId = args.transactionId)
         }
 
         composable<RoutingNames.TransactionsScreen> {

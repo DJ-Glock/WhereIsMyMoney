@@ -94,7 +94,12 @@
     <string name="new_expense_transaction">New expense transaction</string>
     <string name="new_transfer_transaction">New transfer</string>
     <string name="new_refund_transaction">New refund</string>
-    <string name="new_correction_transaction">Balance correction</string>
+    <string name="new_correction_transaction">New balance correction</string>
+    <string name="edit_income_transaction">Edit income transaction</string>
+    <string name="edit_expense_transaction">Edit expense transaction</string>
+    <string name="edit_transfer_transaction">Edit transfer transaction</string>
+    <string name="edit_refund_transaction">Edit refund</string>
+    <string name="edit_correction_transaction">Edit balance correction</string>
     <string name="select_account">Select account</string>
     <string name="select_category">Select category</string>
     <string name="note">Note</string>

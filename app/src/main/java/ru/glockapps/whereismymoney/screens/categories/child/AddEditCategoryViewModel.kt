@@ -50,7 +50,7 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                 editedCategoryId.value = event.categoryId
 
                 launchCatching {
-                    val category = categoryDao.selectCategoryById(event.categoryId)
+                    val category = categoryDao.selectCategoryByIdOnce(event.categoryId)
                     _state.update {
                         it.copy(
                             editedCategory = category,
