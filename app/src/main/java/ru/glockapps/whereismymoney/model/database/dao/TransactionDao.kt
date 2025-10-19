@@ -13,6 +13,12 @@ interface TransactionDao {
     @Query("SELECT * FROM TRANSACTIONS")
     fun selectAllTransactions(): Flow<List<Transaction>>
 
+    @Query("SELECT * FROM TRANSACTIONS WHERE id = :id")
+    fun selectTransactionById(id: Int): Flow<Transaction>
+
+    @Query("SELECT * FROM TRANSACTIONS WHERE id = :id")
+    suspend fun selectTransactionByIdOnce(id: Int): Transaction
+
     @Insert
     suspend fun insert(transaction: Transaction)
 

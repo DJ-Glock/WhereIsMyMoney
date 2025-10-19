@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.screens.transactions.add
+package ru.glockapps.whereismymoney.screens.transactions.addedit
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler

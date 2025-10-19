@@ -1,20 +1,21 @@
-package ru.glockapps.whereismymoney.screens.transactions.add
+package ru.glockapps.whereismymoney.screens.transactions.addedit
 
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDateTime
 
-data class AddTransactionState(
+data class AddEditTransactionState(
     val transactionType: TransactionType = TransactionType.EXPENSE,
+    val editedTransaction: Transaction? = null,
     val accountId: Int? = null,
-
     val sourceAccount: Account? = null,
     val targetAccount: Account? = null,
-    val selectedCategory: Category? = null,
-    val selectedChildCategory: Category? = null,
+    val parentCategory: Category? = null,
+    val childCategory: Category? = null,
     val parentCategories: List<Category> = emptyList(),
     val childCategories: List<Category> = emptyList(),
     val groupsAndAccounts: Map<AccountGroup, List<Account>> = emptyMap(),
@@ -43,4 +44,7 @@ data class AddTransactionState(
 
     val categoriesToChoose: List<Category>
         get() = parentCategories.filter { it.type == categoryType }
+
+    val editingTransaction: Boolean
+        get() = editedTransaction != null
 }

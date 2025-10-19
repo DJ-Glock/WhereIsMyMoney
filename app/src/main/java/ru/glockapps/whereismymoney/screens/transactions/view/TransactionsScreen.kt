@@ -103,7 +103,7 @@ fun TransactionsScreenContent(
 
                         if (state.showingContextMenu && state.selectedTransaction == transaction) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TransactionContextMenu(state, onEvent)
+                                TransactionContextMenu(state, onEvent, navigateTo)
                             }
                         }
                     }
@@ -386,12 +386,28 @@ fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: 
 }
 
 @Composable
-fun TransactionContextMenu(state: TransactionsState, onEvent: (TransactionEvent) -> Unit) {
+fun TransactionContextMenu(
+    state: TransactionsState,
+    onEvent: (TransactionEvent) -> Unit,
+    navigateTo: (RoutingNames) -> Unit
+) {
     DropdownMenu(
         expanded = state.showingContextMenu,
         onDismissRequest = { onEvent(TransactionEvent.CloseTransactionContextMenu) },
     ) {
         state.selectedTransaction?.let { selectedTransaction ->
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(AppText.accounts_context_menu_edit),
+                        style = Typography.labelLarge,
+                    )
+                },
+                onClick = {
+                    navigateTo(RoutingNames.EditTransaction(selectedTransaction.id))
+                    onEvent(TransactionEvent.CloseTransactionContextMenu)
+                },
+            )
             DropdownMenuItem(
                 text = {
                     Text(

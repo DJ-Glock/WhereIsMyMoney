@@ -23,7 +23,7 @@ interface AccountGroupDao {
     fun selectGroupsInUse(): Flow<List<AccountGroup>>
 
     @Query("SELECT * FROM ACCOUNT_GROUP WHERE ID = :id")
-    suspend fun selectGroupById(id: Int): AccountGroup
+    suspend fun selectGroupByIdOnce(id: Int): AccountGroup
 
     @Upsert
     suspend fun upsert(group: AccountGroup)

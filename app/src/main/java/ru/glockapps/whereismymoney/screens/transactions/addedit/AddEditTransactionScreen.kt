@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.screens.transactions.add
+package ru.glockapps.whereismymoney.screens.transactions.addedit
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.Image
@@ -110,32 +110,39 @@ fun AddTransactionScreen(
     transactionType: TransactionType? = null,
     accountId: Int? = null,
     categoryId: Int? = null,
-    viewModel: AddTransactionViewModel = hiltViewModel()
+    editedTransactionId: Int? = null,
+    viewModel: AddEditTransactionViewModel = hiltViewModel()
 ) {
-    val state: AddTransactionState by viewModel.state.collectAsState()
+    val state: AddEditTransactionState by viewModel.state.collectAsState()
     var viewLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
         if (!viewLoaded) {
-            transactionType?.let { viewModel.onEvent(AddTransactionEvent.SetTransactionType(it)) }
-            categoryId?.let {
-                viewModel.onEvent(AddTransactionEvent.SetSelectedCategoryId(it))
-                viewModel.onEvent(AddTransactionEvent.OpenSourceAccountPopup)
-            }
-            accountId?.let {
-                viewModel.onEvent(AddTransactionEvent.SetSourceAccountId(it))
+            if (editedTransactionId == null) {
+                transactionType?.let { viewModel.onEvent(AddEditTransactionEvent.SetEditTransactionType(it)) }
 
-                when (transactionType) {
-                    TransactionType.EXPENSE, TransactionType.REFUND, TransactionType.INCOME -> {
-                        viewModel.onEvent(AddTransactionEvent.OpenCategoriesPopup)
-                    }
-
-                    TransactionType.TRANSFER -> {
-                        viewModel.onEvent(AddTransactionEvent.OpenTargetAccountPopup)
-                    }
-
-                    else -> {}
+                categoryId?.let {
+                    viewModel.onEvent(AddEditTransactionEvent.SetParentCategoryId(it))
+                    viewModel.onEvent(AddEditTransactionEvent.OpenSourceAccountPopup)
                 }
+
+                accountId?.let {
+                    viewModel.onEvent(AddEditTransactionEvent.SetSourceAccountId(it))
+
+                    when (transactionType) {
+                        TransactionType.EXPENSE, TransactionType.REFUND, TransactionType.INCOME -> {
+                            viewModel.onEvent(AddEditTransactionEvent.OpenCategoriesPopup)
+                        }
+
+                        TransactionType.TRANSFER -> {
+                            viewModel.onEvent(AddEditTransactionEvent.OpenTargetAccountPopup)
+                        }
+
+                        else -> {}
+                    }
+                }
+            } else {
+                viewModel.onEvent(AddEditTransactionEvent.SetEditedTransactionId(editedTransactionId))
             }
             viewLoaded = true
         }
@@ -150,45 +157,61 @@ fun AddTransactionScreen(
 @Composable
 @ExperimentalMaterial3Api
 fun AddTransactionScreenContent(
-    state: AddTransactionState,
-    onEvent: (AddTransactionEvent) -> Unit,
+    state: AddEditTransactionState,
+    onEvent: (AddEditTransactionEvent) -> Unit,
     navigateUp: () -> Boolean
 ) {
     val focusManager = LocalFocusManager.current
 
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
-            val title = when (state.transactionType) {
-                TransactionType.INCOME -> AppText.new_income_transaction
-                TransactionType.EXPENSE -> AppText.new_expense_transaction
-                TransactionType.TRANSFER -> AppText.new_transfer_transaction
-                TransactionType.REFUND -> AppText.new_refund_transaction
-                TransactionType.CORRECTION -> AppText.new_correction_transaction
+            val title = when (state.editingTransaction) {
+                true -> {
+                    when (state.transactionType) {
+                        TransactionType.INCOME -> AppText.edit_income_transaction
+                        TransactionType.EXPENSE -> AppText.edit_expense_transaction
+                        TransactionType.TRANSFER -> AppText.edit_transfer_transaction
+                        TransactionType.REFUND -> AppText.edit_refund_transaction
+                        TransactionType.CORRECTION -> AppText.edit_correction_transaction
+                    }
+                }
+
+                false -> {
+                    when (state.transactionType) {
+                        TransactionType.INCOME -> AppText.new_income_transaction
+                        TransactionType.EXPENSE -> AppText.new_expense_transaction
+                        TransactionType.TRANSFER -> AppText.new_transfer_transaction
+                        TransactionType.REFUND -> AppText.new_refund_transaction
+                        TransactionType.CORRECTION -> AppText.new_correction_transaction
+                    }
+                }
             }
 
             BasicToolbar(title = title, actions = {
-                val iconId = when (state.transactionType) {
-                    TransactionType.INCOME -> AppIcon.ic_btn_income
-                    TransactionType.EXPENSE -> AppIcon.ic_btn_expense
-                    TransactionType.TRANSFER -> AppIcon.ic_btn_transfer
-                    TransactionType.REFUND -> AppIcon.ic_btn_income
-                    TransactionType.CORRECTION -> AppIcon.ic_btn_correction
-                }
-
-                Row {
-                    Box(
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .combinedClickable(
-                                onClick = { onEvent(AddTransactionEvent.SwitchTransactionType) },
-                                onLongClick = { onEvent(AddTransactionEvent.OpenContextMenu) }
-                            )
-                    ) {
-                        Icon(painterResource(iconId), modifier = Modifier.size(32.dp), contentDescription = "")
+                if (!state.editingTransaction) {
+                    val iconId = when (state.transactionType) {
+                        TransactionType.INCOME -> AppIcon.ic_btn_income
+                        TransactionType.EXPENSE -> AppIcon.ic_btn_expense
+                        TransactionType.TRANSFER -> AppIcon.ic_btn_transfer
+                        TransactionType.REFUND -> AppIcon.ic_btn_income
+                        TransactionType.CORRECTION -> AppIcon.ic_btn_correction
                     }
 
-                    if (state.showingContextMenu) {
-                        AddTransactionContextMenu(state, onEvent)
+                    Row {
+                        Box(
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .combinedClickable(
+                                    onClick = { onEvent(AddEditTransactionEvent.SwitchEditTransactionType) },
+                                    onLongClick = { onEvent(AddEditTransactionEvent.OpenContextMenu) }
+                                )
+                        ) {
+                            Icon(painterResource(iconId), modifier = Modifier.size(32.dp), contentDescription = "")
+                        }
+
+                        if (state.showingContextMenu) {
+                            AddTransactionContextMenu(state, onEvent)
+                        }
                     }
                 }
             })
@@ -210,7 +233,7 @@ fun AddTransactionScreenContent(
                         AccountBox(
                             account = state.sourceAccount,
                             focusManager = focusManager,
-                            onEvent = { onEvent(AddTransactionEvent.OpenSourceAccountPopup) })
+                            onEvent = { onEvent(AddEditTransactionEvent.OpenSourceAccountPopup) })
                     }
 
                     VerticalDivider(color = colorScheme.primary)
@@ -220,7 +243,7 @@ fun AddTransactionScreenContent(
                             TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
                                 CategoryBox(
                                     transactionType = state.transactionType,
-                                    category = state.selectedCategory,
+                                    category = state.parentCategory,
                                     focusManager = focusManager,
                                     onEvent = onEvent
                                 )
@@ -230,7 +253,7 @@ fun AddTransactionScreenContent(
                                 AccountBox(
                                     account = state.targetAccount,
                                     focusManager = focusManager,
-                                    onEvent = { onEvent(AddTransactionEvent.OpenTargetAccountPopup) }
+                                    onEvent = { onEvent(AddEditTransactionEvent.OpenTargetAccountPopup) }
                                 )
                             }
 
@@ -251,14 +274,14 @@ fun AddTransactionScreenContent(
                     && state.childCategories.isNotEmpty()
                 ) {
                     ChildCategoriesBox(
-                        selectedChildCategory = state.selectedChildCategory,
+                        selectedChildCategory = state.childCategory,
                         childCategories = state.childCategories,
                         onEvent = onEvent,
                         focusManager,
                     )
                 }
 
-                if (state.transactionType == TransactionType.TRANSFER) {
+                if (state.transactionType == TransactionType.TRANSFER && !state.editingTransaction) {
                     HorizontalDivider(color = colorScheme.primary)
                     Row(
                         Modifier
@@ -284,7 +307,7 @@ fun AddTransactionScreenContent(
                         .fillMaxWidth()
                         .background(focusColor)
                         .clickable(onClick = {
-                            onEvent(AddTransactionEvent.SelectAmount)
+                            onEvent(AddEditTransactionEvent.SelectAmount)
                             focusManager.clearFocus()
                         }),
                     horizontalArrangement = Arrangement.Center,
@@ -293,7 +316,8 @@ fun AddTransactionScreenContent(
                     Column {
                         val currencySymbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
                         val calculationText = "${state.calcOperand} ${state.calcOperation}"
-                        val priceAndCurrency = PriceCurrency.formatPrice(price = state.amount, symbol = currencySymbol)
+                        val priceAndCurrency =
+                            PriceCurrency.formatPrice(price = state.amount, symbol = currencySymbol)
                         val textFormatted = "$calculationText $priceAndCurrency".replace(".", DECIMAL_SEPARATOR)
 
                         Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
@@ -314,7 +338,7 @@ fun AddTransactionScreenContent(
                             .fillMaxWidth()
                             .background(focusColor)
                             .clickable(onClick = {
-                                onEvent(AddTransactionEvent.SelectTargetAmount)
+                                onEvent(AddEditTransactionEvent.SelectTargetAmount)
                                 focusManager.clearFocus()
                             }),
                         horizontalArrangement = Arrangement.Center,
@@ -360,7 +384,7 @@ fun AddTransactionScreenContent(
                             fontStyle = FontStyle.Italic
                         ),
                         onValueChange = {
-                            onEvent(AddTransactionEvent.SetNote(it))
+                            onEvent(AddEditTransactionEvent.SetNote(it))
                         },
                         keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences)
                     )
@@ -384,7 +408,7 @@ fun AddTransactionScreenContent(
                             .padding(end = 8.dp)
                             .clickable(
                                 onClick = {
-                                    onEvent(AddTransactionEvent.OpenDatePicker)
+                                    onEvent(AddEditTransactionEvent.OpenDatePicker)
                                 }
                             ))
 
@@ -397,7 +421,7 @@ fun AddTransactionScreenContent(
                             .padding(end = 8.dp)
                             .clickable(
                                 onClick = {
-                                    onEvent(AddTransactionEvent.OpenTimePicker)
+                                    onEvent(AddEditTransactionEvent.OpenTimePicker)
                                 }
                             ))
                 }
@@ -434,35 +458,35 @@ fun AddTransactionScreenContent(
 
                 if (state.choosingSourceAccount) {
                     AccountsPopup(
-                        onDismiss = { onEvent(AddTransactionEvent.CloseAccountsPopup) },
+                        onDismiss = { onEvent(AddEditTransactionEvent.CloseAccountsPopup) },
                         accounts = state.groupsAndAccounts,
                         accountToSkip = state.targetAccount,
                     ) { selectedAccountId ->
-                        onEvent(AddTransactionEvent.SetSourceAccountId(selectedAccountId))
-                        onEvent(AddTransactionEvent.CloseAccountsPopup)
+                        onEvent(AddEditTransactionEvent.SetSourceAccountId(selectedAccountId))
+                        onEvent(AddEditTransactionEvent.CloseAccountsPopup)
                     }
                 }
 
                 if (state.choosingTargetAccount) {
                     AccountsPopup(
-                        onDismiss = { onEvent(AddTransactionEvent.CloseAccountsPopup) },
+                        onDismiss = { onEvent(AddEditTransactionEvent.CloseAccountsPopup) },
                         accounts = state.groupsAndAccounts,
                         accountToSkip = state.sourceAccount,
                     ) { selectedAccountId ->
-                        onEvent(AddTransactionEvent.SetTargetAccountId(selectedAccountId))
-                        onEvent(AddTransactionEvent.CloseAccountsPopup)
-                        onEvent(AddTransactionEvent.SelectAmount)
+                        onEvent(AddEditTransactionEvent.SetTargetAccountId(selectedAccountId))
+                        onEvent(AddEditTransactionEvent.CloseAccountsPopup)
+                        onEvent(AddEditTransactionEvent.SelectAmount)
                     }
                 }
 
                 if (state.showingCategoriesPopup) {
                     CategoriesPopup(
-                        onDismiss = { onEvent(AddTransactionEvent.CloseCategoriesPopup) },
+                        onDismiss = { onEvent(AddEditTransactionEvent.CloseCategoriesPopup) },
                         categories = state.categoriesToChoose,
                         categoryType = state.categoryType
                     ) {
-                        onEvent(AddTransactionEvent.SetSelectedCategoryId(it))
-                        onEvent(AddTransactionEvent.CloseCategoriesPopup)
+                        onEvent(AddEditTransactionEvent.SetParentCategoryId(it))
+                        onEvent(AddEditTransactionEvent.CloseCategoriesPopup)
                     }
                 }
 
@@ -471,7 +495,7 @@ fun AddTransactionScreenContent(
                         rememberDatePickerState(initialSelectedDateMillis = Instant.now().toEpochMilli())
 
                     DatePickerDialog(
-                        onDismissRequest = { onEvent(AddTransactionEvent.CloseDatePicker) },
+                        onDismissRequest = { onEvent(AddEditTransactionEvent.CloseDatePicker) },
                         confirmButton = {
                             TextButton(onClick = {
                                 val instantDate = Instant.ofEpochMilli(
@@ -481,14 +505,14 @@ fun AddTransactionScreenContent(
                                 val time = LocalTime.now()
                                 val dateTime = LocalDateTime.of(date, time)
 
-                                onEvent(AddTransactionEvent.SetDateTime(dateTime))
-                                onEvent(AddTransactionEvent.CloseDatePicker)
+                                onEvent(AddEditTransactionEvent.SetDateTime(dateTime))
+                                onEvent(AddEditTransactionEvent.CloseDatePicker)
                             }) {
                                 Text(stringResource(AppText.ok))
                             }
                         },
                         dismissButton = {
-                            TextButton(onClick = { onEvent(AddTransactionEvent.CloseDatePicker) }) {
+                            TextButton(onClick = { onEvent(AddEditTransactionEvent.CloseDatePicker) }) {
                                 Text(stringResource(AppText.cancel))
                             }
                         }
@@ -506,13 +530,13 @@ fun AddTransactionScreenContent(
                     )
 
                     TimePickerDialog(
-                        onDismiss = { onEvent(AddTransactionEvent.CloseTimePicker) },
+                        onDismiss = { onEvent(AddEditTransactionEvent.CloseTimePicker) },
                         onConfirm = {
                             val time = LocalTime.of(timePickerState.hour, timePickerState.minute)
                             val date = state.dateTime.toLocalDate()
                             val dateTime = LocalDateTime.of(date, time)
-                            onEvent(AddTransactionEvent.SetDateTime(dateTime))
-                            onEvent(AddTransactionEvent.CloseTimePicker)
+                            onEvent(AddEditTransactionEvent.SetDateTime(dateTime))
+                            onEvent(AddEditTransactionEvent.CloseTimePicker)
                         }
                     ) {
                         TimePicker(
@@ -528,7 +552,7 @@ fun AddTransactionScreenContent(
 @Composable
 fun CalculatorRow(
     values: List<String>,
-    onEvent: (AddTransactionEvent) -> Unit,
+    onEvent: (AddEditTransactionEvent) -> Unit,
     focusManager: FocusManager,
     navigateUp: () -> Boolean,
     transactionType: TransactionType
@@ -544,42 +568,42 @@ fun CalculatorRow(
                         onClick = {
                             focusManager.clearFocus()
                             when (value) {
-                                BACKSPACE_SYMBOL -> onEvent(AddTransactionEvent.PressBackspaceButton)
+                                BACKSPACE_SYMBOL -> onEvent(AddEditTransactionEvent.PressBackspaceButton)
                                 CLOSE_SYMBOL -> navigateUp()
-                                ENTER_SYMBOL -> onEvent(AddTransactionEvent.SaveTransaction(navigateUp))
-                                DECIMAL_SEPARATOR -> onEvent(AddTransactionEvent.PressDecimalSeparatorButton)
+                                ENTER_SYMBOL -> onEvent(AddEditTransactionEvent.SaveTransaction(navigateUp))
+                                DECIMAL_SEPARATOR -> onEvent(AddEditTransactionEvent.PressDecimalSeparatorButton)
                                 DIVIDE_SYMBOL -> {
-                                    onEvent(AddTransactionEvent.PressDivideButton)
+                                    onEvent(AddEditTransactionEvent.PressDivideButton)
                                 }
 
                                 MULTIPLY_SYMBOL -> {
-                                    onEvent(AddTransactionEvent.PressMultiplyButton)
+                                    onEvent(AddEditTransactionEvent.PressMultiplyButton)
                                 }
 
                                 MINUS_SYMBOL -> {
                                     when (transactionType) {
-                                        TransactionType.CORRECTION -> onEvent(AddTransactionEvent.PressNegativeButton)
+                                        TransactionType.CORRECTION -> onEvent(AddEditTransactionEvent.PressNegativeButton)
                                         else -> {
-                                            onEvent(AddTransactionEvent.PressMinusButton)
+                                            onEvent(AddEditTransactionEvent.PressMinusButton)
                                         }
                                     }
                                 }
 
                                 PLUS_SYMBOL -> {
-                                    onEvent(AddTransactionEvent.PressPlusButton)
+                                    onEvent(AddEditTransactionEvent.PressPlusButton)
                                 }
 
                                 EQUALS_SYMBOL -> {
-                                    onEvent(AddTransactionEvent.PressEqualsButton)
+                                    onEvent(AddEditTransactionEvent.PressEqualsButton)
                                 }
 
-                                else -> onEvent(AddTransactionEvent.PressNumericButton(value))
+                                else -> onEvent(AddEditTransactionEvent.PressNumericButton(value))
                             }
                         },
                         onLongClick = {
                             when (value) {
                                 BACKSPACE_SYMBOL -> {
-                                    onEvent(AddTransactionEvent.ResetCalculator)
+                                    onEvent(AddEditTransactionEvent.ResetCalculator)
                                 }
 
                                 else -> {}
@@ -672,7 +696,7 @@ fun CategoryBox(
     transactionType: TransactionType,
     category: Category? = null,
     focusManager: FocusManager,
-    onEvent: (AddTransactionEvent) -> Unit,
+    onEvent: (AddEditTransactionEvent) -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -681,7 +705,7 @@ fun CategoryBox(
             .clickable(
                 onClick = {
                     focusManager.clearFocus()
-                    onEvent(AddTransactionEvent.OpenCategoriesPopup)
+                    onEvent(AddEditTransactionEvent.OpenCategoriesPopup)
                 }
             ),
     ) {
@@ -784,7 +808,7 @@ fun BalanceBox(account: Account? = null, focusManager: FocusManager) {
 fun ChildCategoriesBox(
     selectedChildCategory: Category?,
     childCategories: List<Category>,
-    onEvent: (AddTransactionEvent) -> Unit,
+    onEvent: (AddEditTransactionEvent) -> Unit,
     focusManager: FocusManager,
 ) {
     HorizontalDivider(color = colorScheme.primary)
@@ -812,7 +836,7 @@ fun ChildCategoriesBox(
                             .fillMaxHeight()
                             .clickable {
                                 focusManager.clearFocus()
-                                onEvent(AddTransactionEvent.SetChildCategory(childCategory))
+                                onEvent(AddEditTransactionEvent.SetChildCategory(childCategory))
                             },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -854,10 +878,10 @@ fun ChildCategoriesBox(
 }
 
 @Composable
-fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransactionEvent) -> Unit) {
+fun AddTransactionContextMenu(state: AddEditTransactionState, onEvent: (AddEditTransactionEvent) -> Unit) {
     DropdownMenu(
         expanded = state.showingContextMenu,
-        onDismissRequest = { onEvent(AddTransactionEvent.CloseContextMenu) },
+        onDismissRequest = { onEvent(AddEditTransactionEvent.CloseContextMenu) },
     ) {
         DropdownMenuItem(
             text = {
@@ -867,9 +891,9 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
                 )
             },
             onClick = {
-                onEvent(AddTransactionEvent.SetTransactionType(TransactionType.INCOME))
-                onEvent(AddTransactionEvent.CloseContextMenu)
-                onEvent(AddTransactionEvent.ResetCalculator)
+                onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.INCOME))
+                onEvent(AddEditTransactionEvent.CloseContextMenu)
+                onEvent(AddEditTransactionEvent.ResetCalculator)
             },
         )
         DropdownMenuItem(
@@ -880,9 +904,9 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
                 )
             },
             onClick = {
-                onEvent(AddTransactionEvent.SetTransactionType(TransactionType.EXPENSE))
-                onEvent(AddTransactionEvent.CloseContextMenu)
-                onEvent(AddTransactionEvent.ResetCalculator)
+                onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.EXPENSE))
+                onEvent(AddEditTransactionEvent.CloseContextMenu)
+                onEvent(AddEditTransactionEvent.ResetCalculator)
             },
         )
         DropdownMenuItem(
@@ -893,9 +917,9 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
                 )
             },
             onClick = {
-                onEvent(AddTransactionEvent.SetTransactionType(TransactionType.TRANSFER))
-                onEvent(AddTransactionEvent.CloseContextMenu)
-                onEvent(AddTransactionEvent.ResetCalculator)
+                onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.TRANSFER))
+                onEvent(AddEditTransactionEvent.CloseContextMenu)
+                onEvent(AddEditTransactionEvent.ResetCalculator)
             },
         )
         DropdownMenuItem(
@@ -906,9 +930,9 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
                 )
             },
             onClick = {
-                onEvent(AddTransactionEvent.SetTransactionType(TransactionType.REFUND))
-                onEvent(AddTransactionEvent.CloseContextMenu)
-                onEvent(AddTransactionEvent.ResetCalculator)
+                onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.REFUND))
+                onEvent(AddEditTransactionEvent.CloseContextMenu)
+                onEvent(AddEditTransactionEvent.ResetCalculator)
             },
         )
         DropdownMenuItem(
@@ -919,9 +943,9 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
                 )
             },
             onClick = {
-                onEvent(AddTransactionEvent.SetTransactionType(TransactionType.CORRECTION))
-                onEvent(AddTransactionEvent.CloseContextMenu)
-                onEvent(AddTransactionEvent.ResetCalculator)
+                onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.CORRECTION))
+                onEvent(AddEditTransactionEvent.CloseContextMenu)
+                onEvent(AddEditTransactionEvent.ResetCalculator)
             },
         )
     }
@@ -933,20 +957,20 @@ fun AddTransactionContextMenu(state: AddTransactionState, onEvent: (AddTransacti
 fun AddTransactionScreenContentPreview() {
     WhereIsMyMoneyTheme {
         AddTransactionScreenContent(
-            state = AddTransactionState(
+            state = AddEditTransactionState(
                 transactionType = TransactionType.EXPENSE,
                 sourceAccount = Account(
                     1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
                     LocalDateTime.now(), null, false, 1, 2, DEFAULT_ACCOUNT_ICON_NAME, -35388679388135424,
                 ),
                 targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
-                selectedCategory = Category(
+                parentCategory = Category(
                     name = "Home",
                     position = 1,
                     iconName = "ic_exp_home",
                     colorLong = Color.Yellow.toColorLong()
                 ),
-                selectedChildCategory = Category(
+                childCategory = Category(
                     name = "Utilities",
                     position = 5,
                     iconName = "ic_exp_electrical_services",
