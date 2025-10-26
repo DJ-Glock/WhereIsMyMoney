@@ -406,6 +406,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
 
                                 val updatedTransaction = transaction.copy(
                                     accountId = state.value.sourceAccount!!.id,
+                                    categoryId = state.value.childCategory?.id ?: state.value.parentCategory?.id,
                                     sourceAmount = state.value.amount.toMyDouble(),
                                     sourceCurrency = sourceAccount.currency,
                                     targetAccountId = state.value.targetAccount?.id,
