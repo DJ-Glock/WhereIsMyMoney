@@ -31,7 +31,6 @@ sealed interface AddEditTransactionEvent {
 
     class SetSourceAccount(val account: Account) : AddEditTransactionEvent
     class SetTargetAccount(val account: Account) : AddEditTransactionEvent
-    class SetCategory(val category: Category) : AddEditTransactionEvent
     class SetChildCategory(val category: Category) : AddEditTransactionEvent
     class SetNote(val text: String) : AddEditTransactionEvent
 
