@@ -111,6 +111,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
 
             is AddEditTransactionEvent.SetParentCategoryId -> {
                 parentCategoryId.value = event.id
+                _state.update { it.copy(childCategory = null) }
             }
 
             is AddEditTransactionEvent.SetSourceAccountId -> {
@@ -143,6 +144,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     it.copy(
                         transactionType = newType,
                         parentCategory = null,
+                        childCategory = null,
                         enteringTargetAmount = false,
                         targetAmount = ""
                     )
@@ -160,11 +162,6 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
 
             is AddEditTransactionEvent.SetTargetAccount -> {
                 _state.update { it.copy(targetAccount = event.account) }
-            }
-
-            is AddEditTransactionEvent.SetCategory -> {
-                parentCategoryId.value = event.category.id
-                _state.update { it.copy(parentCategory = event.category) }
             }
 
             is AddEditTransactionEvent.SetChildCategory -> {
