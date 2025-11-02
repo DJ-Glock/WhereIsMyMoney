@@ -23,7 +23,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
@@ -54,7 +53,7 @@ import com.github.skydoves.colorpicker.compose.BrightnessSlider
 import com.github.skydoves.colorpicker.compose.ColorEnvelope
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.cafemanager.common.models.impl.AccountTypeDropdownListItem
 import ru.glockapps.cafemanager.common.models.impl.CurrencyDropdownListItem
 import ru.glockapps.whereismymoney.common.composable.BasicButton
@@ -273,7 +272,7 @@ fun AddEditAccountScreenContent(
                             .padding(4.dp),
                         shape = RoundedCornerShape(8.dp),
                     ) {
-                        val options = PriceCurrency.dropdownCountryList()
+                        val options = PriceFormatter.dropdownCountryList()
                         DropdownSelector(
                             label = AppText.accounts_add_account_currency,
                             options = options,

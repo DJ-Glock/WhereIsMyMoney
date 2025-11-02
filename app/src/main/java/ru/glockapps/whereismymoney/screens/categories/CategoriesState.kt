@@ -1,6 +1,6 @@
 package ru.glockapps.whereismymoney.screens.categories
 
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
@@ -8,7 +8,7 @@ import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 data class CategoriesState(
     val categoriesAndAmounts: Map<Category, Double> = emptyMap(),
     val archivedCategories: List<Category> = emptyList(),
-    val settings: Settings = Settings(1, false, PriceCurrency.DEFAULT_CURRENCY),
+    val settings: Settings = Settings(1, false, PriceFormatter.DEFAULT_CURRENCY),
 
     val editingMode: Boolean = false,
     val showingArchived: Boolean = false,

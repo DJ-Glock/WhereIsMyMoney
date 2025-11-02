@@ -1,18 +1,19 @@
-package ru.glockapps.cafemanager.common.models.currency
+package ru.glockapps.whereismymoney.common.models.currency
 
 import android.icu.text.DecimalFormatSymbols
 import ru.glockapps.cafemanager.common.models.impl.CurrencyDropdownListItem
-import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
 
-object PriceCurrency {
+object PriceFormatter {
     const val DEFAULT_CURRENCY_CODE = "EUR"
     const val MAX_DECIMAL_LENGTH: Int = 2
 
     val DEFAULT_CURRENCY: Currency = Currency.getInstance(DEFAULT_CURRENCY_CODE)
     val DECIMAL_SEPARATOR: String
-        get() = DecimalFormatSymbols.getInstance().decimalSeparator.toString()
+        get() = DecimalFormatSymbols.getInstance(Locale.getDefault()).decimalSeparator.toString()
+    val THOUSAND_SEPARATOR: String
+        get() = DecimalFormatSymbols.getInstance(Locale.getDefault()).groupingSeparator.toString()
 
     fun dropdownCountryList() = DEFAULT_CURRENCY_CODE_LIST
         .map { Currency.getInstance(it) }
@@ -23,11 +24,11 @@ object PriceCurrency {
         dropdownCountryList().first { (it.value as Currency).currencyCode == currencyCode }
 
     fun formatPrice(price: Double, symbol: String, locale: Locale = Locale.getDefault()): String {
-        val priceFormatted = String.format(locale = locale,"%.2f", price)
-        return formatPrice(priceFormatted, symbol, locale)
+        val priceFormatted = String.format(locale = locale, "%,.2f", price)
+        return addSymbol(priceFormatted, symbol, locale)
     }
 
-    fun formatPrice(price: String, symbol: String, locale: Locale = Locale.getDefault()): String {
+    fun addSymbol(price: String, symbol: String, locale: Locale = Locale.getDefault()): String {
         return if (locale == Locale.US ||
             locale == Locale.CANADA ||
             COUNTRIES_WITH_SYMBOL_BEFORE_PRICE.any { it == locale.country }
@@ -36,6 +37,27 @@ object PriceCurrency {
         } else {
             "$price $symbol"
         }
+    }
+
+    fun addThousandSeparators(inputPrice: String): String {
+        val price = inputPrice.replace(".", DECIMAL_SEPARATOR)
+        var formattedPrice = price
+            .substringBeforeLast(DECIMAL_SEPARATOR)
+            .reversed()
+            .chunked(3)
+            .joinToString(THOUSAND_SEPARATOR)
+            .reversed()
+
+        if (price.contains(DECIMAL_SEPARATOR)) {
+            formattedPrice += DECIMAL_SEPARATOR
+
+            val decimalPart = price.substringAfterLast(DECIMAL_SEPARATOR, "")
+            if (decimalPart.isNotEmpty()) {
+                formattedPrice += decimalPart
+            }
+        }
+
+        return formattedPrice
     }
 
     private val DEFAULT_CURRENCY_CODE_LIST =
