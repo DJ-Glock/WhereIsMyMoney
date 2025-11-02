@@ -1,6 +1,6 @@
 package ru.glockapps.whereismymoney.screens.accounts.view
 
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Settings
@@ -20,7 +20,7 @@ data class AccountsState(
     val reorderingMode: Boolean = false,
     val swipedAccount: Account? = null,
 
-    val settings: Settings = Settings(1, false, PriceCurrency.DEFAULT_CURRENCY),
+    val settings: Settings = Settings(1, false, PriceFormatter.DEFAULT_CURRENCY),
 ) {
     val archivedAccountsExist
         get() = archivedAccounts.isNotEmpty()

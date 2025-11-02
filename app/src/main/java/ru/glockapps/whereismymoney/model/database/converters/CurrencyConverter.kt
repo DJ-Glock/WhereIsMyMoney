@@ -1,11 +1,6 @@
 package ru.glockapps.whereismymoney.model.database.converters
 
 import androidx.room.TypeConverter
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
-import java.time.Instant
-import java.time.LocalDateTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.Currency
 
 class CurrencyConverter {

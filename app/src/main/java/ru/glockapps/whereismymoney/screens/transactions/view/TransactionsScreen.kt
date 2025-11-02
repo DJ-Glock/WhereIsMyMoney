@@ -37,8 +37,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DEFAULT_CURRENCY
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
@@ -205,9 +205,9 @@ fun TransactionWithCategoryCard(
                 val sign = if (transaction.type == TransactionType.EXPENSE) "-" else "+"
                 val color = if (transaction.type == TransactionType.EXPENSE) Color.Red else DarkGreen
 
-                val price = "$sign${transaction.sourceAmount}"
-                val priceText = PriceCurrency.formatPrice(price, transaction.sourceCurrency.symbol)
-                Text(priceText, color = color)
+                val price = PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
+                val priceWithSign = "$sign$price"
+                Text(priceWithSign, color = color)
 
                 val resourceId = getStringResourceId(transaction.type.name)
                 val typeText = stringResource(resourceId)
@@ -291,12 +291,12 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
             ) {
-                val priceText = PriceCurrency.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
+                val priceText = PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
                 Text(priceText)
 
                 if (transaction.sourceCurrency != transaction.targetCurrency) {
                     val priceText =
-                        PriceCurrency.formatPrice(transaction.targetAmount ?: 0.0, transaction.targetCurrency.symbol)
+                        PriceFormatter.formatPrice(transaction.targetAmount ?: 0.0, transaction.targetCurrency.symbol)
                     Text(priceText)
                 }
 
@@ -374,7 +374,7 @@ fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: 
                 val color = if (transaction.sourceAmount < 0) Color.Red else DarkGreen
 
                 val price = "$sign${transaction.sourceAmount}"
-                val priceFormatted = PriceCurrency.formatPrice(price, transaction.sourceCurrency.symbol)
+                val priceFormatted = PriceFormatter.addSymbol(price, transaction.sourceCurrency.symbol)
                 Text(priceFormatted, color = color)
 
                 val resourceId = getStringResourceId(transaction.type.name)
@@ -434,7 +434,7 @@ fun TransactionsScreenPreview() {
                 listOf(
                     Transaction(categoryId = 1, accountId = 1, sourceAmount = 200.0, sourceCurrency = DEFAULT_CURRENCY),
                     Transaction(
-                        categoryId = 2, accountId = 1, sourceAmount = 250.0, sourceCurrency = DEFAULT_CURRENCY,
+                        categoryId = 2, accountId = 1, sourceAmount = 250000.0, sourceCurrency = DEFAULT_CURRENCY,
                         type = TransactionType.INCOME,
                     ),
                     Transaction(

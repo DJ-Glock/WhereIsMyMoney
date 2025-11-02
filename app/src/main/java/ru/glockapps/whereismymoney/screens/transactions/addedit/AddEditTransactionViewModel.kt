@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DECIMAL_SEPARATOR
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.MAX_DECIMAL_LENGTH
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.MAX_DECIMAL_LENGTH
 import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.ext.toMyDouble
 import ru.glockapps.whereismymoney.R.string as AppText

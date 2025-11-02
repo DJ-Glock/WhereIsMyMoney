@@ -44,7 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
@@ -111,7 +111,7 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                     groups.forEach { group ->
                         val accounts = (state.accounts[group] ?: emptyList()).sortedBy { it.position }
                         val balance = accounts.sumUpBalance()
-                        val balanceText = PriceCurrency.formatPrice(balance, PriceCurrency.DEFAULT_CURRENCY.symbol)
+                        val balanceText = PriceFormatter.formatPrice(balance, PriceFormatter.DEFAULT_CURRENCY.symbol)
                         val textColor = if (balance < 0) Color.Red else colorScheme.primary
 
                         Card(
@@ -530,7 +530,7 @@ fun AccountsInGroup(
                             verticalArrangement = Arrangement.Center
                         ) {
                             val symbol = account.currency.symbol
-                            val accBalanceText = PriceCurrency.formatPrice(account.balance, symbol)
+                            val accBalanceText = PriceFormatter.formatPrice(account.balance, symbol)
                             val balanceTextColor =
                                 if (account.balance < 0) DarkRed else colorScheme.primary
 
@@ -545,7 +545,7 @@ fun AccountsInGroup(
 
                             if (account.type == AccountType.CREDIT) {
                                 val creditLeft = account.creditLeft
-                                val creditLeftText = PriceCurrency.formatPrice(creditLeft, symbol)
+                                val creditLeftText = PriceFormatter.formatPrice(creditLeft, symbol)
                                 val creditColor = if (creditLeft > 0) DarkGreen else colorScheme.primary
 
                                 Text(

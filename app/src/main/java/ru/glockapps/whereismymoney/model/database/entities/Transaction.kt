@@ -6,7 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DEFAULT_CURRENCY
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.model.serializers.CurrencyAsStringSerializer
 import java.time.LocalDate

@@ -26,7 +26,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.main.getResourceId
@@ -108,7 +108,7 @@ fun CategoriesAndAmountsGrid(
                         modifier = Modifier.size(48.dp),
                     )
                 }
-                val expenseText = PriceCurrency.formatPrice(
+                val expenseText = PriceFormatter.formatPrice(
                     amount,
                     currencySymbol
                 )

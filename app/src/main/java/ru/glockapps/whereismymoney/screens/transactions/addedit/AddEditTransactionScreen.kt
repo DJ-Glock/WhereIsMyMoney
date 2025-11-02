@@ -66,9 +66,9 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DECIMAL_SEPARATOR
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency.DEFAULT_CURRENCY
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
@@ -315,10 +315,12 @@ fun AddTransactionScreenContent(
                 ) {
                     Column {
                         val currencySymbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
-                        val calculationText = "${state.calcOperand} ${state.calcOperation}"
-                        val priceAndCurrency =
-                            PriceCurrency.formatPrice(price = state.amount, symbol = currencySymbol)
-                        val textFormatted = "$calculationText $priceAndCurrency".replace(".", DECIMAL_SEPARATOR)
+                        val formattedOperand = PriceFormatter.addThousandSeparators(state.calcOperand)
+                        val calculationText = "$formattedOperand ${state.calcOperation}"
+                        val formattedAmount = PriceFormatter.addThousandSeparators(state.amount)
+
+                        val priceAndCurrency = PriceFormatter.addSymbol(formattedAmount, currencySymbol)
+                        val textFormatted = "$calculationText $priceAndCurrency"
 
                         Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
                     }
@@ -346,7 +348,7 @@ fun AddTransactionScreenContent(
                     ) {
                         val currencySymbol = state.targetAccount.currency.symbol ?: DEFAULT_CURRENCY.symbol
                         val textFormatted =
-                            PriceCurrency.formatPrice(price = state.targetAmount, symbol = currencySymbol)
+                            PriceFormatter.addSymbol(price = state.targetAmount, symbol = currencySymbol)
                         Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
                     }
                     HorizontalDivider(color = colorScheme.primary)
@@ -787,7 +789,7 @@ fun BalanceBox(account: Account? = null, focusManager: FocusManager) {
         ) {
             if (account != null) {
                 val symbol = account.currency.symbol
-                val amount = PriceCurrency.formatPrice(account.balance, symbol)
+                val amount = PriceFormatter.formatPrice(account.balance, symbol)
                 Text(
                     text = amount,
                     style = Typography.titleLarge.copy(textAlign = TextAlign.Center),
@@ -958,6 +960,7 @@ fun AddTransactionScreenContentPreview() {
     WhereIsMyMoneyTheme {
         AddTransactionScreenContent(
             state = AddEditTransactionState(
+                amount = "123456${DECIMAL_SEPARATOR}19",
                 transactionType = TransactionType.EXPENSE,
                 sourceAccount = Account(
                     1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,

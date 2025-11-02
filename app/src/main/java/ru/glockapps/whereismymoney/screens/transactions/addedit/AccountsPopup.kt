@@ -32,7 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
-import ru.glockapps.cafemanager.common.models.currency.PriceCurrency
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.composable.BasicButton
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
@@ -75,7 +75,7 @@ fun AccountsPopup(
                     groups.forEach { group ->
                         val accounts = accounts[group] ?: emptyList()
                         val balance = accounts.sumUpBalance()
-                        val balanceText = PriceCurrency.formatPrice(balance, PriceCurrency.DEFAULT_CURRENCY.symbol)
+                        val balanceText = PriceFormatter.formatPrice(balance, PriceFormatter.DEFAULT_CURRENCY.symbol)
                         val textColor = if (balance < 0) Color.Red else colorScheme.primary
 
                         Card(modifier = Modifier.fillMaxWidth()) {
@@ -172,7 +172,7 @@ fun AccountsPopup(
                                             val symbol = account.currency.symbol
 
                                             Row(Modifier.fillMaxWidth()) {
-                                                val accBalanceText = PriceCurrency.formatPrice(account.balance, symbol)
+                                                val accBalanceText = PriceFormatter.formatPrice(account.balance, symbol)
                                                 val balanceTextColor =
                                                     if (account.balance < 0) Color.Red else colorScheme.primary
 
@@ -186,7 +186,7 @@ fun AccountsPopup(
                                             }
                                             if (account.type == AccountType.CREDIT) {
                                                 val creditLeft = account.creditLeft
-                                                val creditLeftText = PriceCurrency.formatPrice(creditLeft, symbol)
+                                                val creditLeftText = PriceFormatter.formatPrice(creditLeft, symbol)
                                                 val creditColor = if (creditLeft > 0) DarkGreen else colorScheme.primary
 
                                                 Row(Modifier.fillMaxWidth()) {
