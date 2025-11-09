@@ -27,6 +27,7 @@ interface CategoryDao {
                                             INNER JOIN TRANSACTIONS T
                                                             ON C.ID = T.CATEGORY_ID
                                                             AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
+                                                            AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
                                             WHERE 1=1
                                             AND PARENT_CATEGORY_ID IS NULL
                                             AND C.ARCHIVED = 0
@@ -43,6 +44,7 @@ interface CategoryDao {
                 INNER JOIN TRANSACTIONS T
                                 ON  C.ID = T.CATEGORY_ID
                                 AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
+                                AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
                 WHERE 1=1
                 AND C.PARENT_CATEGORY_ID IS NOT NULL
                 AND C.ARCHIVED = 0
