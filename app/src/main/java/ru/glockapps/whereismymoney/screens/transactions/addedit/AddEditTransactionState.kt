@@ -5,7 +5,10 @@ import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
+import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 data class AddEditTransactionState(
@@ -27,7 +30,14 @@ data class AddEditTransactionState(
     val targetAmount: String = "",
     val comment: String = "",
     val dateTime: LocalDateTime = LocalDateTime.now(),
+    val plannedDate: LocalDate = LocalDate.now(),
+    val repeatCount: String = "0",
+    val intervalCount: String = "1",
+    val intervalType: IntervalType = IntervalType.MONTH,
+    val holidayStrategy: HolidayStrategy = HolidayStrategy.SAME_DAY,
 
+    val choosingCreationDate: Boolean = false,
+    val choosingPlannedDate: Boolean = false,
     val showingContextMenu: Boolean = false,
     val showingCategoriesPopup: Boolean = false,
     val showingDatePicker: Boolean = false,
@@ -35,6 +45,7 @@ data class AddEditTransactionState(
     val choosingSourceAccount: Boolean = false,
     val choosingTargetAccount: Boolean = false,
     val enteringTargetAmount: Boolean = false,
+    val schedulingTransaction: Boolean = false,
 ) {
     val categoryType: CategoryType
         get() = when (transactionType) {

@@ -10,6 +10,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
+import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
+import ru.glockapps.whereismymoney.common.ext.isWeekend
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.MAX_DECIMAL_LENGTH
 import ru.glockapps.whereismymoney.common.ext.round
@@ -20,11 +23,13 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnack
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Account
+import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.defaults.Constants.DIVIDE_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.MINUS_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.MULTIPLY_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.PLUS_SYMBOL
+import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import javax.inject.Inject
 import kotlin.math.abs
@@ -34,6 +39,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
     private val categoryDao = appDatabase.categoryDao()
     private val accountDao = appDatabase.accountDao()
     private val transactionDao = appDatabase.transactionDao()
+    private val scheduledTransactionDao = appDatabase.scheduledTransactionDao()
 
     private val parentCategoryId = MutableStateFlow<Int?>(null)
     private val sourceAccountId = MutableStateFlow<Int?>(null)
@@ -132,12 +138,21 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
 
             AddEditTransactionEvent.SwitchEditTransactionType -> {
                 val currentType = state.value.transactionType
-                val newType = when (currentType) {
-                    TransactionType.EXPENSE -> TransactionType.INCOME
-                    TransactionType.INCOME -> TransactionType.TRANSFER
-                    TransactionType.TRANSFER -> TransactionType.REFUND
-                    TransactionType.REFUND -> TransactionType.CORRECTION
-                    TransactionType.CORRECTION -> TransactionType.EXPENSE
+                val newType = when (state.value.schedulingTransaction) {
+                    true -> when (currentType) {
+                        TransactionType.EXPENSE -> TransactionType.INCOME
+                        TransactionType.INCOME -> TransactionType.TRANSFER
+                        TransactionType.TRANSFER -> TransactionType.EXPENSE
+                        else -> TransactionType.EXPENSE
+                    }
+
+                    false -> when (currentType) {
+                        TransactionType.EXPENSE -> TransactionType.INCOME
+                        TransactionType.INCOME -> TransactionType.TRANSFER
+                        TransactionType.TRANSFER -> TransactionType.REFUND
+                        TransactionType.REFUND -> TransactionType.CORRECTION
+                        TransactionType.CORRECTION -> TransactionType.EXPENSE
+                    }
                 }
 
                 _state.update {
@@ -150,6 +165,14 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     )
                 }
                 parentCategoryId.value = null
+            }
+
+            is AddEditTransactionEvent.ChoosingCreationDate -> {
+                _state.update { it.copy(choosingCreationDate = true) }
+            }
+
+            is AddEditTransactionEvent.ChoosingPlannedDate -> {
+                _state.update { it.copy(choosingPlannedDate = true) }
             }
 
             is AddEditTransactionEvent.SetEditTransactionType -> {
@@ -278,6 +301,11 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                 }
             }
 
+            AddEditTransactionEvent.SwitchSchedulingTransaction -> {
+                val newState = state.value.schedulingTransaction.not()
+                _state.update { it.copy(schedulingTransaction = newState) }
+            }
+
             is AddEditTransactionEvent.SaveTransaction -> {
                 if (state.value.sourceAccount == null) {
                     SnackbarManager.showMessage(
@@ -300,260 +328,342 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                         ResourceSnackbar(AppText.select_correct_category),
                     )
                 } else {
-                    if (!state.value.editingTransaction) {
-                        // New transaction
-                        state.value.sourceAccount?.let { sourceAccount ->
-                            var transaction = Transaction()
-                            val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
+                    if (state.value.schedulingTransaction) {
+                        if (!state.value.editingTransaction) {
+                            // Adding scheduled transaction
+                            state.value.sourceAccount?.let { sourceAccount ->
+                                val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
 
-                            var newSourceAccount: Account
-                            when (state.value.transactionType) {
-                                TransactionType.INCOME, TransactionType.REFUND -> {
-                                    val newBalance = (sourceAccount.balance + amount).round(2)
-                                    newSourceAccount = sourceAccount.copy(balance = newBalance)
-                                }
-
-                                TransactionType.CORRECTION -> {
-                                    newSourceAccount = sourceAccount.copy(balance = amount)
-                                }
-
-                                else -> {
-                                    val newBalance = (sourceAccount.balance - amount).round(2)
-                                    newSourceAccount = sourceAccount.copy(balance = newBalance)
-                                }
-                            }
-
-                            launchCatching { accountDao.update(newSourceAccount) }
-
-                            when (state.value.transactionType) {
-                                TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
-                                    val categoryId =
-                                        state.value.childCategory?.id ?: state.value.parentCategory!!.id
-                                    transaction = transaction.copy(
-                                        accountId = sourceAccount.id,
-                                        categoryId = categoryId,
-                                        type = state.value.transactionType,
-                                        sourceAmount = abs(amount),
-                                        sourceCurrency = sourceAccount.currency,
-                                        comment = state.value.comment,
-                                        creationTime = state.value.dateTime,
-                                        creationDate = state.value.dateTime.toLocalDate()
-                                    )
-                                }
-
-                                TransactionType.TRANSFER -> {
-                                    state.value.targetAccount?.let { targetAccount ->
-                                        val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
-                                            true -> amount
-                                            false -> state.value.targetAmount.toMyDouble()
+                                val plannedDate = state.value.plannedDate
+                                val realNextDate = when (plannedDate.isWeekend()) {
+                                    true -> {
+                                        when (state.value.holidayStrategy) {
+                                            HolidayStrategy.SAME_DAY -> plannedDate
+                                            HolidayStrategy.PREVIOUS_WORKING_DAY -> plannedDate.getPreviousWorkingDate()
+                                            HolidayStrategy.NEXT_WORKING_DAY -> plannedDate.getNextWorkingDate()
                                         }
+                                    }
+                                    else -> plannedDate
+                                }
 
-                                        transaction = transaction.copy(
+                                var scheduledTransaction = ScheduledTransaction()
+
+                                when (state.value.transactionType) {
+                                    TransactionType.INCOME, TransactionType.EXPENSE-> {
+                                        val categoryId =
+                                            state.value.childCategory?.id ?: state.value.parentCategory!!.id
+                                        scheduledTransaction = scheduledTransaction.copy(
                                             accountId = sourceAccount.id,
-                                            targetAccountId = targetAccount.id,
+                                            categoryId = categoryId,
                                             type = state.value.transactionType,
                                             sourceAmount = abs(amount),
                                             sourceCurrency = sourceAccount.currency,
-                                            targetAmount = abs(targetAmount),
-                                            targetCurrency = targetAccount.currency,
+                                            comment = state.value.comment,
+                                            plannedNextDate = plannedDate,
+                                            realNextDate = realNextDate,
+                                            interval = state.value.intervalCount.toIntOrNull() ?: 1,
+                                            intervalType = state.value.intervalType,
+                                            count = state.value.repeatCount.toIntOrNull() ?: 0,
+                                            holidayStrategy = state.value.holidayStrategy
+                                        )
+
+                                        launchCatching { scheduledTransactionDao.insert(scheduledTransaction) }
+                                    }
+
+                                    TransactionType.TRANSFER -> {
+                                        state.value.targetAccount?.let { targetAccount ->
+                                            val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
+                                                true -> amount
+                                                false -> state.value.targetAmount.toMyDouble()
+                                            }
+
+                                            scheduledTransaction = scheduledTransaction.copy(
+                                                accountId = sourceAccount.id,
+                                                targetAccountId = targetAccount.id,
+                                                type = state.value.transactionType,
+                                                sourceAmount = abs(amount),
+                                                sourceCurrency = sourceAccount.currency,
+                                                targetAmount = abs(targetAmount),
+                                                targetCurrency = targetAccount.currency,
+                                                comment = state.value.comment,
+                                                plannedNextDate = plannedDate,
+                                                realNextDate = realNextDate,
+                                                interval = state.value.intervalCount.toIntOrNull() ?: 1,
+                                                intervalType = state.value.intervalType,
+                                                count = state.value.repeatCount.toIntOrNull() ?: 0,
+                                                holidayStrategy = state.value.holidayStrategy
+                                            )
+                                            launchCatching { scheduledTransactionDao.insert(scheduledTransaction) }
+                                        }
+                                    }
+
+                                    else -> {}
+                                }
+                            }
+                        } else {
+                            // TODO: Editing scheduled transaction
+                        }
+                    } else {
+                        if (!state.value.editingTransaction) {
+                            // New transaction
+                            state.value.sourceAccount?.let { sourceAccount ->
+                                var transaction = Transaction()
+                                val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
+
+                                var newSourceAccount: Account
+                                when (state.value.transactionType) {
+                                    TransactionType.INCOME, TransactionType.REFUND -> {
+                                        val newBalance = (sourceAccount.balance + amount).round(2)
+                                        newSourceAccount = sourceAccount.copy(balance = newBalance)
+                                    }
+
+                                    TransactionType.CORRECTION -> {
+                                        newSourceAccount = sourceAccount.copy(balance = amount)
+                                    }
+
+                                    else -> {
+                                        val newBalance = (sourceAccount.balance - amount).round(2)
+                                        newSourceAccount = sourceAccount.copy(balance = newBalance)
+                                    }
+                                }
+
+                                launchCatching { accountDao.update(newSourceAccount) }
+
+                                when (state.value.transactionType) {
+                                    TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
+                                        val categoryId =
+                                            state.value.childCategory?.id ?: state.value.parentCategory!!.id
+                                        transaction = transaction.copy(
+                                            accountId = sourceAccount.id,
+                                            categoryId = categoryId,
+                                            type = state.value.transactionType,
+                                            sourceAmount = abs(amount),
+                                            sourceCurrency = sourceAccount.currency,
                                             comment = state.value.comment,
                                             creationTime = state.value.dateTime,
                                             creationDate = state.value.dateTime.toLocalDate()
                                         )
+                                    }
 
-                                        val newBalance = (targetAccount.balance + targetAmount).round(2)
-                                        val newTargetAccount = targetAccount.copy(balance = newBalance.round(2))
+                                    TransactionType.TRANSFER -> {
+                                        state.value.targetAccount?.let { targetAccount ->
+                                            val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
+                                                true -> amount
+                                                false -> state.value.targetAmount.toMyDouble()
+                                            }
 
-                                        launchCatching { accountDao.update(newTargetAccount) }
+                                            transaction = transaction.copy(
+                                                accountId = sourceAccount.id,
+                                                targetAccountId = targetAccount.id,
+                                                type = state.value.transactionType,
+                                                sourceAmount = abs(amount),
+                                                sourceCurrency = sourceAccount.currency,
+                                                targetAmount = abs(targetAmount),
+                                                targetCurrency = targetAccount.currency,
+                                                comment = state.value.comment,
+                                                creationTime = state.value.dateTime,
+                                                creationDate = state.value.dateTime.toLocalDate()
+                                            )
+
+                                            val newBalance = (targetAccount.balance + targetAmount).round(2)
+                                            val newTargetAccount = targetAccount.copy(balance = newBalance.round(2))
+
+                                            launchCatching { accountDao.update(newTargetAccount) }
+                                        }
+                                    }
+
+                                    TransactionType.CORRECTION -> {
+                                        val oldBalance = sourceAccount.balance
+                                        val newBalance = amount
+                                        val delta = newBalance - oldBalance
+
+                                        transaction = transaction.copy(
+                                            accountId = sourceAccount.id,
+                                            type = state.value.transactionType,
+                                            sourceAmount = delta,
+                                            sourceCurrency = sourceAccount.currency,
+                                            comment = state.value.comment,
+                                            creationTime = state.value.dateTime,
+                                            creationDate = state.value.dateTime.toLocalDate()
+                                        )
                                     }
                                 }
 
-                                TransactionType.CORRECTION -> {
-                                    val oldBalance = sourceAccount.balance
-                                    val newBalance = amount
-                                    val delta = newBalance - oldBalance
+                                launchCatching { transactionDao.insert(transaction) }
+                            }
+                        } else {
+                            // Edit transaction
+                            state.value.editedTransaction?.let { transaction ->
+                                state.value.sourceAccount?.let { sourceAccount ->
+                                    val targetAmount = when (transaction.type) {
+                                        TransactionType.TRANSFER -> {
+                                            when (sourceAccount.currency == state.value.targetAccount?.currency) {
+                                                true -> state.value.amount.toMyDouble()
+                                                false -> state.value.targetAmount.toMyDouble()
+                                            }
+                                        }
 
-                                    transaction = transaction.copy(
-                                        accountId = sourceAccount.id,
-                                        type = state.value.transactionType,
-                                        sourceAmount = delta,
+                                        else -> null
+                                    }
+
+                                    val updatedTransaction = transaction.copy(
+                                        accountId = state.value.sourceAccount!!.id,
+                                        categoryId = state.value.childCategory?.id ?: state.value.parentCategory?.id,
+                                        sourceAmount = state.value.amount.toMyDouble(),
                                         sourceCurrency = sourceAccount.currency,
+                                        targetAccountId = state.value.targetAccount?.id,
+                                        targetAmount = targetAmount,
+                                        targetCurrency = state.value.targetAccount?.currency ?: sourceAccount.currency,
                                         comment = state.value.comment,
                                         creationTime = state.value.dateTime,
                                         creationDate = state.value.dateTime.toLocalDate()
                                     )
-                                }
-                            }
+                                    launchCatching { transactionDao.update(updatedTransaction) }
 
-                            launchCatching { transactionDao.insert(transaction) }
-                        }
-                    } else {
-                        // Edit transaction
-                        state.value.editedTransaction?.let { transaction ->
-                            state.value.sourceAccount?.let { sourceAccount ->
-                                val targetAmount = when (transaction.type) {
-                                    TransactionType.TRANSFER -> {
-                                        when (sourceAccount.currency == state.value.targetAccount?.currency) {
-                                            true -> state.value.amount.toMyDouble()
-                                            false -> state.value.targetAmount.toMyDouble()
-                                        }
-                                    }
-                                    else -> null
-                                }
-
-                                val updatedTransaction = transaction.copy(
-                                    accountId = state.value.sourceAccount!!.id,
-                                    categoryId = state.value.childCategory?.id ?: state.value.parentCategory?.id,
-                                    sourceAmount = state.value.amount.toMyDouble(),
-                                    sourceCurrency = sourceAccount.currency,
-                                    targetAccountId = state.value.targetAccount?.id,
-                                    targetAmount = targetAmount,
-                                    targetCurrency = state.value.targetAccount?.currency ?: sourceAccount.currency,
-                                    comment = state.value.comment,
-                                    creationTime = state.value.dateTime,
-                                    creationDate = state.value.dateTime.toLocalDate()
-                                )
-                                launchCatching { transactionDao.update(updatedTransaction) }
-
-                                when (transaction.type) {
-                                    TransactionType.INCOME, TransactionType.REFUND, TransactionType.CORRECTION -> {
-                                        if (sourceAccount.id == transaction.accountId) {
-                                            launchCatching {
-                                                // Debit source account with original amount (can be credit for Correction, when amount has sign for correction)
-                                                // Then credit with new amount
-                                                val newBalance = sourceAccount.balance
-                                                    .minus(transaction.sourceAmount)
-                                                    .plus(state.value.amount.toMyDouble())
-                                                    .round(2)
-                                                val updatedAccount = sourceAccount.copy(balance = newBalance)
-                                                accountDao.update(updatedAccount)
-                                            }
-                                        } else {
-                                            launchCatching {
-                                                // Debit source account with original amount
-                                                val account = accountDao.selectAccountByIdOnce(transaction.accountId)
-                                                val balance = account.balance
-                                                    .minus(transaction.sourceAmount)
-                                                    .round(2)
-                                                val updatedAcc = account.copy(balance = balance)
-                                                accountDao.update(updatedAcc)
-
-                                                // Credit with new amount
-                                                state.value.sourceAccount?.let { newAcc ->
-                                                    val newBalance = newAcc.balance
+                                    when (transaction.type) {
+                                        TransactionType.INCOME, TransactionType.REFUND, TransactionType.CORRECTION -> {
+                                            if (sourceAccount.id == transaction.accountId) {
+                                                launchCatching {
+                                                    // Debit source account with original amount (can be credit for Correction, when amount has sign for correction)
+                                                    // Then credit with new amount
+                                                    val newBalance = sourceAccount.balance
+                                                        .minus(transaction.sourceAmount)
                                                         .plus(state.value.amount.toMyDouble())
                                                         .round(2)
-                                                    val updatedNewAcc = newAcc.copy(balance = newBalance)
-                                                    accountDao.update(updatedNewAcc)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    TransactionType.EXPENSE -> {
-                                        if (sourceAccount.id == transaction.accountId) {
-                                            launchCatching {
-                                                // Credit source account with original amount, then debit with new amount
-                                                val newBalance = sourceAccount.balance
-                                                    .plus(transaction.sourceAmount)
-                                                    .minus(state.value.amount.toMyDouble())
-                                                    .round(2)
-                                                val updatedAccount = sourceAccount.copy(balance = newBalance)
-
-                                                accountDao.update(updatedAccount)
-                                            }
-                                        } else {
-                                            launchCatching {
-                                                // Credit original source account with original amount
-                                                val account = accountDao.selectAccountByIdOnce(transaction.accountId)
-                                                val balance = account.balance
-                                                    .plus(transaction.sourceAmount)
-                                                    .round(2)
-                                                val updatedAcc = account.copy(balance = balance)
-                                                accountDao.update(updatedAcc)
-
-                                                // Debit new source account with new amount
-                                                state.value.sourceAccount?.let { newAcc ->
-                                                    val newBalance = newAcc.balance
-                                                        .minus(state.value.amount.toMyDouble())
-                                                        .round(2)
-                                                    val updatedNewAcc = newAcc.copy(balance = newBalance)
-                                                    accountDao.update(updatedNewAcc)
-                                                }
-                                            }
-                                        }
-                                    }
-
-                                    TransactionType.TRANSFER -> {
-                                        if (sourceAccount.id == transaction.accountId) {
-                                            launchCatching {
-                                                // Credit source account with original amount, then debit with new amount
-                                                val newBalance = sourceAccount.balance
-                                                    .plus(transaction.sourceAmount)
-                                                    .minus(state.value.amount.toMyDouble())
-                                                    .round(2)
-                                                val updatedAccount = sourceAccount.copy(balance = newBalance)
-                                                accountDao.update(updatedAccount)
-                                            }
-                                        } else {
-                                            launchCatching {
-                                                // Credit old source account with original amount
-                                                val account = accountDao.selectAccountByIdOnce(transaction.accountId)
-                                                val balance = account.balance
-                                                    .plus(transaction.sourceAmount)
-                                                    .round(2)
-                                                val updatedAccount = account.copy(balance = balance)
-                                                accountDao.update(updatedAccount)
-
-                                                // Debit new source account with new amount
-                                                state.value.sourceAccount?.let { sourceAccount ->
-                                                    val newBalance = sourceAccount.balance
-                                                        .minus(state.value.amount.toMyDouble())
-                                                        .round(2)
-                                                    val newSourceAcc = sourceAccount.copy(balance = newBalance)
-                                                    accountDao.update(newSourceAcc)
-                                                }
-                                            }
-                                        }
-
-                                        state.value.targetAccount?.let { targetAccount ->
-                                            val newAmount = when (sourceAccount.currency == targetAccount.currency) {
-                                                true -> state.value.amount.toMyDouble()
-                                                false -> state.value.targetAmount.toMyDouble()
-                                            }
-
-                                            if (transaction.targetAccountId == targetAccount.id) {
-                                                launchCatching {
-                                                    // Debit account with original amount then credit with new amount
-                                                    val newBalance = targetAccount.balance
-                                                        .minus(transaction.targetAmount ?: 0.0)
-                                                        .plus(newAmount)
-                                                        .round(2)
-                                                    val updatedTarget = targetAccount.copy(balance = newBalance)
-                                                    accountDao.update(updatedTarget)
+                                                    val updatedAccount = sourceAccount.copy(balance = newBalance)
+                                                    accountDao.update(updatedAccount)
                                                 }
                                             } else {
                                                 launchCatching {
-                                                    // Debit original target account with original amount
-                                                    transaction.targetAccountId?.let { targetAccountId ->
-                                                        val originalAccount =
-                                                            accountDao.selectAccountByIdOnce(targetAccountId)
+                                                    // Debit source account with original amount
+                                                    val account =
+                                                        accountDao.selectAccountByIdOnce(transaction.accountId)
+                                                    val balance = account.balance
+                                                        .minus(transaction.sourceAmount)
+                                                        .round(2)
+                                                    val updatedAcc = account.copy(balance = balance)
+                                                    accountDao.update(updatedAcc)
 
-                                                        val updatedBalance = originalAccount.balance
-                                                            .minus(transaction.targetAmount ?: 0.0)
+                                                    // Credit with new amount
+                                                    state.value.sourceAccount?.let { newAcc ->
+                                                        val newBalance = newAcc.balance
+                                                            .plus(state.value.amount.toMyDouble())
                                                             .round(2)
-                                                        val updatedOriginalAcc = originalAccount.copy(
-                                                            balance = updatedBalance
-                                                        )
-                                                        accountDao.update(updatedOriginalAcc)
+                                                        val updatedNewAcc = newAcc.copy(balance = newBalance)
+                                                        accountDao.update(updatedNewAcc)
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        TransactionType.EXPENSE -> {
+                                            if (sourceAccount.id == transaction.accountId) {
+                                                launchCatching {
+                                                    // Credit source account with original amount, then debit with new amount
+                                                    val newBalance = sourceAccount.balance
+                                                        .plus(transaction.sourceAmount)
+                                                        .minus(state.value.amount.toMyDouble())
+                                                        .round(2)
+                                                    val updatedAccount = sourceAccount.copy(balance = newBalance)
+
+                                                    accountDao.update(updatedAccount)
+                                                }
+                                            } else {
+                                                launchCatching {
+                                                    // Credit original source account with original amount
+                                                    val account =
+                                                        accountDao.selectAccountByIdOnce(transaction.accountId)
+                                                    val balance = account.balance
+                                                        .plus(transaction.sourceAmount)
+                                                        .round(2)
+                                                    val updatedAcc = account.copy(balance = balance)
+                                                    accountDao.update(updatedAcc)
+
+                                                    // Debit new source account with new amount
+                                                    state.value.sourceAccount?.let { newAcc ->
+                                                        val newBalance = newAcc.balance
+                                                            .minus(state.value.amount.toMyDouble())
+                                                            .round(2)
+                                                        val updatedNewAcc = newAcc.copy(balance = newBalance)
+                                                        accountDao.update(updatedNewAcc)
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        TransactionType.TRANSFER -> {
+                                            if (sourceAccount.id == transaction.accountId) {
+                                                launchCatching {
+                                                    // Credit source account with original amount, then debit with new amount
+                                                    val newBalance = sourceAccount.balance
+                                                        .plus(transaction.sourceAmount)
+                                                        .minus(state.value.amount.toMyDouble())
+                                                        .round(2)
+                                                    val updatedAccount = sourceAccount.copy(balance = newBalance)
+                                                    accountDao.update(updatedAccount)
+                                                }
+                                            } else {
+                                                launchCatching {
+                                                    // Credit old source account with original amount
+                                                    val account =
+                                                        accountDao.selectAccountByIdOnce(transaction.accountId)
+                                                    val balance = account.balance
+                                                        .plus(transaction.sourceAmount)
+                                                        .round(2)
+                                                    val updatedAccount = account.copy(balance = balance)
+                                                    accountDao.update(updatedAccount)
+
+                                                    // Debit new source account with new amount
+                                                    state.value.sourceAccount?.let { sourceAccount ->
+                                                        val newBalance = sourceAccount.balance
+                                                            .minus(state.value.amount.toMyDouble())
+                                                            .round(2)
+                                                        val newSourceAcc = sourceAccount.copy(balance = newBalance)
+                                                        accountDao.update(newSourceAcc)
+                                                    }
+                                                }
+                                            }
+
+                                            state.value.targetAccount?.let { targetAccount ->
+                                                val newAmount =
+                                                    when (sourceAccount.currency == targetAccount.currency) {
+                                                        true -> state.value.amount.toMyDouble()
+                                                        false -> state.value.targetAmount.toMyDouble()
                                                     }
 
-                                                    // Credit new target account with new amount
-                                                    val newBalance = targetAccount.balance
-                                                        .plus(newAmount)
-                                                        .round(2)
-                                                    val newAccount = targetAccount.copy(balance = newBalance)
-                                                    accountDao.update(newAccount)
+                                                if (transaction.targetAccountId == targetAccount.id) {
+                                                    launchCatching {
+                                                        // Debit account with original amount then credit with new amount
+                                                        val newBalance = targetAccount.balance
+                                                            .minus(transaction.targetAmount ?: 0.0)
+                                                            .plus(newAmount)
+                                                            .round(2)
+                                                        val updatedTarget = targetAccount.copy(balance = newBalance)
+                                                        accountDao.update(updatedTarget)
+                                                    }
+                                                } else {
+                                                    launchCatching {
+                                                        // Debit original target account with original amount
+                                                        transaction.targetAccountId?.let { targetAccountId ->
+                                                            val originalAccount =
+                                                                accountDao.selectAccountByIdOnce(targetAccountId)
+
+                                                            val updatedBalance = originalAccount.balance
+                                                                .minus(transaction.targetAmount ?: 0.0)
+                                                                .round(2)
+                                                            val updatedOriginalAcc = originalAccount.copy(
+                                                                balance = updatedBalance
+                                                            )
+                                                            accountDao.update(updatedOriginalAcc)
+                                                        }
+
+                                                        // Credit new target account with new amount
+                                                        val newBalance = targetAccount.balance
+                                                            .plus(newAmount)
+                                                            .round(2)
+                                                        val newAccount = targetAccount.copy(balance = newBalance)
+                                                        accountDao.update(newAccount)
+                                                    }
                                                 }
                                             }
                                         }
@@ -592,7 +702,13 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             AddEditTransactionEvent.CloseDatePicker -> {
-                _state.update { it.copy(showingDatePicker = false) }
+                _state.update {
+                    it.copy(
+                        showingDatePicker = false,
+                        choosingCreationDate = false,
+                        choosingPlannedDate = false
+                    )
+                }
             }
 
             AddEditTransactionEvent.OpenTimePicker -> {
@@ -604,7 +720,27 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             is AddEditTransactionEvent.SetDateTime -> {
-                _state.update { it.copy(dateTime = event.date) }
+                if (state.value.choosingCreationDate) {
+                    _state.update { it.copy(dateTime = event.date) }
+                } else if (state.value.choosingPlannedDate) {
+                    _state.update { it.copy(plannedDate = event.date.toLocalDate()) }
+                }
+            }
+
+            is AddEditTransactionEvent.SetIntervalCount -> {
+                _state.update { it.copy(intervalCount = event.text) }
+            }
+
+            is AddEditTransactionEvent.SetRepeatCount -> {
+                _state.update { it.copy(repeatCount = event.text) }
+            }
+
+            is AddEditTransactionEvent.SetIntervalType -> {
+                _state.update { it.copy(intervalType = event.type) }
+            }
+
+            is AddEditTransactionEvent.SetHolidayStrategy -> {
+                _state.update { it.copy(holidayStrategy = event.strategy) }
             }
         }
     }
@@ -621,7 +757,13 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
         } else if (state.value.calcOperand.isNotEmpty() && state.value.amount.isEmpty()) {
             when (state.value.calcOperation) {
                 buttonValue -> {
-                    _state.update { it.copy(calcOperation = "", amount = state.value.calcOperand, calcOperand = "") }
+                    _state.update {
+                        it.copy(
+                            calcOperation = "",
+                            amount = state.value.calcOperand,
+                            calcOperand = ""
+                        )
+                    }
                 }
 
                 else -> {

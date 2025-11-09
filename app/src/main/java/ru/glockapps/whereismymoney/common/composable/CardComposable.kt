@@ -88,6 +88,6 @@ fun CurrencyCardSelector(
     onNewValue: (DropdownListItem) -> Unit,
 ) {
     Card(modifier = modifier) {
-        DropdownSelector(label, options, selection, Modifier.fillMaxWidth(), onNewValue)
+        DropdownSelector(label, options, selection, Modifier.fillMaxWidth(), onNewValue = onNewValue)
     }
 }
