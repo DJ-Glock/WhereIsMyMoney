@@ -2,6 +2,8 @@ package ru.glockapps.whereismymoney.screens.transactions.addedit
 
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
+import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDateTime
 
@@ -13,6 +15,7 @@ sealed interface AddEditTransactionEvent {
 
     class SetEditTransactionType(val newType: TransactionType) : AddEditTransactionEvent
     object SwitchEditTransactionType : AddEditTransactionEvent
+    object SwitchSchedulingTransaction : AddEditTransactionEvent
     object OpenContextMenu : AddEditTransactionEvent
     object CloseContextMenu : AddEditTransactionEvent
 
@@ -24,6 +27,8 @@ sealed interface AddEditTransactionEvent {
     object CloseCategoriesPopup : AddEditTransactionEvent
 
     class SetDateTime(val date: LocalDateTime) : AddEditTransactionEvent
+    object ChoosingCreationDate : AddEditTransactionEvent
+    object ChoosingPlannedDate : AddEditTransactionEvent
     object OpenDatePicker : AddEditTransactionEvent
     object CloseDatePicker : AddEditTransactionEvent
     object OpenTimePicker : AddEditTransactionEvent
@@ -33,6 +38,10 @@ sealed interface AddEditTransactionEvent {
     class SetTargetAccount(val account: Account) : AddEditTransactionEvent
     class SetChildCategory(val category: Category) : AddEditTransactionEvent
     class SetNote(val text: String) : AddEditTransactionEvent
+    class SetIntervalType(val type: IntervalType) : AddEditTransactionEvent
+    class SetIntervalCount(val text: String) : AddEditTransactionEvent
+    class SetRepeatCount(val text: String) : AddEditTransactionEvent
+    class SetHolidayStrategy(val strategy: HolidayStrategy) : AddEditTransactionEvent
 
     object SelectAmount : AddEditTransactionEvent
     object SelectTargetAmount : AddEditTransactionEvent

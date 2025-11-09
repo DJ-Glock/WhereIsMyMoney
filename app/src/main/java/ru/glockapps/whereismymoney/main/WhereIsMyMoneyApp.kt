@@ -138,6 +138,29 @@ fun WhereIsMyMoneyApp() {
                                 Text(stringResource(AppText.transactions))
                             }
                         )
+
+                        NavigationBarItem(
+                            selected = navigationState == RoutingNames.ScheduledScreen,
+                            onClick = {
+                                navigationState = RoutingNames.ScheduledScreen
+                                navController.navigate(RoutingNames.ScheduledScreen) {
+                                    navController.currentDestination?.route?.let { currentRoute ->
+                                        popUpTo(currentRoute) { inclusive = true }
+                                    }
+                                }
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(AppIcon.ic_btn_scheduled),
+                                    contentDescription = "",
+                                    modifier = Modifier.size(32.dp),
+                                    tint = colorScheme.primary,
+                                )
+                            },
+                            label = {
+                                Text(stringResource(AppText.scheduled_transactions))
+                            }
+                        )
                     })
                 },
                 content = { paddingValues ->

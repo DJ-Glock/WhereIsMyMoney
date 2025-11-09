@@ -1,7 +1,6 @@
 package ru.glockapps.whereismymoney.common.composable
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -9,6 +8,8 @@ import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,7 +27,8 @@ fun DropdownSelector(
     options: List<DropdownListItem>,
     selection: DropdownListItem,
     modifier: Modifier,
-    onNewValue: (DropdownListItem) -> Unit,
+    colors: TextFieldColors = TextFieldDefaults.colors(),
+    onNewValue: (DropdownListItem) -> Unit
 ) {
     var isExpanded by remember { mutableStateOf(false) }
 
@@ -37,20 +39,20 @@ fun DropdownSelector(
     ) {
         TextField(
             modifier = Modifier
-                .fillMaxWidth()
                 .menuAnchor(MenuAnchorType.PrimaryNotEditable, true),
             readOnly = true,
             value = selection.key,
             onValueChange = {},
-            label = { Text(stringResource(label), style = Typography.bodyLarge) },
+            label = { Text(stringResource(label), style = Typography.bodySmall) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(isExpanded) },
+            colors = colors
         )
 
         ExposedDropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
             options.forEach { selectionOption ->
                 DropdownMenuItem(
                     {
-                        Text(text = selectionOption.key, style = Typography.bodyLarge)
+                        Text(text = selectionOption.key, style = Typography.bodyMedium)
                     },
                     onClick = {
                         onNewValue(selectionOption)

@@ -25,6 +25,9 @@ sealed class RoutingNames {
     object TransactionsScreen : RoutingNames()
 
     @Serializable
+    object ScheduledScreen : RoutingNames()
+
+    @Serializable
     data class AddTransactionForAccountScreen(val accountId: Int, val transactionType: TransactionType) : RoutingNames()
 
     @Serializable

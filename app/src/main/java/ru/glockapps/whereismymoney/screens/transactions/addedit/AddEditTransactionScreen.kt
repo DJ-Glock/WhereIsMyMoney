@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -61,22 +63,26 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import ru.glockapps.whereismymoney.common.composable.BasicToolbar
+import ru.glockapps.whereismymoney.common.composable.DropdownSelectorNoLabel
+import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
-import ru.glockapps.whereismymoney.common.composable.BasicToolbar
-import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.IS_24_HOURS_LOCALE
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.TIME_FORMATTER
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.IS_24_HOURS_LOCALE
+import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.getResourceId
+import ru.glockapps.whereismymoney.main.getStringResourceId
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
@@ -92,6 +98,8 @@ import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_I
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
+import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.screens.categories.CategoriesPopup
 import java.time.Instant
@@ -189,15 +197,40 @@ fun AddTransactionScreenContent(
 
             BasicToolbar(title = title, actions = {
                 if (!state.editingTransaction) {
-                    val iconId = when (state.transactionType) {
-                        TransactionType.INCOME -> AppIcon.ic_btn_income
-                        TransactionType.EXPENSE -> AppIcon.ic_btn_expense
-                        TransactionType.TRANSFER -> AppIcon.ic_btn_transfer
-                        TransactionType.REFUND -> AppIcon.ic_btn_income
-                        TransactionType.CORRECTION -> AppIcon.ic_btn_correction
-                    }
-
                     Row {
+                        if (!listOf(
+                                TransactionType.CORRECTION,
+                                TransactionType.REFUND
+                            ).contains(state.transactionType)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .clickable(onClick = {
+                                        onEvent(AddEditTransactionEvent.SwitchSchedulingTransaction)
+                                    })
+                            ) {
+                                val tintColor = when (state.schedulingTransaction) {
+                                    true -> colorScheme.surfaceContainerLowest
+                                    false -> colorScheme.primary
+                                }
+                                Icon(
+                                    painterResource(AppIcon.ic_btn_calendar),
+                                    modifier = Modifier.size(32.dp),
+                                    tint = tintColor,
+                                    contentDescription = ""
+                                )
+                            }
+                        }
+
+                        val iconId = when (state.transactionType) {
+                            TransactionType.INCOME -> AppIcon.ic_btn_income
+                            TransactionType.EXPENSE -> AppIcon.ic_btn_expense
+                            TransactionType.TRANSFER -> AppIcon.ic_btn_transfer
+                            TransactionType.REFUND -> AppIcon.ic_btn_income
+                            TransactionType.CORRECTION -> AppIcon.ic_btn_correction
+                        }
+
                         Box(
                             modifier = Modifier
                                 .padding(end = 8.dp)
@@ -363,10 +396,12 @@ fun AddTransactionScreenContent(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextField(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxSize(),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = colorScheme.background,
-                            unfocusedContainerColor = colorScheme.background
+                            unfocusedContainerColor = colorScheme.background,
+                            focusedIndicatorColor = colorScheme.background,
+                            unfocusedIndicatorColor = colorScheme.background,
                         ),
                         placeholder = {
                             Text(
@@ -385,8 +420,8 @@ fun AddTransactionScreenContent(
                             textAlign = TextAlign.Center,
                             fontStyle = FontStyle.Italic
                         ),
-                        onValueChange = {
-                            onEvent(AddEditTransactionEvent.SetNote(it))
+                        onValueChange = { value ->
+                            onEvent(AddEditTransactionEvent.SetNote(value))
                         },
                         keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences)
                     )
@@ -394,41 +429,224 @@ fun AddTransactionScreenContent(
 
                 HorizontalDivider(color = colorScheme.primary)
 
-                Row(
-                    modifier = Modifier
-                        .height(50.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    val dateText = SHORT_DATE_FORMATTER.format(state.dateTime.toLocalDate())
-                    Text(
-                        text = dateText,
-                        style = Typography.titleMedium,
-                        maxLines = 1,
+                if (!state.schedulingTransaction) {
+                    Row(
                         modifier = Modifier
-                            .padding(end = 8.dp)
-                            .clickable(
-                                onClick = {
-                                    onEvent(AddEditTransactionEvent.OpenDatePicker)
-                                }
-                            ))
+                            .height(50.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val dateText = SHORT_DATE_FORMATTER.format(state.dateTime.toLocalDate())
+                        Text(
+                            text = dateText,
+                            style = Typography.titleMedium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .clickable(
+                                    onClick = {
+                                        onEvent(AddEditTransactionEvent.ChoosingCreationDate)
+                                        onEvent(AddEditTransactionEvent.OpenDatePicker)
+                                    }
+                                ))
 
-                    val timeText = TIME_FORMATTER.format(state.dateTime)
-                    Text(
-                        text = timeText,
-                        style = Typography.titleMedium,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .padding(end = 8.dp)
-                            .clickable(
-                                onClick = {
-                                    onEvent(AddEditTransactionEvent.OpenTimePicker)
-                                }
-                            ))
+                        val timeText = TIME_FORMATTER.format(state.dateTime)
+                        Text(
+                            text = timeText,
+                            style = Typography.titleMedium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .clickable(
+                                    onClick = {
+                                        onEvent(AddEditTransactionEvent.OpenTimePicker)
+                                    }
+                                )
+                        )
+                    }
                 }
-                HorizontalDivider(color = colorScheme.primary)
 
+                if (state.schedulingTransaction) {
+                    Row(
+                        modifier = Modifier
+                            .height(50.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val dateText = SHORT_DATE_FORMATTER.format(state.plannedDate)
+                        val plannedText = "${stringResource(AppText.planned_date)}: $dateText"
+
+                        Text(
+                            text = plannedText,
+                            style = Typography.titleMedium,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .padding(end = 8.dp)
+                                .clickable(
+                                    onClick = {
+                                        onEvent(AddEditTransactionEvent.ChoosingPlannedDate)
+                                        onEvent(AddEditTransactionEvent.OpenDatePicker)
+                                    }
+                                )
+                        )
+                    }
+
+                    HorizontalDivider(color = colorScheme.primary)
+
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .height(50.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val repeatEvery = stringResource(AppText.repeat_every)
+
+                        Text(
+                            text = repeatEvery,
+                            style = Typography.titleMedium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+
+                        TextField(
+                            modifier = Modifier.width(50.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = colorScheme.background,
+                                unfocusedContainerColor = colorScheme.background,
+                                unfocusedIndicatorColor = colorScheme.background,
+                            ),
+                            value = state.intervalCount,
+                            singleLine = true,
+                            placeholder = {},
+                            textStyle = Typography.titleMedium.copy(textAlign = TextAlign.Center),
+                            onValueChange = { value ->
+                                onEvent(AddEditTransactionEvent.SetIntervalCount(value))
+                            },
+                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number)
+                        )
+
+                        val intervalOptions = IntervalType.entries.map {
+                            GenericDropdownListItem(
+                                stringResource(getStringResourceId(it.name)),
+                                it
+                            )
+                        }
+                        DropdownSelectorNoLabel(
+                            options = intervalOptions,
+                            selection = GenericDropdownListItem(
+                                stringResource(getStringResourceId(state.intervalType.name)),
+                                state.intervalType
+                            ),
+                            modifier = Modifier.fillMaxHeight(),
+                            mainTextStyle = Typography.titleMedium,
+                            listTextStyle = Typography.titleSmall,
+                            onNewValue = { newValue ->
+                                onEvent(
+                                    AddEditTransactionEvent.SetIntervalType(
+                                        newValue.value as? IntervalType ?: IntervalType.MONTH
+                                    )
+                                )
+                            },
+                            colors = TextFieldDefaults.colors().copy(
+                                focusedContainerColor = colorScheme.background,
+                                unfocusedContainerColor = colorScheme.background,
+                                focusedIndicatorColor = colorScheme.background,
+                                unfocusedIndicatorColor = colorScheme.background,
+                            )
+                        )
+                    }
+
+                    HorizontalDivider(color = colorScheme.primary)
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .height(50.dp)
+                            .fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val repeatCount = stringResource(AppText.repeat_count)
+
+                        Text(
+                            text = repeatCount,
+                            style = Typography.titleMedium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+
+                        TextField(
+                            modifier = Modifier.width(50.dp),
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = colorScheme.background,
+                                unfocusedContainerColor = colorScheme.background,
+                                unfocusedIndicatorColor = colorScheme.background,
+                            ),
+                            value = state.repeatCount,
+                            singleLine = true,
+                            placeholder = {},
+                            textStyle = Typography.titleMedium.copy(textAlign = TextAlign.Center),
+                            onValueChange = { value ->
+                                onEvent(AddEditTransactionEvent.SetRepeatCount(value))
+                            },
+                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
+                        )
+                    }
+
+                    HorizontalDivider(color = colorScheme.primary)
+                    Row(
+                        modifier = Modifier
+                            .padding(horizontal = 4.dp)
+                            .height(50.dp)
+                            .fillMaxSize(),
+                        horizontalArrangement = Arrangement.Start,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        val whenHoliday = stringResource(AppText.when_weekend)
+
+                        Text(
+                            text = whenHoliday,
+                            style = Typography.titleMedium,
+                            maxLines = 1,
+                            modifier = Modifier.padding(end = 8.dp)
+                        )
+
+                        val strategyOptions = HolidayStrategy.entries.map {
+                            GenericDropdownListItem(
+                                stringResource(getStringResourceId(it.name)),
+                                it
+                            )
+                        }
+                        DropdownSelectorNoLabel(
+                            options = strategyOptions,
+                            selection = GenericDropdownListItem(
+                                stringResource(getStringResourceId(state.holidayStrategy.name)),
+                                state.holidayStrategy
+                            ),
+                            modifier = Modifier.fillMaxHeight(),
+                            mainTextStyle = Typography.titleMedium,
+                            listTextStyle = Typography.titleSmall,
+                            onNewValue = { newValue ->
+                                onEvent(
+                                    AddEditTransactionEvent.SetHolidayStrategy(
+                                        newValue.value as? HolidayStrategy ?: HolidayStrategy.SAME_DAY
+                                    )
+                                )
+                            },
+                            colors = TextFieldDefaults.colors().copy(
+                                focusedContainerColor = colorScheme.background,
+                                unfocusedContainerColor = colorScheme.background,
+                                focusedIndicatorColor = colorScheme.background,
+                                unfocusedIndicatorColor = colorScheme.background,
+                            ),
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = colorScheme.primary)
                 Column(modifier = Modifier.padding(top = 2.dp)) {
                     val lines = when (state.transactionType) {
                         TransactionType.CORRECTION -> listOf(
@@ -564,7 +782,7 @@ fun CalculatorRow(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(70.dp)
+                    .height(60.dp)
                     .background(colorScheme.background)
                     .combinedClickable(
                         onClick = {
@@ -924,32 +1142,34 @@ fun AddTransactionContextMenu(state: AddEditTransactionState, onEvent: (AddEditT
                 onEvent(AddEditTransactionEvent.ResetCalculator)
             },
         )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    stringResource(AppText.new_refund_transaction),
-                    style = Typography.labelLarge,
-                )
-            },
-            onClick = {
-                onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.REFUND))
-                onEvent(AddEditTransactionEvent.CloseContextMenu)
-                onEvent(AddEditTransactionEvent.ResetCalculator)
-            },
-        )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    stringResource(AppText.new_correction_transaction),
-                    style = Typography.labelLarge,
-                )
-            },
-            onClick = {
-                onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.CORRECTION))
-                onEvent(AddEditTransactionEvent.CloseContextMenu)
-                onEvent(AddEditTransactionEvent.ResetCalculator)
-            },
-        )
+        if (!state.schedulingTransaction) {
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(AppText.new_refund_transaction),
+                        style = Typography.labelLarge,
+                    )
+                },
+                onClick = {
+                    onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.REFUND))
+                    onEvent(AddEditTransactionEvent.CloseContextMenu)
+                    onEvent(AddEditTransactionEvent.ResetCalculator)
+                },
+            )
+            DropdownMenuItem(
+                text = {
+                    Text(
+                        stringResource(AppText.new_correction_transaction),
+                        style = Typography.labelLarge,
+                    )
+                },
+                onClick = {
+                    onEvent(AddEditTransactionEvent.SetEditTransactionType(TransactionType.CORRECTION))
+                    onEvent(AddEditTransactionEvent.CloseContextMenu)
+                    onEvent(AddEditTransactionEvent.ResetCalculator)
+                },
+            )
+        }
     }
 }
 
@@ -967,6 +1187,8 @@ fun AddTransactionScreenContentPreview() {
                     LocalDateTime.now(), null, false, 1, 2, DEFAULT_ACCOUNT_ICON_NAME, -35388679388135424,
                 ),
                 targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
+                comment = "Test comment",
+                schedulingTransaction = true,
                 parentCategory = Category(
                     name = "Home",
                     position = 1,

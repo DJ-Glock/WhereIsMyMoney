@@ -107,10 +107,30 @@
     <string name="select_correct_category">Пожалуйста выберите категорию</string>
     <string name="select_correct_account">Пожалуйста выберите счет</string>
     <string name="select_correct_target_account">Пожалуйста выберите целевой счет</string>
+    <string name="planned_date">Планируемая дата</string>
+    <string name="repeat_every">Повторять каждый(ую)</string>
+    <string name="repeat_count">Количество (0 - бесконечно)</string>
+    <string name="interval_type">Тип</string>
+    <string name="DAY">день</string>
+    <string name="WEEK">неделю</string>
+    <string name="MONTH">месяц</string>
+    <string name="YEAR">год</string>
+    <string name="when_weekend">Если выходные, добавлять</string>
+    <string name="SAME_DAY">в тот же день</string>
+    <string name="PREVIOUS_WORKING_DAY">в предыдущий рабочий день</string>
+    <string name="NEXT_WORKING_DAY">на следующий рабочий день</string>
+
 
     <string name="transactions">Операции</string>
     <string name="transactions_remove_title">Удаление операции</string>
     <string name="transactions_remove_description">Операция будет удалена навсегда.</string>
+
+    <string name="scheduled_transactions">Планы</string>
+    <string name="scheduled_confirm">Подтвердить</string>
+    <string name="scheduled_skip">Пропустить</string>
+    <string name="scheduled_edit">Изменить</string>
+    <string name="scheduled_remove">Удалить</string>
+    <string name="scheduled_transaction_added">Операция добавлена!</string>
 
     <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>

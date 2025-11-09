@@ -8,7 +8,7 @@ import java.time.ZoneOffset
 
 class LocalDateTimeConverter {
     @TypeConverter
-    fun fromLocalDatetTime(value: LocalDateTime?): Long? =
+    fun fromLocalDateTime(value: LocalDateTime?): Long? =
         value?.atZone(ZoneId.of(ZoneOffset.systemDefault().id))?.toInstant()?.toEpochMilli()
 
     @TypeConverter

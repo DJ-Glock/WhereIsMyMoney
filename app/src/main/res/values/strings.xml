@@ -107,10 +107,29 @@
     <string name="select_correct_category">Please select category</string>
     <string name="select_correct_account">Please select account</string>
     <string name="select_correct_target_account">Please select target account</string>
+    <string name="planned_date">Planned date</string>
+    <string name="repeat_every">Repeat every</string>
+    <string name="repeat_count">Repeat count (0 - endless)</string>
+    <string name="interval_type">Type</string>
+    <string name="DAY">day</string>
+    <string name="WEEK">week</string>
+    <string name="MONTH">month</string>
+    <string name="YEAR">year</string>
+    <string name="when_weekend">If weekend, then add on the</string>
+    <string name="SAME_DAY">same day</string>
+    <string name="PREVIOUS_WORKING_DAY">previous working day</string>
+    <string name="NEXT_WORKING_DAY">next working day</string>
 
     <string name="transactions">Transactions</string>
     <string name="transactions_remove_title">Transaction removal</string>
     <string name="transactions_remove_description">Transaction will be removed forever.</string>
+
+    <string name="scheduled_transactions">Scheduled</string>
+    <string name="scheduled_confirm">Confirm</string>
+    <string name="scheduled_skip">Skip</string>
+    <string name="scheduled_edit">Edit</string>
+    <string name="scheduled_remove">Remove</string>
+    <string name="scheduled_transaction_added">Transaction added!</string>
 
     <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>

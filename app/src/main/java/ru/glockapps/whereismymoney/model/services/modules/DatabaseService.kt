@@ -16,17 +16,17 @@ import javax.inject.Singleton
 @Suppress("Unused")
 @Module
 @InstallIn(SingletonComponent::class)
-object ServiceModule {
+object DatabaseService {
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): AppDatabase = Room.databaseBuilder(
-        context,
-        AppDatabase::class.java,
-        "where-is-my-money.db",
-    ).build().also {
-        CoroutineScope(Dispatchers.Default).launch {
-            it.accountGroupDao().insertDefaultValue()
-            it.settingsDao().insertDefaultValue()
+    fun provideDatabase(@ApplicationContext context: Context): AppDatabase = Room
+        .databaseBuilder(context, AppDatabase::class.java, "where-is-my-money.db")
+        .addMigrations()
+        .build()
+        .also {
+            CoroutineScope(Dispatchers.Default).launch {
+                it.accountGroupDao().insertDefaultValue()
+                it.settingsDao().insertDefaultValue()
+            }
         }
-    }
 }
