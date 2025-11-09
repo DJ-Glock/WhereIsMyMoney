@@ -108,6 +108,7 @@
     <string name="select_correct_account">Please select account</string>
     <string name="select_correct_target_account">Please select target account</string>
     <string name="planned_date">Planned date</string>
+    <string name="next_date">Next date</string>
     <string name="repeat_every">Repeat every</string>
     <string name="repeat_count">Repeat count (0 - endless)</string>
     <string name="interval_type">Type</string>
@@ -124,6 +125,7 @@
     <string name="transactions_remove_title">Transaction removal</string>
     <string name="transactions_remove_description">Transaction will be removed forever.</string>
 
+    <string name="scheduled_transactions_full">Scheduled transactions</string>
     <string name="scheduled_transactions">Scheduled</string>
     <string name="scheduled_confirm">Confirm</string>
     <string name="scheduled_skip">Skip</string>

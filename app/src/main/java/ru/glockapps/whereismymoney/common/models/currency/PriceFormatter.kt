@@ -1,7 +1,7 @@
 package ru.glockapps.whereismymoney.common.models.currency
 
 import android.icu.text.DecimalFormatSymbols
-import ru.glockapps.cafemanager.common.models.impl.CurrencyDropdownListItem
+import ru.glockapps.whereismymoney.common.models.impl.CurrencyDropdownListItem
 import java.util.Currency
 import java.util.Locale
 

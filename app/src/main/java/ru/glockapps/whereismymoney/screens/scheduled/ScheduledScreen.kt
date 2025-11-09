@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -78,15 +77,11 @@ fun ScheduledScreenContent(
 ) {
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
-            BasicToolbar(title = AppText.transactions)
+            BasicToolbar(title = AppText.scheduled_transactions_full)
 
             LazyColumn(verticalArrangement = Arrangement.SpaceBetween) {
                 items(state.transactionsSorted) { transaction ->
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = 80.dp, max = 100.dp)
-                            .padding(4.dp)
-                    ) {
+                    Row(modifier = Modifier.padding(4.dp)) {
                         when (transaction.type) {
                             TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
                                 TransactionWithCategoryCard(transaction, state, onEvent)
@@ -133,13 +128,18 @@ fun TransactionWithCategoryCard(
     state: ScheduledState,
     onEvent: (ScheduledEvent) -> Unit
 ) {
+    // IntrinsicSize won't work because of bug https://issuetracker.google.com/issues/365052679?pli=1
     Card(
-        colors = CardDefaults.elevatedCardColors(), modifier = Modifier.combinedClickable(
-            onClick = {},
-            onLongClick = {
-                onEvent(ScheduledEvent.OpenTransactionContextMenu(transaction))
-            }
-        )) {
+        colors = CardDefaults.elevatedCardColors(),
+        modifier = Modifier
+//            .height(IntrinsicSize.Min)
+            .combinedClickable(
+                onClick = {},
+                onLongClick = {
+                    onEvent(ScheduledEvent.OpenTransactionContextMenu(transaction))
+                }
+            )
+    ) {
         Row(
             modifier = Modifier.padding(4.dp)
         ) {
@@ -182,32 +182,43 @@ fun TransactionWithCategoryCard(
                     .fillMaxWidth(0.6f)
                     .fillMaxHeight()
             ) {
-                Text(text = category.name, style = Typography.titleMedium, modifier = Modifier.fillMaxWidth())
-                Text(text = account.name, style = Typography.titleSmall, modifier = Modifier.fillMaxWidth())
+                Text(
+                    text = category.name,
+                    style = Typography.titleMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 2
+                )
+                Text(
+                    text = account.name,
+                    style = Typography.titleSmall,
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 2
+                )
 
-                val dateText = SHORT_DATE_FORMATTER.format(transaction.realNextDate)
+                val dateText =
+                    "${stringResource(AppText.next_date)}: ${SHORT_DATE_FORMATTER.format(transaction.realNextDate)}"
                 Text(text = dateText, style = Typography.bodySmall)
 
+                val repeatText = "${stringResource(AppText.repeat_every)} ${transaction.interval} ${
+                    stringResource(getStringResourceId(transaction.intervalType.name))
+                }"
+                Text(text = repeatText, style = Typography.bodySmall)
+
                 if (transaction.comment.isNotEmpty()) {
-                    Text(text = transaction.comment, style = Typography.bodySmall)
+                    Text(text = transaction.comment, style = Typography.bodySmall, maxLines = 5)
                 }
             }
 
             Column(
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .weight(1f),
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
             ) {
-                val sign = if (transaction.type == TransactionType.EXPENSE) "-" else "+"
                 val color = if (transaction.type == TransactionType.EXPENSE) Color.Red else DarkGreen
-
-                val price = PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
-                val priceWithSign = "$sign$price"
-                Text(priceWithSign, color = color)
-
-                val resourceId = getStringResourceId(transaction.type.name)
-                val typeText = stringResource(resourceId)
-                Text(text = typeText, style = Typography.bodySmall)
+                val amount = PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
+                Text(amount, color = color, maxLines = 2)
             }
         }
     }
@@ -276,8 +287,13 @@ fun TransferCard(transaction: ScheduledTransaction, state: ScheduledState, onEve
                 val dateText = SHORT_DATE_FORMATTER.format(transaction.realNextDate)
                 Text(text = dateText, style = Typography.bodySmall)
 
+                val repeatText = "${stringResource(AppText.repeat_every)} ${transaction.interval} ${
+                    stringResource(getStringResourceId(transaction.intervalType.name))
+                }"
+                Text(text = repeatText, style = Typography.bodySmall)
+
                 if (transaction.comment.isNotEmpty()) {
-                    Text(text = transaction.comment, style = Typography.bodySmall)
+                    Text(text = transaction.comment, style = Typography.bodySmall, maxLines = 5)
                 }
             }
             Column(
@@ -293,10 +309,6 @@ fun TransferCard(transaction: ScheduledTransaction, state: ScheduledState, onEve
                         PriceFormatter.formatPrice(transaction.targetAmount ?: 0.0, transaction.targetCurrency.symbol)
                     Text(priceText)
                 }
-
-                val resourceId = getStringResourceId(transaction.type.name)
-                val typeText = stringResource(resourceId)
-                Text(text = typeText, style = Typography.bodySmall)
             }
         }
     }
@@ -379,7 +391,7 @@ fun TransactionsScreenPreview() {
                         sourceCurrency = DEFAULT_CURRENCY
                     ),
                     ScheduledTransaction(
-                        categoryId = 2, accountId = 1, sourceAmount = 250000.0, sourceCurrency = DEFAULT_CURRENCY,
+                        categoryId = 2, accountId = 1, sourceAmount = 250_000_000.0, sourceCurrency = DEFAULT_CURRENCY,
                         type = TransactionType.INCOME,
                         realNextDate = LocalDate.of(2026, 8, 12)
                     ),

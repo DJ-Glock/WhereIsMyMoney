@@ -54,8 +54,8 @@ import com.github.skydoves.colorpicker.compose.ColorEnvelope
 import com.github.skydoves.colorpicker.compose.HsvColorPicker
 import com.github.skydoves.colorpicker.compose.rememberColorPickerController
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
-import ru.glockapps.cafemanager.common.models.impl.AccountTypeDropdownListItem
-import ru.glockapps.cafemanager.common.models.impl.CurrencyDropdownListItem
+import ru.glockapps.whereismymoney.common.models.impl.AccountTypeDropdownListItem
+import ru.glockapps.whereismymoney.common.models.impl.CurrencyDropdownListItem
 import ru.glockapps.whereismymoney.common.composable.BasicButton
 import ru.glockapps.whereismymoney.common.composable.BasicTextField
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar

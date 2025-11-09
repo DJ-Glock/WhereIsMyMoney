@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,10 +36,10 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
-import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.TIME_FORMATTER
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
@@ -82,11 +81,7 @@ fun TransactionsScreenContent(
 
             LazyColumn(verticalArrangement = Arrangement.SpaceBetween) {
                 items(state.transactionsSorted) { transaction ->
-                    Row(
-                        modifier = Modifier
-                            .heightIn(min = 80.dp, max = 100.dp)
-                            .padding(4.dp)
-                    ) {
+                    Row(modifier = Modifier.padding(4.dp)) {
                         when (transaction.type) {
                             TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
                                 TransactionWithCategoryCard(transaction, state, onEvent)
@@ -193,7 +188,7 @@ fun TransactionWithCategoryCard(
                 Text(text = timeText, style = Typography.bodySmall)
 
                 if (transaction.comment.isNotEmpty()) {
-                    Text(text = transaction.comment, style = Typography.bodySmall)
+                    Text(text = transaction.comment, style = Typography.bodySmall, maxLines = 5)
                 }
             }
 
@@ -202,12 +197,9 @@ fun TransactionWithCategoryCard(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
             ) {
-                val sign = if (transaction.type == TransactionType.EXPENSE) "-" else "+"
                 val color = if (transaction.type == TransactionType.EXPENSE) Color.Red else DarkGreen
-
                 val price = PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
-                val priceWithSign = "$sign$price"
-                Text(priceWithSign, color = color)
+                Text(price, color = color, maxLines = 2)
 
                 val resourceId = getStringResourceId(transaction.type.name)
                 val typeText = stringResource(resourceId)
@@ -283,7 +275,7 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
                 Text(text = timeText, style = Typography.bodySmall)
 
                 if (transaction.comment.isNotEmpty()) {
-                    Text(text = transaction.comment, style = Typography.bodySmall)
+                    Text(text = transaction.comment, style = Typography.bodySmall, maxLines = 5)
                 }
             }
             Column(
@@ -291,13 +283,14 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
             ) {
-                val priceText = PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
-                Text(priceText)
+                val sourceAmount =
+                    PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
+                Text(sourceAmount)
 
                 if (transaction.sourceCurrency != transaction.targetCurrency) {
-                    val priceText =
+                    val targetAmount =
                         PriceFormatter.formatPrice(transaction.targetAmount ?: 0.0, transaction.targetCurrency.symbol)
-                    Text(priceText)
+                    Text(targetAmount, maxLines = 2)
                 }
 
                 val resourceId = getStringResourceId(transaction.type.name)
@@ -362,7 +355,7 @@ fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: 
                 Text(text = timeText, style = Typography.bodySmall)
 
                 if (transaction.comment.isNotEmpty()) {
-                    Text(text = transaction.comment, style = Typography.bodySmall)
+                    Text(text = transaction.comment, style = Typography.bodySmall, maxLines = 5)
                 }
             }
             Column(
@@ -370,16 +363,16 @@ fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: 
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
             ) {
-                val sign = if (transaction.sourceAmount < 0) "" else "+"
                 val color = if (transaction.sourceAmount < 0) Color.Red else DarkGreen
-
-                val price = "$sign${transaction.sourceAmount}"
+                val price = "${transaction.sourceAmount}"
                 val priceFormatted = PriceFormatter.addSymbol(price, transaction.sourceCurrency.symbol)
-                Text(priceFormatted, color = color)
+                Text(priceFormatted, color = color, maxLines = 2)
+
 
                 val resourceId = getStringResourceId(transaction.type.name)
                 val typeText = stringResource(resourceId)
                 Text(text = typeText, style = Typography.bodySmall)
+
             }
         }
     }
@@ -434,7 +427,10 @@ fun TransactionsScreenPreview() {
                 listOf(
                     Transaction(categoryId = 1, accountId = 1, sourceAmount = 200.0, sourceCurrency = DEFAULT_CURRENCY),
                     Transaction(
-                        categoryId = 2, accountId = 1, sourceAmount = 250000.0, sourceCurrency = DEFAULT_CURRENCY,
+                        categoryId = 2,
+                        accountId = 1,
+                        sourceAmount = 2_500_000_000.0,
+                        sourceCurrency = DEFAULT_CURRENCY,
                         type = TransactionType.INCOME,
                     ),
                     Transaction(
