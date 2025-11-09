@@ -10,13 +10,16 @@ import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
 import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
 import ru.glockapps.whereismymoney.common.ext.isWeekend
+import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
@@ -80,6 +83,37 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
             is ScheduledEvent.AddTransaction -> {
                 val scheduledTransaction = event.scheduledTransaction
                 val creationTime = LocalDateTime.of(scheduledTransaction.realNextDate, LocalTime.now())
+
+                launchCatching {
+                    val sourceAccount = accountDao.selectAccountByIdOnce(scheduledTransaction.accountId)
+                    var newSourceAccount: Account
+                    val amount = scheduledTransaction.sourceAmount
+                    when (scheduledTransaction.type) {
+                        TransactionType.INCOME -> {
+                            val newBalance = (sourceAccount.balance + amount).round(2)
+                            newSourceAccount = sourceAccount.copy(balance = newBalance)
+                        }
+
+                        else -> {
+                            val newBalance = (sourceAccount.balance - amount).round(2)
+                            newSourceAccount = sourceAccount.copy(balance = newBalance)
+                        }
+                    }
+
+                    accountDao.update(newSourceAccount)
+
+                    if (scheduledTransaction.type == TransactionType.TRANSFER && scheduledTransaction.targetAccountId != null) {
+                        val targetAccount = accountDao.selectAccountByIdOnce(scheduledTransaction.targetAccountId)
+                        val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
+                            true -> amount
+                            false -> scheduledTransaction.targetAmount ?: 0.0
+                        }
+
+                        val newBalance = (targetAccount.balance + targetAmount).round(2)
+                        val newTargetAccount = targetAccount.copy(balance = newBalance.round(2))
+                        accountDao.update(newTargetAccount)
+                    }
+                }
 
                 val transaction = Transaction(
                     accountId = scheduledTransaction.accountId,

@@ -1,4 +1,4 @@
-package ru.glockapps.cafemanager.common.models.impl
+package ru.glockapps.whereismymoney.common.models.impl
 
 import ru.glockapps.whereismymoney.common.models.DropdownListItem
 import java.util.Currency

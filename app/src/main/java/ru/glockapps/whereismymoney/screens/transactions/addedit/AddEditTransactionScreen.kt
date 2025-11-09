@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -513,7 +512,7 @@ fun AddTransactionScreenContent(
                         )
 
                         TextField(
-                            modifier = Modifier.width(50.dp),
+                            modifier = Modifier.width(70.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = colorScheme.background,
                                 unfocusedContainerColor = colorScheme.background,
@@ -579,7 +578,7 @@ fun AddTransactionScreenContent(
                         )
 
                         TextField(
-                            modifier = Modifier.width(50.dp),
+                            modifier = Modifier.width(70.dp),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = colorScheme.background,
                                 unfocusedContainerColor = colorScheme.background,
@@ -779,6 +778,40 @@ fun CalculatorRow(
 ) {
     Row {
         values.forEach { value ->
+            fun handleClick(value: String, backspaceEvent: AddEditTransactionEvent) =
+                when (value) {
+                    BACKSPACE_SYMBOL -> onEvent(backspaceEvent)
+                    CLOSE_SYMBOL -> navigateUp()
+                    ENTER_SYMBOL -> onEvent(AddEditTransactionEvent.SaveTransaction(navigateUp))
+                    DECIMAL_SEPARATOR -> onEvent(AddEditTransactionEvent.PressDecimalSeparatorButton)
+                    DIVIDE_SYMBOL -> {
+                        onEvent(AddEditTransactionEvent.PressDivideButton)
+                    }
+
+                    MULTIPLY_SYMBOL -> {
+                        onEvent(AddEditTransactionEvent.PressMultiplyButton)
+                    }
+
+                    MINUS_SYMBOL -> {
+                        when (transactionType) {
+                            TransactionType.CORRECTION -> onEvent(AddEditTransactionEvent.PressNegativeButton)
+                            else -> {
+                                onEvent(AddEditTransactionEvent.PressMinusButton)
+                            }
+                        }
+                    }
+
+                    PLUS_SYMBOL -> {
+                        onEvent(AddEditTransactionEvent.PressPlusButton)
+                    }
+
+                    EQUALS_SYMBOL -> {
+                        onEvent(AddEditTransactionEvent.PressEqualsButton)
+                    }
+
+                    else -> onEvent(AddEditTransactionEvent.PressNumericButton(value))
+                }
+
             Box(
                 modifier = Modifier
                     .weight(1f)
@@ -787,47 +820,11 @@ fun CalculatorRow(
                     .combinedClickable(
                         onClick = {
                             focusManager.clearFocus()
-                            when (value) {
-                                BACKSPACE_SYMBOL -> onEvent(AddEditTransactionEvent.PressBackspaceButton)
-                                CLOSE_SYMBOL -> navigateUp()
-                                ENTER_SYMBOL -> onEvent(AddEditTransactionEvent.SaveTransaction(navigateUp))
-                                DECIMAL_SEPARATOR -> onEvent(AddEditTransactionEvent.PressDecimalSeparatorButton)
-                                DIVIDE_SYMBOL -> {
-                                    onEvent(AddEditTransactionEvent.PressDivideButton)
-                                }
-
-                                MULTIPLY_SYMBOL -> {
-                                    onEvent(AddEditTransactionEvent.PressMultiplyButton)
-                                }
-
-                                MINUS_SYMBOL -> {
-                                    when (transactionType) {
-                                        TransactionType.CORRECTION -> onEvent(AddEditTransactionEvent.PressNegativeButton)
-                                        else -> {
-                                            onEvent(AddEditTransactionEvent.PressMinusButton)
-                                        }
-                                    }
-                                }
-
-                                PLUS_SYMBOL -> {
-                                    onEvent(AddEditTransactionEvent.PressPlusButton)
-                                }
-
-                                EQUALS_SYMBOL -> {
-                                    onEvent(AddEditTransactionEvent.PressEqualsButton)
-                                }
-
-                                else -> onEvent(AddEditTransactionEvent.PressNumericButton(value))
-                            }
+                            handleClick(value, AddEditTransactionEvent.PressBackspaceButton)
                         },
                         onLongClick = {
-                            when (value) {
-                                BACKSPACE_SYMBOL -> {
-                                    onEvent(AddEditTransactionEvent.ResetCalculator)
-                                }
-
-                                else -> {}
-                            }
+                            focusManager.clearFocus()
+                            handleClick(value, AddEditTransactionEvent.ResetCalculator)
                         }
                     )
             ) {
