@@ -14,7 +14,7 @@ import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import javax.inject.Inject
 
 @HiltViewModel
-class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()

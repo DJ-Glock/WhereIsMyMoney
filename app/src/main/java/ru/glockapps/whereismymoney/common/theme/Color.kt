@@ -2,7 +2,7 @@ package ru.glockapps.whereismymoney.common.theme
 
 import androidx.compose.ui.graphics.Color
 
-val DarkYellow = Color(0xFFDCC91A)
+val Gold = Color(0xFFFFD700)
 val DarkRed = Color(0xFFDA1207)
 val DarkGreen = Color(0xFF1E861E)
 val Brown = Color(0xFFA26E0E)

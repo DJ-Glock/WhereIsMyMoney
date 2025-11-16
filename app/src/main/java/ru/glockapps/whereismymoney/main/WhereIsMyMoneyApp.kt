@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BottomAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -20,6 +19,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -42,6 +43,7 @@ import kotlinx.coroutines.CoroutineScope
 import ru.glockapps.whereismymoney.common.composable.PermissionDialog
 import ru.glockapps.whereismymoney.common.composable.RationaleDialog
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
+import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
@@ -49,22 +51,21 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 @ExperimentalMaterial3Api
-fun WhereIsMyMoneyApp() {
+fun WhereIsMyMoneyApp(viewModel: WhereIsMyMoneyViewModel = hiltViewModel()) {
     val navController = rememberNavController()
+    val appState = rememberAppState(navController = navController)
+    var navigationState: RoutingNames by remember { mutableStateOf(RoutingNames.AccountsScreen) }
 
     WhereIsMyMoneyTheme {
         RequestNotificationPermissionDialog()
         Surface {
-            val appState = rememberAppState(navController = navController)
-            var navigationState: RoutingNames by remember { mutableStateOf(RoutingNames.AccountsScreen) }
-
             Scaffold(
                 snackbarHost = {
                     SnackbarHost(
                         hostState = appState.snackbarHostState,
                         modifier = Modifier.padding(8.dp),
                         snackbar = { snackbarData ->
-                            Snackbar(snackbarData, contentColor = MaterialTheme.colorScheme.onPrimary)
+                            Snackbar(snackbarData, contentColor = colorScheme.onPrimary)
                         },
                     )
                 },
@@ -150,11 +151,16 @@ fun WhereIsMyMoneyApp() {
                                 }
                             },
                             icon = {
+                                val tintColor =
+                                    when (viewModel.scheduledTransactionsForTodayExist.collectAsState().value) {
+                                        true -> Gold
+                                        false -> colorScheme.primary
+                                    }
                                 Icon(
                                     painter = painterResource(AppIcon.ic_btn_scheduled),
                                     contentDescription = "",
                                     modifier = Modifier.size(32.dp),
-                                    tint = colorScheme.primary,
+                                    tint = tintColor,
                                 )
                             },
                             label = {

@@ -17,7 +17,7 @@ import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
-class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val categoryDao = appDatabase.categoryDao()
     private val settingsDao = appDatabase.settingsDao()

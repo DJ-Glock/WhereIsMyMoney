@@ -35,7 +35,7 @@ import javax.inject.Inject
 import kotlin.math.abs
 
 @HiltViewModel
-class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
     private val categoryDao = appDatabase.categoryDao()
     private val accountDao = appDatabase.accountDao()
     private val transactionDao = appDatabase.transactionDao()
@@ -349,7 +349,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                 var scheduledTransaction = ScheduledTransaction()
 
                                 when (state.value.transactionType) {
-                                    TransactionType.INCOME, TransactionType.EXPENSE-> {
+                                    TransactionType.INCOME, TransactionType.EXPENSE -> {
                                         val categoryId =
                                             state.value.childCategory?.id ?: state.value.parentCategory!!.id
                                         scheduledTransaction = scheduledTransaction.copy(

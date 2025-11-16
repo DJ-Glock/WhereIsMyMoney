@@ -26,7 +26,7 @@ import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()

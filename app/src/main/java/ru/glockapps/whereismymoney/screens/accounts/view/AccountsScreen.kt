@@ -44,16 +44,16 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
-import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.swipe.ActionIcon
 import ru.glockapps.whereismymoney.common.composable.swipe.SwipeableItemWithActions
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.theme.Brown
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.DarkRed
-import ru.glockapps.whereismymoney.common.theme.DarkYellow
+import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
@@ -394,7 +394,7 @@ fun AccountsInGroup(
                                     )
                                     onEvent(AccountEvent.SwipeClose)
                                 },
-                                backgroundColor = DarkYellow,
+                                backgroundColor = Gold,
                                 icon = painterResource(AppIcon.ic_btn_income),
                             )
                             ActionIcon(

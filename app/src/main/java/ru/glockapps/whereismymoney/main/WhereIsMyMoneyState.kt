@@ -11,12 +11,12 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toMessage
 
 @Stable
-class WhereIsMyMoneyState(
+data class WhereIsMyMoneyState(
     val navController: NavHostController,
     val snackbarHostState: SnackbarHostState,
     private val snackbarManager: SnackbarManager,
     private val resources: Resources,
-    coroutineScope: CoroutineScope,
+    val coroutineScope: CoroutineScope,
 ) {
     init {
         coroutineScope.launch {

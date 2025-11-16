@@ -19,7 +19,7 @@ import kotlin.math.absoluteValue
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountDao = appDatabase.accountDao()
     private val accountGroupDao = appDatabase.accountGroupDao()
