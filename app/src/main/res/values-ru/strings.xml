@@ -121,6 +121,16 @@
     <string name="PREVIOUS_WORKING_DAY">в предыдущий рабочий день</string>
     <string name="NEXT_WORKING_DAY">на следующий рабочий день</string>
 
+    <string name="PREVIOUSLY">Ранее</string>
+    <string name="TODAY">Сегодня</string>
+    <string name="TOMORROW">Завтра</string>
+    <string name="THIS_WEEK">На этой неделе</string>
+    <string name="NEXT_WEEK">На следующей неделе</string>
+    <string name="THIS_MONTH">В этом месяце</string>
+    <string name="NEXT_MONTH">В следующем месяце</string>
+    <string name="THIS_YEAR">В этом году</string>
+    <string name="NEXT_YEAR">В следующем году</string>
+    <string name="LATER">Позже</string>
 
     <string name="transactions">Операции</string>
     <string name="transactions_remove_title">Удаление операции</string>

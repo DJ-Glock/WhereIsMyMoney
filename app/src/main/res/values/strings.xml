@@ -121,6 +121,17 @@
     <string name="PREVIOUS_WORKING_DAY">previous working day</string>
     <string name="NEXT_WORKING_DAY">next working day</string>
 
+    <string name="PREVIOUSLY">Previously</string>
+    <string name="TODAY">Today</string>
+    <string name="TOMORROW">Tomorrow</string>
+    <string name="THIS_WEEK">This week</string>
+    <string name="NEXT_WEEK">Next week</string>
+    <string name="THIS_MONTH">This month</string>
+    <string name="NEXT_MONTH">Next month</string>
+    <string name="THIS_YEAR">This year</string>
+    <string name="NEXT_YEAR">Next year</string>
+    <string name="LATER">Later</string>
+
     <string name="transactions">Transactions</string>
     <string name="transactions_remove_title">Transaction removal</string>
     <string name="transactions_remove_description">Transaction will be removed forever.</string>
