@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
+import java.time.LocalDate
 
 @Dao
 interface ScheduledTransactionDao {
@@ -18,6 +19,9 @@ interface ScheduledTransactionDao {
 
     @Query("SELECT * FROM SCHEDULED_TRANSACTIONS WHERE id = :id")
     suspend fun selectTransactionByIdOnce(id: Int): ScheduledTransaction
+
+    @Query("SELECT COUNT(*) > 0 AS EXIST FROM SCHEDULED_TRANSACTIONS WHERE REAL_NEXT_DATE = :today")
+    fun scheduledTransactionsForTodayExist(today: LocalDate = LocalDate.now()): Flow<Boolean>
 
     @Insert
     suspend fun insert(transaction: ScheduledTransaction)

@@ -20,7 +20,7 @@ import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val categoryDao = appDatabase.categoryDao()
     private val editedCategoryId = MutableStateFlow<Int?>(null)

@@ -16,7 +16,7 @@ import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class AccountGroupViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel() {
+class AccountGroupViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountGroupDao = appDatabase.accountGroupDao()
     private val groups = accountGroupDao.selectAccountGroups()
