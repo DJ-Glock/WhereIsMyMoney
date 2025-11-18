@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -79,49 +79,35 @@ fun ScheduledScreenContent(
         Column(modifier = Modifier.fillMaxSize()) {
             BasicToolbar(title = AppText.scheduled_transactions_full)
 
-            Column(
-                modifier = Modifier
-                    .padding(4.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                state.transactionsGrouped.keys.toList().forEach { key ->
-                    val transactions = state.transactionsGrouped[key] ?: emptyList()
-                    Card {
-                        Row(
-                            modifier = Modifier.padding(8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth()) {
-                                Text(
-                                    text = stringResource(getStringResourceId(key.name)),
-                                    style = Typography.titleMedium,
-                                )
-                            }
+            LazyColumn(verticalArrangement = Arrangement.SpaceBetween) {
+                val groupedTransactions = state.transactionsGrouped.toList()
+                groupedTransactions.forEach { (groupName, transactions) ->
+                    item {
+                        Row(modifier = Modifier.padding(horizontal = 4.dp)) {
+                            Text(stringResource(getStringResourceId(groupName.name)))
                         }
+                    }
 
-                        transactions.forEach { transaction ->
-                            Row(modifier = Modifier.padding(4.dp)) {
-                                when (transaction.type) {
-                                    TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
-                                        TransactionWithCategoryCard(transaction, state, onEvent)
-                                    }
-
-                                    TransactionType.TRANSFER -> {
-                                        TransferCard(transaction, state, onEvent)
-                                    }
-
-                                    else -> {}
+                    items(items = transactions) { transaction ->
+                        Row(modifier = Modifier.padding(4.dp)) {
+                            when (transaction.type) {
+                                TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
+                                    TransactionWithCategoryCard(transaction, state, onEvent)
                                 }
 
-                                if (state.showingContextMenu && state.selectedTransaction == transaction) {
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.End
-                                    ) {
-                                        TransactionContextMenu(state, onEvent, navigateTo)
-                                    }
+                                TransactionType.TRANSFER -> {
+                                    TransferCard(transaction, state, onEvent)
+                                }
+
+                                else -> {}
+                            }
+
+                            if (state.showingContextMenu && state.selectedTransaction == transaction) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TransactionContextMenu(state, onEvent, navigateTo)
                                 }
                             }
                         }

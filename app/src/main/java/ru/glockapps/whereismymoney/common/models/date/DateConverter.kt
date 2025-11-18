@@ -7,6 +7,9 @@ object DateConverter {
     val SHORT_DATE_FORMATTER: DateTimeFormatter
         get() = DateTimeFormatter.ISO_LOCAL_DATE
 
+    val MONTH_YEAR_DATE_FORMATTER: DateTimeFormatter
+        get() = DateTimeFormatter.ofPattern("LLLL, yyyy")
+
     val IS_24_HOURS_LOCALE: Boolean
         get() {
             val countryCode = Locale.getDefault().country

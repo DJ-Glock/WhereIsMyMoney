@@ -40,6 +40,7 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.MONTH_YEAR_DATE_FORMATTER
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.TIME_FORMATTER
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
@@ -80,25 +81,37 @@ fun TransactionsScreenContent(
             BasicToolbar(title = AppText.transactions)
 
             LazyColumn(verticalArrangement = Arrangement.SpaceBetween) {
-                items(state.transactionsSorted) { transaction ->
-                    Row(modifier = Modifier.padding(4.dp)) {
-                        when (transaction.type) {
-                            TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
-                                TransactionWithCategoryCard(transaction, state, onEvent)
-                            }
-
-                            TransactionType.TRANSFER -> {
-                                TransferCard(transaction, state, onEvent)
-                            }
-
-                            TransactionType.CORRECTION -> {
-                                CorrectionCard(transaction, state, onEvent)
-                            }
+                val groupedTransactions = state.groupedTransactions.toList()
+                groupedTransactions.forEach { (date, transactions) ->
+                    item {
+                        Row(modifier = Modifier.padding(horizontal = 4.dp)) {
+                            val groupTitle = MONTH_YEAR_DATE_FORMATTER
+                                .format(date)
+                                .replaceFirstChar { it.uppercase() }
+                            Text(groupTitle)
                         }
+                    }
 
-                        if (state.showingContextMenu && state.selectedTransaction == transaction) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                TransactionContextMenu(state, onEvent, navigateTo)
+                    items(items = transactions) { transaction ->
+                        Row(modifier = Modifier.padding(4.dp)) {
+                            when (transaction.type) {
+                                TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
+                                    TransactionWithCategoryCard(transaction, state, onEvent)
+                                }
+
+                                TransactionType.TRANSFER -> {
+                                    TransferCard(transaction, state, onEvent)
+                                }
+
+                                TransactionType.CORRECTION -> {
+                                    CorrectionCard(transaction, state, onEvent)
+                                }
+                            }
+
+                            if (state.showingContextMenu && state.selectedTransaction == transaction) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                    TransactionContextMenu(state, onEvent, navigateTo)
+                                }
                             }
                         }
                     }
