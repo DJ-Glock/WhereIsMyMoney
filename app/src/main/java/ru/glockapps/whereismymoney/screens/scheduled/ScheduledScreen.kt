@@ -84,7 +84,10 @@ fun ScheduledScreenContent(
                 groupedTransactions.forEach { (groupName, transactions) ->
                     item {
                         Row(modifier = Modifier.padding(horizontal = 4.dp)) {
-                            Text(stringResource(getStringResourceId(groupName.name)))
+                            Text(
+                                text = stringResource(getStringResourceId(groupName.name)),
+                                style = Typography.titleSmall
+                            )
                         }
                     }
 
