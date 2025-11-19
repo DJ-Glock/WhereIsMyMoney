@@ -88,7 +88,7 @@ fun TransactionsScreenContent(
                             val groupTitle = MONTH_YEAR_DATE_FORMATTER
                                 .format(date)
                                 .replaceFirstChar { it.uppercase() }
-                            Text(groupTitle)
+                            Text(text = groupTitle, style = Typography.titleSmall)
                         }
                     }
 
