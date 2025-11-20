@@ -85,6 +85,11 @@ fun Navigation(navController: NavHostController) {
             AddTransactionScreen(navController, editedTransactionId = args.transactionId)
         }
 
+        composable<RoutingNames.AccountTransactionsScreen> {
+            val args = it.toRoute<RoutingNames.AccountTransactionsScreen>()
+            TransactionsScreen(navController, args.accountId)
+        }
+
         composable<RoutingNames.TransactionsScreen> {
             TransactionsScreen(navController)
         }

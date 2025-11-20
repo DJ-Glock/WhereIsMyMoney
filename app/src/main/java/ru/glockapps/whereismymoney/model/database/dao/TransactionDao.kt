@@ -13,6 +13,9 @@ interface TransactionDao {
     @Query("SELECT * FROM TRANSACTIONS")
     fun selectAllTransactions(): Flow<List<Transaction>>
 
+    @Query("SELECT * FROM TRANSACTIONS WHERE (ACCOUNT_ID = :accountId OR TARGET_ACCOUNT_ID = :accountId)")
+    fun selectAccountTransactions(accountId: Int): Flow<List<Transaction>>
+
     @Query("SELECT * FROM TRANSACTIONS WHERE id = :id")
     fun selectTransactionById(id: Int): Flow<Transaction>
 

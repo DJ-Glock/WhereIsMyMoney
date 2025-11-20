@@ -321,7 +321,7 @@ fun AccountsInGroup(
                             onEvent(AccountEvent.OpenContextMenu(Pair(account, group)))
                         },
                         onClick = {
-//                    navigateTo(RoutingNames.AccountTransactionsScreen(account))
+                            navigateTo(RoutingNames.AccountTransactionsScreen(account.id))
                         },
                     ),
                 colors = CardDefaults.elevatedCardColors(),

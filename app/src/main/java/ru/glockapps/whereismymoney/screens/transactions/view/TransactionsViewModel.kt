@@ -2,9 +2,11 @@ package ru.glockapps.whereismymoney.screens.transactions.view
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.round
@@ -24,23 +26,28 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val categories = categoryDao.selectAllCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
-
-    // TODO: limit query in the future
-    private val transactions = transactionDao.selectAllTransactions()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val sourceAccountId = MutableStateFlow<Int?>(null)
 
     private val _state = MutableStateFlow(TransactionsState())
+
+    @OptIn(ExperimentalCoroutinesApi::class)
     val state = combine(
         _state,
         accounts,
         categories,
-        transactions
+        sourceAccountId.flatMapLatest {
+            it?.let(transactionDao::selectAccountTransactions) ?: transactionDao.selectAllTransactions()
+        },
     ) { state, accounts, categories, transactions ->
         state.copy(accounts = accounts, categories = categories, transactions = transactions)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TransactionsState())
 
     fun onEvent(event: TransactionEvent) {
         when (event) {
+            is TransactionEvent.SetAccountId -> {
+                sourceAccountId.value = event.accountId
+            }
+
             is TransactionEvent.CloseTransactionContextMenu -> {
                 _state.update { it.copy(showingContextMenu = false) }
             }
