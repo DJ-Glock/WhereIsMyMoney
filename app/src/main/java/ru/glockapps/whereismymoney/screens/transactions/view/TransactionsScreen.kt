@@ -24,8 +24,12 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,9 +65,24 @@ import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 @ExperimentalMaterial3Api
-fun TransactionsScreen(navController: NavController, viewModel: TransactionsViewModel = hiltViewModel()) {
+fun TransactionsScreen(
+    navController: NavController,
+    accountId: Int? = null,
+    viewModel: TransactionsViewModel = hiltViewModel()
+) {
     val state: TransactionsState by viewModel.state.collectAsState()
     val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+    var viewLoaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!viewLoaded) {
+            accountId?.let { accountId ->
+                viewModel.onEvent(TransactionEvent.SetAccountId(accountId))
+            }
+
+            viewLoaded = true
+        }
+    }
 
     TransactionsScreenContent(state, viewModel::onEvent, navigateTo)
 }
