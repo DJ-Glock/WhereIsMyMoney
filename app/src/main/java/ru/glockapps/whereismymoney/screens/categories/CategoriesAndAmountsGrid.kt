@@ -3,6 +3,7 @@ package ru.glockapps.whereismymoney.screens.categories
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ fun CategoriesAndAmountsGrid(
     categoryType: CategoryType,
     navigateTo: (RoutingNames) -> Unit,
     onClickAction: (Int) -> Unit,
+    onLongClickAction: (Int) -> Unit,
 ) {
     LazyVerticalGrid(
         horizontalArrangement = Arrangement.Center,
@@ -80,20 +82,25 @@ fun CategoriesAndAmountsGrid(
                         .size(72.dp)
                         .clip(CircleShape)
                         .background(color)
-                        .clickable {
-                            when (editingMode) {
-                                true -> navigateTo(
-                                    RoutingNames.EditCategoryScreen(
-                                        categoryType = category.type,
-                                        categoryId = category.id,
+                        .combinedClickable(
+                            onClick = {
+                                when (editingMode) {
+                                    true -> navigateTo(
+                                        RoutingNames.EditCategoryScreen(
+                                            categoryType = category.type,
+                                            categoryId = category.id,
+                                        )
                                     )
-                                )
 
-                                false -> {
-                                    onClickAction(category.id)
+                                    false -> {
+                                        onClickAction(category.id)
+                                    }
                                 }
+                            },
+                            onLongClick = {
+                                onLongClickAction(category.id)
                             }
-                        },
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     val iconName = category.iconName.ifEmpty {

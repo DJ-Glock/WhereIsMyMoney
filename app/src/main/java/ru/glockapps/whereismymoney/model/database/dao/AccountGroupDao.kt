@@ -16,9 +16,7 @@ interface AccountGroupDao {
     @Query("SELECT * FROM ACCOUNT_GROUP")
     suspend fun selectAccountGroupsOnce(): List<AccountGroup>
 
-    @Query(
-        "SELECT * FROM ACCOUNT_GROUP WHERE ID IN " +
-            "(SELECT GROUP_ID FROM ACCOUNT WHERE CLOSE_TIME IS NULL)",
+    @Query(" SELECT * FROM ACCOUNT_GROUP WHERE ID IN (SELECT GROUP_ID FROM ACCOUNT WHERE CLOSE_TIME IS NULL)"
     )
     fun selectGroupsInUse(): Flow<List<AccountGroup>>
 

@@ -16,6 +16,17 @@ interface TransactionDao {
     @Query("SELECT * FROM TRANSACTIONS WHERE (ACCOUNT_ID = :accountId OR TARGET_ACCOUNT_ID = :accountId)")
     fun selectAccountTransactions(accountId: Int): Flow<List<Transaction>>
 
+    @Query(
+        """
+        SELECT * FROM TRANSACTIONS WHERE CATEGORY_ID IN (
+            SELECT ID FROM CATEGORY WHERE PARENT_CATEGORY_ID = :categoryId
+            UNION
+            SELECT :categoryId
+        )
+    """
+    )
+    fun selectCategoryTransactions(categoryId: Int): Flow<List<Transaction>>
+
     @Query("SELECT * FROM TRANSACTIONS WHERE id = :id")
     fun selectTransactionById(id: Int): Flow<Transaction>
 

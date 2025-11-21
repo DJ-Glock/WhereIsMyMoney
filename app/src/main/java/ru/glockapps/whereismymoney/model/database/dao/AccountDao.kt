@@ -14,9 +14,11 @@ import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 interface AccountDao {
     @Transaction
     @Query(
-        "SELECT * FROM ACCOUNT_GROUP AG  " +
-            "JOIN ACCOUNT A ON A.GROUP_ID = AG.ID " +
-            "WHERE CLOSE_TIME IS NULL",
+        """
+            SELECT * FROM ACCOUNT_GROUP AG
+            JOIN ACCOUNT A ON A.GROUP_ID = AG.ID
+            WHERE CLOSE_TIME IS NULL
+        """
     )
     fun selectActiveAccountsWithGroups(): Flow<Map<AccountGroup, List<Account>>>
 
@@ -26,8 +28,10 @@ interface AccountDao {
 
     @Transaction
     @Query(
-        "SELECT * FROM ACCOUNT A " +
-            "WHERE CLOSE_TIME IS NOT NULL",
+        """
+            SELECT * FROM ACCOUNT A
+            WHERE CLOSE_TIME IS NOT NULL
+        """
     )
     fun selectArchivedAccounts(): Flow<List<Account>>
 

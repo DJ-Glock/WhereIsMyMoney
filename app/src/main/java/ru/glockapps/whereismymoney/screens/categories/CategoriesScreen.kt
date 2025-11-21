@@ -118,6 +118,9 @@ fun CategoriesScreenContent(
                                 else -> TransactionType.EXPENSE
                             }
                             navigateTo(RoutingNames.AddTransactionForCategoryScreen(categoryId, transactionType))
+                        },
+                        onLongClickAction = { categoryId ->
+                            navigateTo(RoutingNames.CategoryTransactionsScreen(categoryId))
                         }
                     )
 
