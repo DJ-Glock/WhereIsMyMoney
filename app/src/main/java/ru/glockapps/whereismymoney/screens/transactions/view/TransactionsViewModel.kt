@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.round
@@ -27,18 +28,26 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
     private val categories = categoryDao.selectAllCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val sourceAccountId = MutableStateFlow<Int?>(null)
+    private val categoryId = MutableStateFlow<Int?>(null)
 
     private val _state = MutableStateFlow(TransactionsState())
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state = combine(
-        _state,
-        accounts,
-        categories,
-        sourceAccountId.flatMapLatest {
-            it?.let(transactionDao::selectAccountTransactions) ?: transactionDao.selectAllTransactions()
+        flow = _state,
+        flow2 = accounts,
+        flow3 = categories,
+        flow4 = categoryId.flatMapLatest {
+            it?.let(transactionDao::selectCategoryTransactions) ?: flowOf(emptyList())
         },
-    ) { state, accounts, categories, transactions ->
+        flow5 = sourceAccountId.flatMapLatest {
+            it?.let(transactionDao::selectAccountTransactions) ?: transactionDao.selectAllTransactions()
+        }
+    ) { state, accounts, categories, categoryTransactions, allTransactions ->
+        val transactions = when {
+            categoryId.value != null -> categoryTransactions
+            else -> allTransactions
+        }
         state.copy(accounts = accounts, categories = categories, transactions = transactions)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TransactionsState())
 
@@ -46,6 +55,10 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
         when (event) {
             is TransactionEvent.SetAccountId -> {
                 sourceAccountId.value = event.accountId
+            }
+
+            is TransactionEvent.SetCategoryId -> {
+                categoryId.value = event.categoryId
             }
 
             is TransactionEvent.CloseTransactionContextMenu -> {

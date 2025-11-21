@@ -68,6 +68,7 @@ import ru.glockapps.whereismymoney.R.string as AppText
 fun TransactionsScreen(
     navController: NavController,
     accountId: Int? = null,
+    categoryId: Int? = null,
     viewModel: TransactionsViewModel = hiltViewModel()
 ) {
     val state: TransactionsState by viewModel.state.collectAsState()
@@ -76,6 +77,9 @@ fun TransactionsScreen(
 
     LaunchedEffect(Unit) {
         if (!viewLoaded) {
+            categoryId?.let { categoryId ->
+                viewModel.onEvent(TransactionEvent.SetCategoryId(categoryId))
+            }
             accountId?.let { accountId ->
                 viewModel.onEvent(TransactionEvent.SetAccountId(accountId))
             }

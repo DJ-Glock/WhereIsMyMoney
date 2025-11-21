@@ -1,7 +1,6 @@
 package ru.glockapps.whereismymoney.main
 
 import kotlinx.serialization.Serializable
-import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 
@@ -20,6 +19,9 @@ sealed class RoutingNames {
 
     @Serializable
     data class AccountTransactionsScreen(val accountId: Int) : RoutingNames()
+
+    @Serializable
+    data class CategoryTransactionsScreen(val categoryId: Int) : RoutingNames()
 
     @Serializable
     object TransactionsScreen : RoutingNames()

@@ -7,6 +7,7 @@ sealed interface TransactionEvent {
     data class OpenTransactionContextMenu (val transaction: Transaction) : TransactionEvent
 
     data class SetAccountId(val accountId: Int) : TransactionEvent
+    data class SetCategoryId(val categoryId: Int) : TransactionEvent
     data class RemoveTransaction (val transaction: Transaction) : TransactionEvent
     data class RemoveTransactionConfirmed (val transaction: Transaction) : TransactionEvent
     object RemoveTransactionCancelled : TransactionEvent
