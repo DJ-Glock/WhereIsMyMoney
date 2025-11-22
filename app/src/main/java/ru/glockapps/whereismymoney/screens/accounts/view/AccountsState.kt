@@ -24,4 +24,6 @@ data class AccountsState(
 ) {
     val archivedAccountsExist
         get() = archivedAccounts.isNotEmpty()
+
+    val totalBalance = accounts.values.flatten().filterNot { it.hidden }.sumOf { it.balance }
 }

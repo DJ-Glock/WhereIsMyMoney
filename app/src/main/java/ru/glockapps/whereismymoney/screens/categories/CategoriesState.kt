@@ -19,8 +19,14 @@ data class CategoriesState(
     val incomeCategoriesAndAmounts: Map<Category, Double>
         get() = categoriesAndAmounts.filter { it.key.type == CategoryType.INCOME }
 
+    val totalIncome: Double
+        get() = incomeCategoriesAndAmounts.values.sum()
+
     val expenseCategoriesAndAmounts: Map<Category, Double>
         get() = categoriesAndAmounts.filter { it.key.type == CategoryType.EXPENSE }
+
+    val totalExpenses: Double
+        get() = expenseCategoriesAndAmounts.values.sum()
 
     val archivedIncomeCategories: List<Category>
         get() = archivedCategories.filter { it.type == CategoryType.INCOME }

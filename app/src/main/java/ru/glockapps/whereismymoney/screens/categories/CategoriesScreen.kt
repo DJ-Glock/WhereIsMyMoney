@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -64,10 +65,18 @@ fun CategoriesScreenContent(
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
             Column {
-                val title = when (state.categoryType) {
-                    CategoryType.INCOME -> AppText.incomes
-                    CategoryType.EXPENSE -> AppText.expenses
+                val titleName = when (state.categoryType) {
+                    CategoryType.INCOME -> stringResource(AppText.incomes)
+                    CategoryType.EXPENSE -> stringResource(AppText.expenses)
                 }
+
+                val amount = when (state.categoryType) {
+                    CategoryType.INCOME -> state.totalIncome
+                    CategoryType.EXPENSE -> state.totalExpenses
+                }
+
+                val amountFormatted = PriceFormatter.formatPrice(amount, state.settings.defaultCurrency.symbol)
+                val title = "$titleName: $amountFormatted"
 
                 BasicToolbar(title = title, actions = {
                     val iconId = when (state.categoryType) {

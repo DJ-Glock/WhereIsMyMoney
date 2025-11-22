@@ -29,6 +29,7 @@
 
     <string name="archive">Архив</string>
     <string name="accounts">Счета</string>
+    <string name="balance">Баланс</string>
     <string name="accounts_context_menu_edit">Изменить</string>
     <string name="accounts_context_menu_reorder">Изменение порядка</string>
     <string name="accounts_context_menu_reorder_finish">Зафиксировать порядок</string>

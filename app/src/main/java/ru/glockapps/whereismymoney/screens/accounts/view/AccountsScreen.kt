@@ -84,7 +84,12 @@ fun AccountsScreen(navController: NavController, viewModel: AccountsViewModel = 
 fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit, navigateTo: (RoutingNames) -> Unit) {
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
-            BasicToolbar(title = AppText.accounts, actions = {
+            val titleName = stringResource(AppText.balance)
+            val balance = state.totalBalance
+            val balanceFormatted = PriceFormatter.formatPrice(balance, state.settings.defaultCurrency.symbol)
+            val title= "$titleName: $balanceFormatted"
+
+            BasicToolbar(title = title, actions = {
                 IconButton(onClick = {
                     onEvent(AccountEvent.OpenScreenContextMenu)
                 }) {

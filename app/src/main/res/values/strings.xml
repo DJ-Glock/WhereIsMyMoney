@@ -29,6 +29,7 @@
 
     <string name="archive">Archive</string>
     <string name="accounts">Accounts</string>
+    <string name="balance">Balance</string>
     <string name="accounts_context_menu_edit">Edit</string>
     <string name="accounts_context_menu_reorder">Reorder</string>
     <string name="accounts_context_menu_reorder_finish">Finish reordering</string>
