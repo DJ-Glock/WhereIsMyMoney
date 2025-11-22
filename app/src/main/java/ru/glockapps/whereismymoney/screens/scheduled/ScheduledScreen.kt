@@ -40,7 +40,7 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -211,7 +211,7 @@ fun TransactionWithCategoryCard(
                 )
 
                 val dateText =
-                    "${stringResource(AppText.next_date)}: ${SHORT_DATE_FORMATTER.format(transaction.realNextDate)}"
+                    "${stringResource(AppText.next_date)}: ${formatShortDate(transaction.realNextDate)}"
                 Text(text = dateText, style = Typography.bodySmall)
 
                 val repeatText = "${stringResource(AppText.repeat_every)} ${transaction.interval} ${
@@ -231,8 +231,12 @@ fun TransactionWithCategoryCard(
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
             ) {
-                val color = if (transaction.type == TransactionType.EXPENSE) Color.Red else DarkGreen
-                val amount = PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
+                val color =
+                    if (transaction.type == TransactionType.EXPENSE) Color.Red else DarkGreen
+                val amount = PriceFormatter.formatPrice(
+                    transaction.sourceAmount,
+                    transaction.sourceCurrency.symbol
+                )
                 Text(amount, color = color, maxLines = 2)
             }
         }
@@ -240,7 +244,11 @@ fun TransactionWithCategoryCard(
 }
 
 @Composable
-fun TransferCard(transaction: ScheduledTransaction, state: ScheduledState, onEvent: (ScheduledEvent) -> Unit) {
+fun TransferCard(
+    transaction: ScheduledTransaction,
+    state: ScheduledState,
+    onEvent: (ScheduledEvent) -> Unit
+) {
     Card(
         colors = CardDefaults.elevatedCardColors(), modifier =
             Modifier
@@ -302,7 +310,7 @@ fun TransferCard(transaction: ScheduledTransaction, state: ScheduledState, onEve
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                val dateText = SHORT_DATE_FORMATTER.format(transaction.realNextDate)
+                val dateText = formatShortDate(transaction.realNextDate)
                 Text(text = dateText, style = Typography.bodySmall)
 
                 val repeatText = "${stringResource(AppText.repeat_every)} ${transaction.interval} ${
@@ -319,12 +327,18 @@ fun TransferCard(transaction: ScheduledTransaction, state: ScheduledState, onEve
                 horizontalAlignment = Alignment.End,
                 verticalArrangement = Arrangement.Center
             ) {
-                val priceText = PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
+                val priceText = PriceFormatter.formatPrice(
+                    transaction.sourceAmount,
+                    transaction.sourceCurrency.symbol
+                )
                 Text(priceText)
 
                 if (transaction.sourceCurrency != transaction.targetCurrency) {
                     val priceText =
-                        PriceFormatter.formatPrice(transaction.targetAmount ?: 0.0, transaction.targetCurrency.symbol)
+                        PriceFormatter.formatPrice(
+                            transaction.targetAmount ?: 0.0,
+                            transaction.targetCurrency.symbol
+                        )
                     Text(priceText)
                 }
             }
@@ -409,13 +423,21 @@ fun TransactionsScreenPreview() {
                         sourceCurrency = DEFAULT_CURRENCY
                     ),
                     ScheduledTransaction(
-                        categoryId = 2, accountId = 1, sourceAmount = 250_000_000.0, sourceCurrency = DEFAULT_CURRENCY,
+                        categoryId = 2,
+                        accountId = 1,
+                        sourceAmount = 250_000_000.0,
+                        sourceCurrency = DEFAULT_CURRENCY,
                         type = TransactionType.INCOME,
                         realNextDate = LocalDate.of(2026, 8, 12)
                     ),
                     ScheduledTransaction(
-                        accountId = 1, targetAccountId = 2, sourceAmount = 250.0, sourceCurrency = DEFAULT_CURRENCY,
-                        targetAmount = 250.0, targetCurrency = DEFAULT_CURRENCY, type = TransactionType.TRANSFER,
+                        accountId = 1,
+                        targetAccountId = 2,
+                        sourceAmount = 250.0,
+                        sourceCurrency = DEFAULT_CURRENCY,
+                        targetAmount = 250.0,
+                        targetCurrency = DEFAULT_CURRENCY,
+                        type = TransactionType.TRANSFER,
                         realNextDate = LocalDate.of(2026, 8, 12)
                     ),
                 ),

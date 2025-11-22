@@ -2,9 +2,11 @@ package ru.glockapps.whereismymoney.screens.categories
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.getEndOfMonth
@@ -22,21 +24,19 @@ class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
     private val categoryDao = appDatabase.categoryDao()
     private val settingsDao = appDatabase.settingsDao()
 
+    private val selectedMonth = MutableStateFlow<LocalDate>(LocalDate.now())
     private val settings = settingsDao.selectSettings()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
-
-    private val categoriesAndAmounts = categoryDao.selectActiveParentCategoriesWithSummary(
-        dateFrom = LocalDate.now().getStartOfMonth(),
-        dateTo = LocalDate.now().getEndOfMonth()
-    )
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
     private val archivedCategories = categoryDao.selectArchivedParentCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val _state = MutableStateFlow(CategoriesState())
 
+    @OptIn(ExperimentalCoroutinesApi::class)
     val state = combine(
         _state,
-        categoriesAndAmounts,
+        selectedMonth.flatMapLatest {
+            categoryDao.selectActiveParentCategoriesWithSummary(it.getStartOfMonth(), it.getEndOfMonth())
+        },
         archivedCategories,
         settings
     ) { state, categoriesAndAmounts, archivedCategories, settings ->
@@ -67,6 +67,18 @@ class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
             is CategoriesEvent.HideShowArchived -> {
                 val newState = state.value.showingArchived.not()
                 _state.update { it.copy(showingArchived = newState) }
+            }
+
+            is CategoriesEvent.PreviousMonth -> {
+                val newMonth = state.value.selectedMonth.minusMonths(1)
+                _state.update { it.copy(selectedMonth = newMonth) }
+                selectedMonth.value = newMonth
+            }
+
+            is CategoriesEvent.NextMonth -> {
+                val newMonth = state.value.selectedMonth.plusMonths(1)
+                _state.update { it.copy(selectedMonth = newMonth) }
+                selectedMonth.value = newMonth
             }
         }
     }

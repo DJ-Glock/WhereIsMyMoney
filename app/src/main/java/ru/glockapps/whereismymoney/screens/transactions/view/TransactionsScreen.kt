@@ -44,9 +44,9 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.MONTH_YEAR_DATE_FORMATTER
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.TIME_FORMATTER
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortTime
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -108,9 +108,7 @@ fun TransactionsScreenContent(
                 groupedTransactions.forEach { (date, transactions) ->
                     item {
                         Row(modifier = Modifier.padding(horizontal = 4.dp)) {
-                            val groupTitle = MONTH_YEAR_DATE_FORMATTER
-                                .format(date)
-                                .replaceFirstChar { it.uppercase() }
+                            val groupTitle = formatToMonthAndYear(date)
                             Text(text = groupTitle, style = Typography.titleSmall)
                         }
                     }
@@ -218,8 +216,8 @@ fun TransactionWithCategoryCard(
                 Text(text = category.name, style = Typography.titleMedium, modifier = Modifier.fillMaxWidth())
                 Text(text = account.name, style = Typography.titleSmall, modifier = Modifier.fillMaxWidth())
 
-                val date = SHORT_DATE_FORMATTER.format(transaction.creationDate)
-                val time = TIME_FORMATTER.format(transaction.creationTime)
+                val date = formatShortDate(transaction.creationDate)
+                val time = formatShortTime(transaction.creationTime)
                 val timeText = "$date $time"
                 Text(text = timeText, style = Typography.bodySmall)
 
@@ -305,8 +303,8 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
                     modifier = Modifier.fillMaxWidth()
                 )
 
-                val date = SHORT_DATE_FORMATTER.format(transaction.creationDate)
-                val time = TIME_FORMATTER.format(transaction.creationTime)
+                val date = formatShortDate(transaction.creationDate)
+                val time = formatShortTime(transaction.creationTime)
                 val timeText = "$date $time"
                 Text(text = timeText, style = Typography.bodySmall)
 
@@ -385,8 +383,8 @@ fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: 
             ) {
                 Text(text = account.name, style = Typography.titleMedium, modifier = Modifier.fillMaxWidth())
 
-                val date = SHORT_DATE_FORMATTER.format(transaction.creationDate)
-                val time = TIME_FORMATTER.format(transaction.creationTime)
+                val date = formatShortDate(transaction.creationDate)
+                val time = formatShortTime(transaction.creationTime)
                 val timeText = "$date $time"
                 Text(text = timeText, style = Typography.bodySmall)
 
