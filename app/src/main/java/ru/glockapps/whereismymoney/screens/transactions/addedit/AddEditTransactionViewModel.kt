@@ -115,6 +115,42 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                 }
             }
 
+            is AddEditTransactionEvent.SetEditedScheduledTransactionId -> {
+                launchCatching {
+                    val transaction = scheduledTransactionDao.selectTransactionByIdOnce(event.id)
+                    sourceAccountId.value = transaction.accountId
+                    targetAccountId.value = transaction.targetAccountId
+
+                    _state.update {
+                        it.copy(
+                            transactionType = transaction.type,
+                            editedScheduledTransaction = transaction,
+                            amount = transaction.sourceAmount.toString(),
+                            targetAmount = transaction.targetAmount?.toString() ?: "",
+                            comment = transaction.comment,
+                            plannedDate = transaction.plannedNextDate,
+                            repeatCount = transaction.count.toString(),
+                            intervalCount = transaction.interval.toString(),
+                            intervalType = transaction.intervalType,
+                            holidayStrategy = transaction.holidayStrategy,
+                            scheduledTransaction = true,
+                        )
+                    }
+
+                    transaction.categoryId?.let { transactionCategoryId ->
+                        val parentCategory = categoryDao.selectParentCategoryOrSelfByIdOnce(transactionCategoryId)
+                        parentCategoryId.value = parentCategory.id
+
+                        if (transactionCategoryId != parentCategory.id) {
+                            val childCategory = categoryDao.selectCategoryByIdOnce(transactionCategoryId)
+                            _state.update {
+                                it.copy(childCategory = childCategory)
+                            }
+                        }
+                    }
+                }
+            }
+
             is AddEditTransactionEvent.SetParentCategoryId -> {
                 parentCategoryId.value = event.id
                 _state.update { it.copy(childCategory = null) }
@@ -138,7 +174,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
 
             AddEditTransactionEvent.SwitchEditTransactionType -> {
                 val currentType = state.value.transactionType
-                val newType = when (state.value.schedulingTransaction) {
+                val newType = when (state.value.scheduledTransaction) {
                     true -> when (currentType) {
                         TransactionType.EXPENSE -> TransactionType.INCOME
                         TransactionType.INCOME -> TransactionType.TRANSFER
@@ -302,8 +338,8 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             AddEditTransactionEvent.SwitchSchedulingTransaction -> {
-                val newState = state.value.schedulingTransaction.not()
-                _state.update { it.copy(schedulingTransaction = newState) }
+                val newState = state.value.scheduledTransaction.not()
+                _state.update { it.copy(scheduledTransaction = newState) }
             }
 
             is AddEditTransactionEvent.SaveTransaction -> {
@@ -328,24 +364,23 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                         ResourceSnackbar(AppText.select_correct_category),
                     )
                 } else {
-                    if (state.value.schedulingTransaction) {
+                    if (state.value.scheduledTransaction) {
+                        val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
+                        val plannedDate = state.value.plannedDate
+                        val realNextDate = when (plannedDate.isWeekend()) {
+                            true -> {
+                                when (state.value.holidayStrategy) {
+                                    HolidayStrategy.SAME_DAY -> plannedDate
+                                    HolidayStrategy.PREVIOUS_WORKING_DAY -> plannedDate.getPreviousWorkingDate()
+                                    HolidayStrategy.NEXT_WORKING_DAY -> plannedDate.getNextWorkingDate()
+                                }
+                            }
+                            else -> plannedDate
+                        }
+
                         if (!state.value.editingTransaction) {
                             // Adding scheduled transaction
                             state.value.sourceAccount?.let { sourceAccount ->
-                                val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
-
-                                val plannedDate = state.value.plannedDate
-                                val realNextDate = when (plannedDate.isWeekend()) {
-                                    true -> {
-                                        when (state.value.holidayStrategy) {
-                                            HolidayStrategy.SAME_DAY -> plannedDate
-                                            HolidayStrategy.PREVIOUS_WORKING_DAY -> plannedDate.getPreviousWorkingDate()
-                                            HolidayStrategy.NEXT_WORKING_DAY -> plannedDate.getNextWorkingDate()
-                                        }
-                                    }
-                                    else -> plannedDate
-                                }
-
                                 var scheduledTransaction = ScheduledTransaction()
 
                                 when (state.value.transactionType) {
@@ -401,7 +436,60 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                 }
                             }
                         } else {
-                            // TODO: Editing scheduled transaction
+                            // Editing scheduled transaction
+                            state.value.sourceAccount?.let { sourceAccount ->
+                                when (state.value.transactionType) {
+                                    TransactionType.INCOME, TransactionType.EXPENSE -> {
+                                        val categoryId =
+                                            state.value.childCategory?.id ?: state.value.parentCategory!!.id
+                                        val scheduledTransaction = state.value.editedScheduledTransaction!!.copy(
+                                            accountId = sourceAccount.id,
+                                            categoryId = categoryId,
+                                            type = state.value.transactionType,
+                                            sourceAmount = abs(amount),
+                                            sourceCurrency = sourceAccount.currency,
+                                            comment = state.value.comment,
+                                            plannedNextDate = plannedDate,
+                                            realNextDate = realNextDate,
+                                            interval = state.value.intervalCount.toIntOrNull() ?: 1,
+                                            intervalType = state.value.intervalType,
+                                            count = state.value.repeatCount.toIntOrNull() ?: 0,
+                                            holidayStrategy = state.value.holidayStrategy
+                                        )
+
+                                        launchCatching { scheduledTransactionDao.update(scheduledTransaction) }
+                                    }
+
+                                    TransactionType.TRANSFER -> {
+                                        state.value.targetAccount?.let { targetAccount ->
+                                            val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
+                                                true -> amount
+                                                false -> state.value.targetAmount.toMyDouble()
+                                            }
+
+                                            val scheduledTransaction = state.value.editedScheduledTransaction!!.copy(
+                                                accountId = sourceAccount.id,
+                                                targetAccountId = targetAccount.id,
+                                                type = state.value.transactionType,
+                                                sourceAmount = abs(amount),
+                                                sourceCurrency = sourceAccount.currency,
+                                                targetAmount = abs(targetAmount),
+                                                targetCurrency = targetAccount.currency,
+                                                comment = state.value.comment,
+                                                plannedNextDate = plannedDate,
+                                                realNextDate = realNextDate,
+                                                interval = state.value.intervalCount.toIntOrNull() ?: 1,
+                                                intervalType = state.value.intervalType,
+                                                count = state.value.repeatCount.toIntOrNull() ?: 0,
+                                                holidayStrategy = state.value.holidayStrategy
+                                            )
+                                            launchCatching { scheduledTransactionDao.update(scheduledTransaction) }
+                                        }
+                                    }
+
+                                    else -> {}
+                                }
+                            }
                         }
                     } else {
                         if (!state.value.editingTransaction) {

@@ -118,6 +118,7 @@ fun AddTransactionScreen(
     accountId: Int? = null,
     categoryId: Int? = null,
     editedTransactionId: Int? = null,
+    editedScheduledTransactionId: Int? = null,
     viewModel: AddEditTransactionViewModel = hiltViewModel()
 ) {
     val state: AddEditTransactionState by viewModel.state.collectAsState()
@@ -125,7 +126,7 @@ fun AddTransactionScreen(
 
     LaunchedEffect(Unit) {
         if (!viewLoaded) {
-            if (editedTransactionId == null) {
+            if (editedTransactionId == null && editedScheduledTransactionId == null) {
                 transactionType?.let { viewModel.onEvent(AddEditTransactionEvent.SetEditTransactionType(it)) }
 
                 categoryId?.let {
@@ -148,9 +149,12 @@ fun AddTransactionScreen(
                         else -> {}
                     }
                 }
-            } else {
+            } else if (editedTransactionId != null) {
                 viewModel.onEvent(AddEditTransactionEvent.SetEditedTransactionId(editedTransactionId))
+            } else if (editedScheduledTransactionId != null) {
+                viewModel.onEvent(AddEditTransactionEvent.SetEditedScheduledTransactionId(editedScheduledTransactionId))
             }
+
             viewLoaded = true
         }
     }
@@ -209,7 +213,7 @@ fun AddTransactionScreenContent(
                                         onEvent(AddEditTransactionEvent.SwitchSchedulingTransaction)
                                     })
                             ) {
-                                val tintColor = when (state.schedulingTransaction) {
+                                val tintColor = when (state.scheduledTransaction) {
                                     true -> colorScheme.surfaceContainerLowest
                                     false -> colorScheme.primary
                                 }
@@ -428,7 +432,7 @@ fun AddTransactionScreenContent(
 
                 HorizontalDivider(color = colorScheme.primary)
 
-                if (!state.schedulingTransaction) {
+                if (!state.scheduledTransaction) {
                     Row(
                         modifier = Modifier
                             .height(50.dp)
@@ -466,7 +470,7 @@ fun AddTransactionScreenContent(
                     }
                 }
 
-                if (state.schedulingTransaction) {
+                if (state.scheduledTransaction) {
                     Row(
                         modifier = Modifier
                             .height(50.dp)
@@ -1139,7 +1143,7 @@ fun AddTransactionContextMenu(state: AddEditTransactionState, onEvent: (AddEditT
                 onEvent(AddEditTransactionEvent.ResetCalculator)
             },
         )
-        if (!state.schedulingTransaction) {
+        if (!state.scheduledTransaction) {
             DropdownMenuItem(
                 text = {
                     Text(
@@ -1185,7 +1189,7 @@ fun AddTransactionScreenContentPreview() {
                 ),
                 targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
                 comment = "Test comment",
-                schedulingTransaction = true,
+                scheduledTransaction = true,
                 parentCategory = Category(
                     name = "Home",
                     position = 1,
