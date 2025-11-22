@@ -75,8 +75,8 @@ import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.IS_24_HOURS_LOCALE
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.SHORT_DATE_FORMATTER
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.TIME_FORMATTER
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortTime
 import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -440,7 +440,7 @@ fun AddTransactionScreenContent(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val dateText = SHORT_DATE_FORMATTER.format(state.dateTime.toLocalDate())
+                        val dateText = formatShortDate(state.dateTime.toLocalDate())
                         Text(
                             text = dateText,
                             style = Typography.titleMedium,
@@ -454,7 +454,7 @@ fun AddTransactionScreenContent(
                                     }
                                 ))
 
-                        val timeText = TIME_FORMATTER.format(state.dateTime)
+                        val timeText = formatShortTime(state.dateTime)
                         Text(
                             text = timeText,
                             style = Typography.titleMedium,
@@ -478,7 +478,7 @@ fun AddTransactionScreenContent(
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        val dateText = SHORT_DATE_FORMATTER.format(state.plannedDate)
+                        val dateText = formatShortDate(state.plannedDate)
                         val plannedText = "${stringResource(AppText.planned_date)}: $dateText"
 
                         Text(
