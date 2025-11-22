@@ -374,7 +374,7 @@ fun TransactionContextMenu(
                 },
                 onClick = {
                     // TODO: Edit scheduled transaction
-//                    navigateTo(RoutingNames.EditTransaction(selectedTransaction.id))
+                    navigateTo(RoutingNames.EditScheduledTransaction(selectedTransaction.id))
                     onEvent(ScheduledEvent.CloseTransactionContextMenu)
                 },
             )

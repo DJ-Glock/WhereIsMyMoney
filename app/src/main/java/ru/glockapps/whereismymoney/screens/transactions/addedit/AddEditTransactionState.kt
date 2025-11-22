@@ -3,6 +3,7 @@ package ru.glockapps.whereismymoney.screens.transactions.addedit
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
@@ -14,6 +15,7 @@ import java.time.LocalDateTime
 data class AddEditTransactionState(
     val transactionType: TransactionType = TransactionType.EXPENSE,
     val editedTransaction: Transaction? = null,
+    val editedScheduledTransaction: ScheduledTransaction? = null,
     val accountId: Int? = null,
     val sourceAccount: Account? = null,
     val targetAccount: Account? = null,
@@ -45,7 +47,7 @@ data class AddEditTransactionState(
     val choosingSourceAccount: Boolean = false,
     val choosingTargetAccount: Boolean = false,
     val enteringTargetAmount: Boolean = false,
-    val schedulingTransaction: Boolean = false,
+    val scheduledTransaction: Boolean = false,
 ) {
     val categoryType: CategoryType
         get() = when (transactionType) {
@@ -57,5 +59,5 @@ data class AddEditTransactionState(
         get() = parentCategories.filter { it.type == categoryType }
 
     val editingTransaction: Boolean
-        get() = editedTransaction != null
+        get() = editedTransaction != null || editedScheduledTransaction != null
 }
