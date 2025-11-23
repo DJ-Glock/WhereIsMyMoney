@@ -109,7 +109,7 @@ fun TransactionsScreenContent(
                     item {
                         Row(modifier = Modifier.padding(horizontal = 4.dp)) {
                             val groupTitle = formatToMonthAndYear(date)
-                            Text(text = groupTitle, style = Typography.titleSmall)
+                            Text(text = groupTitle, style = Typography.titleMedium)
                         }
                     }
 
