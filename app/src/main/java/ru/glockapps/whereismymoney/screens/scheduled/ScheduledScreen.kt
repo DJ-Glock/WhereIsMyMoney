@@ -86,7 +86,7 @@ fun ScheduledScreenContent(
                         Row(modifier = Modifier.padding(horizontal = 4.dp)) {
                             Text(
                                 text = stringResource(getStringResourceId(groupName.name)),
-                                style = Typography.titleSmall
+                                style = Typography.titleMedium
                             )
                         }
                     }

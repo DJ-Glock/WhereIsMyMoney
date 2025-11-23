@@ -46,6 +46,9 @@ android {
     buildFeatures {
         compose = true
     }
+    androidResources{
+        generateLocaleConfig = true
+    }
 }
 
 tasks.withType<KotlinJvmCompile>().configureEach {
