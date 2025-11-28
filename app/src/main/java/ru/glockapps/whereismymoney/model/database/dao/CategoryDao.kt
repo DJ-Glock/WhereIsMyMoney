@@ -18,37 +18,58 @@ interface CategoryDao {
 
     @Query(
         """
-        WITH PARENT_CATEGORIES AS (
+        WITH LATEST_RATES AS (SELECT BASE_CCY, TARGET_CCY, MAX(DATE) AS DATE FROM FX_RATE GROUP BY BASE_CCY, TARGET_CCY),
+        FX_RATES AS (
+            SELECT R.*
+            FROM FX_RATE R
+            INNER JOIN LATEST_RATES L ON R.BASE_CCY = L.BASE_CCY AND R.TARGET_CCY = L.TARGET_CCY AND R.DATE = L.DATE
+        ),
+
+        BASE_CCY AS (SELECT DEFAULT_CURRENCY_CODE AS CODE FROM SETTINGS WHERE ID = 1),
+
+        PARENT_CATEGORIES AS (
             SELECT ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
             FROM
             (
-            SELECT C.ID AS ID, SUM(CASE WHEN T.TYPE = 'REFUND' THEN -T.SOURCE_AMOUNT ELSE T.SOURCE_AMOUNT END) AS SUM
-                                            FROM CATEGORY C
-                                            INNER JOIN TRANSACTIONS T
-                                                            ON C.ID = T.CATEGORY_ID
-                                                            AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
-                                                            AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
-                                            WHERE 1=1
-                                            AND PARENT_CATEGORY_ID IS NULL
-                                            AND C.ARCHIVED = 0
-                                            GROUP BY C.ID
-                                                            )
+                SELECT ID AS ID, SUM(CASE WHEN TYPE = 'REFUND' THEN -AMOUNT ELSE AMOUNT END) AS SUM
+                FROM (
+                    SELECT C.ID AS ID, T.TYPE AS TYPE,
+                           CASE WHEN T.SOURCE_CURRENCY = (SELECT CODE FROM BASE_CCY)
+                                THEN T.SOURCE_AMOUNT
+                                ELSE T.SOURCE_AMOUNT * (SELECT RATE FROM FX_RATES WHERE BASE_CCY = T.SOURCE_CURRENCY AND TARGET_CCY = (SELECT CODE FROM BASE_CCY))  END AS AMOUNT
+                    FROM CATEGORY C
+                    INNER JOIN TRANSACTIONS T
+                          ON C.ID = T.CATEGORY_ID
+                          AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
+                          AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
+                    WHERE 1=1
+                      AND PARENT_CATEGORY_ID IS NULL
+                      AND C.ARCHIVED = 0
+                )
+                GROUP BY ID
+            )
         ),
 
         CHILD_CATEGORIES AS (
             SELECT PARENT_CATEGORY_ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
             FROM
             (
-                SELECT C.PARENT_CATEGORY_ID AS PARENT_CATEGORY_ID, SUM(CASE WHEN T.TYPE = 'REFUND' THEN -T.SOURCE_AMOUNT ELSE T.SOURCE_AMOUNT END) AS SUM
-                FROM CATEGORY C
-                INNER JOIN TRANSACTIONS T
-                                ON  C.ID = T.CATEGORY_ID
-                                AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
-                                AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
-                WHERE 1=1
-                AND C.PARENT_CATEGORY_ID IS NOT NULL
-                AND C.ARCHIVED = 0
-                GROUP BY C.PARENT_CATEGORY_ID
+                SELECT PARENT_CATEGORY_ID, SUM(CASE WHEN TYPE = 'REFUND' THEN -AMOUNT ELSE AMOUNT END) AS SUM
+                FROM (
+                    SELECT C.PARENT_CATEGORY_ID AS PARENT_CATEGORY_ID, T.TYPE AS TYPE,
+                       CASE WHEN T.SOURCE_CURRENCY = (SELECT CODE FROM BASE_CCY)
+                            THEN T.SOURCE_AMOUNT
+                            ELSE T.SOURCE_AMOUNT * (SELECT RATE FROM FX_RATES WHERE BASE_CCY = T.SOURCE_CURRENCY AND TARGET_CCY = (SELECT CODE FROM BASE_CCY))  END AS AMOUNT
+                    FROM CATEGORY C
+                    INNER JOIN TRANSACTIONS T
+                          ON C.ID = T.CATEGORY_ID
+                          AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
+                          AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
+                    WHERE 1=1
+                      AND PARENT_CATEGORY_ID IS NOT NULL
+                      AND C.ARCHIVED = 0
+                )
+                GROUP BY PARENT_CATEGORY_ID
             )
         ),
         ALL_CATEGORIES AS (

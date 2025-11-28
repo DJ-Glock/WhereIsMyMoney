@@ -20,6 +20,7 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
 
     private val accountDao = appDatabase.accountDao()
     private val accountGroupDao = appDatabase.accountGroupDao()
+    private val fxRateDao = appDatabase.fxRateDao()
     private val settingsDao = appDatabase.settingsDao()
 
     private val accountsWithGroups = accountDao.selectActiveAccountsWithGroups()
@@ -27,6 +28,8 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
     private val groups = accountGroupDao.selectAccountGroups()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val archivedAccounts = accountDao.selectArchivedAccounts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val fxRates = fxRateDao.getLatestFxRates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val settings = settingsDao.selectSettings()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
@@ -37,9 +40,15 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
             _state,
             accountsWithGroups,
             groups,
-            archivedAccounts
-        ) { state, accountsWithGroups, groups, archivedAccounts ->
-            state.copy(accounts = accountsWithGroups, accountGroups = groups, archivedAccounts = archivedAccounts)
+            archivedAccounts,
+            fxRates
+        ) { state, accountsWithGroups, groups, archivedAccounts, fxRates ->
+            state.copy(
+                accounts = accountsWithGroups,
+                accountGroups = groups,
+                archivedAccounts = archivedAccounts,
+                fxRates = fxRates
+            )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AccountsState())
 
     val state = combine(stateOne, settings) { state, settings ->

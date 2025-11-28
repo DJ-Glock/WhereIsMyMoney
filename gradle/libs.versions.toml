@@ -11,6 +11,7 @@ activityCompose = "1.10.1"
 accompanistPermissions = "0.37.3"
 composeBom = "2025.08.01"
 composeNavigation = "2.9.3"
+ktorVersion="3.3.2"
 
 # update it carefully https://github.com/google/ksp/issues/2072
 ksp = "2.2.10-2.0.2"
@@ -57,6 +58,10 @@ hilt-compiler = { group = "com.google.dagger", name = "hilt-android-compiler", v
 
 # Serialization
 kotlin-serialization = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinSerialization" }
+
+# REST API client
+ktor-client-core = { group = "io.ktor", name = "ktor-client-core", version.ref = "ktorVersion"}
+ktor-client-cio = { group = "io.ktor", name = "ktor-client-cio", version.ref = "ktorVersion"}
 
 # Database
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "roomVersion" }

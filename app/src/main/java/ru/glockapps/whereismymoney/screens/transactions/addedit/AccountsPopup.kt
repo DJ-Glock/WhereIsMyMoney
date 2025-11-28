@@ -40,6 +40,8 @@ import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
+import ru.glockapps.whereismymoney.model.database.entities.FxRate
+import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
@@ -53,7 +55,9 @@ fun AccountsPopup(
     onDismiss: () -> Unit,
     accounts: Map<AccountGroup, List<Account>> = emptyMap(),
     accountToSkip: Account? = null,
-    onAccountSelect: (Int) -> Unit,
+    settings: Settings = Settings(),
+    fxRates: List<FxRate> = emptyList(),
+    onAccountSelect: (Int) -> Unit
 ) {
     Popup(alignment = Alignment.BottomStart, onDismissRequest = { onDismiss() }) {
         BackHandler { onDismiss() }
@@ -74,7 +78,7 @@ fun AccountsPopup(
                     val groups = accounts.keys.toList().sortedBy { it.position }
                     groups.forEach { group ->
                         val accounts = accounts[group] ?: emptyList()
-                        val balance = accounts.sumUpBalance()
+                        val balance = accounts.sumUpBalance(settings.defaultCurrency, fxRates)
                         val balanceText = PriceFormatter.formatPrice(balance, PriceFormatter.DEFAULT_CURRENCY.symbol)
                         val textColor = if (balance < 0) Color.Red else colorScheme.primary
 

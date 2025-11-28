@@ -3,7 +3,9 @@ package ru.glockapps.whereismymoney.screens.transactions.addedit
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
+import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
@@ -24,6 +26,8 @@ data class AddEditTransactionState(
     val parentCategories: List<Category> = emptyList(),
     val childCategories: List<Category> = emptyList(),
     val groupsAndAccounts: Map<AccountGroup, List<Account>> = emptyMap(),
+    val settings: Settings = Settings(),
+    val fxRates: List<FxRate> = emptyList(),
 
     val calcOperation: String = "",
     val calcOperand: String = "",

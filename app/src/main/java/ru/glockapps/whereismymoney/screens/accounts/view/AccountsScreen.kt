@@ -115,7 +115,7 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                     val groups = state.accounts.keys.toList().sortedBy { it.position }
                     groups.forEach { group ->
                         val accounts = (state.accounts[group] ?: emptyList()).sortedBy { it.position }
-                        val balance = accounts.sumUpBalance()
+                        val balance = accounts.sumUpBalance(state.settings.defaultCurrency, state.fxRates)
                         val balanceText = PriceFormatter.formatPrice(balance, PriceFormatter.DEFAULT_CURRENCY.symbol)
                         val textColor = if (balance < 0) Color.Red else colorScheme.primary
 

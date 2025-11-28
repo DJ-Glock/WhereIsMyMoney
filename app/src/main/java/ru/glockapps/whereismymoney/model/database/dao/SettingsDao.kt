@@ -11,6 +11,9 @@ interface SettingsDao {
     @Query("SELECT * FROM SETTINGS WHERE ID = 1")
     fun selectSettings(): Flow<Settings>
 
+    @Query("SELECT * FROM SETTINGS WHERE ID = 1")
+    suspend fun selectSettingsOnce(): Settings
+
     @Update
     suspend fun update(settings: Settings)
 

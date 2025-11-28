@@ -15,21 +15,30 @@ import ru.glockapps.whereismymoney.model.database.converters.TransactionTypeConv
 import ru.glockapps.whereismymoney.model.database.dao.AccountDao
 import ru.glockapps.whereismymoney.model.database.dao.AccountGroupDao
 import ru.glockapps.whereismymoney.model.database.dao.CategoryDao
+import ru.glockapps.whereismymoney.model.database.dao.FxRateDao
 import ru.glockapps.whereismymoney.model.database.dao.ScheduledTransactionDao
 import ru.glockapps.whereismymoney.model.database.dao.SettingsDao
 import ru.glockapps.whereismymoney.model.database.dao.TransactionDao
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 
 @Database(
-    entities = [Account::class, AccountGroup::class, Category::class, Settings::class, ScheduledTransaction::class, Transaction::class],
-    version = 2,
+    entities = [Account::class,
+        AccountGroup::class,
+        Category::class,
+        FxRate::class,
+        Settings::class,
+        ScheduledTransaction::class,
+        Transaction::class],
+    version = 3,
     autoMigrations = [
-        AutoMigration(from = 1, to = 2)
+        AutoMigration(from = 1, to = 2),
+        AutoMigration(from = 2, to = 3)
     ]
 )
 @TypeConverters(
@@ -47,6 +56,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun accountGroupDao(): AccountGroupDao
 
     abstract fun categoryDao(): CategoryDao
+
+    abstract fun fxRateDao() : FxRateDao
 
     abstract fun settingsDao(): SettingsDao
 

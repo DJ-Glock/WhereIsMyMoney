@@ -51,10 +51,12 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 @ExperimentalMaterial3Api
-fun WhereIsMyMoneyApp(viewModel: WhereIsMyMoneyViewModel = hiltViewModel()) {
+fun whereIsMyMoneyApp(viewModel: WhereIsMyMoneyViewModel = hiltViewModel()): WhereIsMyMoneyViewModel {
     val navController = rememberNavController()
     val appState = rememberAppState(navController = navController)
     var navigationState: RoutingNames by remember { mutableStateOf(RoutingNames.AccountsScreen) }
+
+    viewModel.launchCatching { viewModel.getLatestFxRates() }
 
     WhereIsMyMoneyTheme {
         RequestNotificationPermissionDialog()
@@ -177,6 +179,8 @@ fun WhereIsMyMoneyApp(viewModel: WhereIsMyMoneyViewModel = hiltViewModel()) {
             )
         }
     }
+
+    return viewModel
 }
 
 @Composable
@@ -193,13 +197,21 @@ fun rememberAppState(
 @OptIn(ExperimentalPermissionsApi::class)
 @Composable
 fun RequestNotificationPermissionDialog() {
-    val permissionState = rememberPermissionState(permission = Manifest.permission.POST_NOTIFICATIONS)
-
-    if (!permissionState.status.isGranted) {
-        if (permissionState.status.shouldShowRationale) {
+    val notificationsPermissionState = rememberPermissionState(permission = Manifest.permission.POST_NOTIFICATIONS)
+    if (!notificationsPermissionState.status.isGranted) {
+        if (notificationsPermissionState.status.shouldShowRationale) {
             RationaleDialog()
         } else {
-            PermissionDialog { permissionState.launchPermissionRequest() }
+            PermissionDialog { notificationsPermissionState.launchPermissionRequest() }
+        }
+    }
+
+    val internetPermissionState = rememberPermissionState(permission = Manifest.permission.INTERNET)
+    if (!internetPermissionState.status.isGranted) {
+        if (!internetPermissionState.status.shouldShowRationale) {
+            RationaleDialog()
+        } else {
+            PermissionDialog { internetPermissionState.launchPermissionRequest() }
         }
     }
 }
