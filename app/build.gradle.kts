@@ -90,6 +90,10 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
 
+    // REST API client
+    implementation(libs.ktor.client.core)
+    implementation(libs.ktor.client.cio)
+
     // Other
     implementation(libs.accompanist.permissions)
 

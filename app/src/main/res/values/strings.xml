@@ -145,10 +145,9 @@
     <string name="scheduled_remove">Remove</string>
     <string name="scheduled_transaction_added">Transaction added!</string>
 
-    <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>
     <string name="request_notification_permission">Request permission</string>
-    <string name="notification_permission_title">Notification permission</string>
-    <string name="notification_permission_description">The notification permission is important for this app. Please grant the permission.</string>
-    <string name="notification_permission_settings">The notification permission is important for this app. Please navigate to your device settings and enable notifications for Make it So.</string>
+    <string name="permission_title">Permissions required</string>
+    <string name="permission_description">Please grant permission to send notifications and access the Internet. Internet is required to get FX Rates.</string>
+    <string name="permission_settings">The notification permission and Internet access to get FX Rates are required. Please navigate to your device settings and enable notifications for WhereIsMyMoney.</string>
 </resources>

@@ -3,13 +3,16 @@ package ru.glockapps.whereismymoney.screens.accounts.view
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
+import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.Settings
+import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
 
 data class AccountsState(
     val accounts: Map<AccountGroup, List<Account>> = emptyMap(),
     val accountGroups: List<AccountGroup> = emptyList(),
     val selectedAccount: Account? = null,
     val archivedAccounts: List<Account> = emptyList(),
+    val fxRates: List<FxRate> = emptyList(),
 
     val showingScreenContextMenu: Boolean = false,
     val showingContextMenu: Boolean = false,
@@ -25,5 +28,5 @@ data class AccountsState(
     val archivedAccountsExist
         get() = archivedAccounts.isNotEmpty()
 
-    val totalBalance = accounts.values.flatten().filterNot { it.hidden }.sumOf { it.balance }
+    val totalBalance = accounts.values.flatten().sumUpBalance(settings.defaultCurrency, fxRates)
 }

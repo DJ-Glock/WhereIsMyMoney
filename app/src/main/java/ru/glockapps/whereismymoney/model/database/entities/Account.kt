@@ -59,4 +59,15 @@ data class Account(
         get() = Color.fromColorLong(colorLong)
 }
 
-fun List<Account>.sumUpBalance(): Double = this.filterNot { it.hidden }.sumOf { it.balance }
+fun List<Account>.sumUpBalance(baseCurrency: Currency, fxRates: List<FxRate>): Double =
+    this.filterNot { it.hidden }.sumOf { account ->
+        when {
+            account.currency == baseCurrency -> account.balance
+            else -> {
+                val fxRate = fxRates.filter { it.baseCcy == account.currency }
+                    .firstOrNull { it.targetCcy == baseCurrency } ?: FxRate()
+                val calculatedBalance = account.balance * fxRate.rate
+                calculatedBalance
+            }
+        }
+    }

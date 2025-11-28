@@ -28,9 +28,9 @@ fun PermissionDialog(onRequestPermission: () -> Unit) {
             modifier = Modifier
                 .wrapContentWidth()
                 .wrapContentHeight(),
-            title = { Text(stringResource(id = AppText.notification_permission_title), style = Typography.titleLarge) },
+            title = { Text(stringResource(id = AppText.permission_title), style = Typography.titleLarge) },
             text = {
-                Text(stringResource(id = AppText.notification_permission_description), style = Typography.bodyLarge)
+                Text(stringResource(id = AppText.permission_description), style = Typography.bodyLarge)
             },
             confirmButton = {
                 TextButton(
@@ -58,9 +58,9 @@ fun RationaleDialog() {
             modifier = Modifier
                 .wrapContentWidth()
                 .wrapContentHeight(),
-            title = { Text(stringResource(id = AppText.notification_permission_title), style = Typography.titleLarge) },
+            title = { Text(stringResource(id = AppText.permission_title), style = Typography.titleLarge) },
             text = {
-                Text(stringResource(id = AppText.notification_permission_settings), style = Typography.bodyLarge)
+                Text(stringResource(id = AppText.permission_settings), style = Typography.bodyLarge)
             },
             confirmButton = {
                 TextButton(

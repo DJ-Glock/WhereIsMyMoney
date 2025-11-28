@@ -24,6 +24,7 @@ import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
+import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.defaults.Constants.DIVIDE_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.MINUS_SYMBOL
@@ -38,8 +39,10 @@ import kotlin.math.abs
 class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
     private val categoryDao = appDatabase.categoryDao()
     private val accountDao = appDatabase.accountDao()
+    private val fxRateDao = appDatabase.fxRateDao()
     private val transactionDao = appDatabase.transactionDao()
     private val scheduledTransactionDao = appDatabase.scheduledTransactionDao()
+    private val settingsDao = appDatabase.settingsDao()
 
     private val parentCategoryId = MutableStateFlow<Int?>(null)
     private val sourceAccountId = MutableStateFlow<Int?>(null)
@@ -54,11 +57,17 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
         },
         flow3 = parentCategoryId.flatMapLatest {
             it?.let(categoryDao::selectActiveChildCategories) ?: flowOf(null)
-        }
-    ) { state, parentCategory, childCategories ->
+        },
+        flow4 = settingsDao.selectSettings()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings()),
+        flow5 = fxRateDao.getLatestFxRates()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()),
+    ) { state, parentCategory, childCategories, settings, fxRates ->
         state.copy(
             parentCategory = parentCategory,
             childCategories = childCategories ?: emptyList(),
+            settings = settings,
+            fxRates = fxRates
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AddEditTransactionState())
 

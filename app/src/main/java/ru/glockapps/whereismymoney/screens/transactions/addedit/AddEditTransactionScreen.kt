@@ -684,6 +684,8 @@ fun AddTransactionScreenContent(
                         onDismiss = { onEvent(AddEditTransactionEvent.CloseAccountsPopup) },
                         accounts = state.groupsAndAccounts,
                         accountToSkip = state.targetAccount,
+                        settings = state.settings,
+                        fxRates = state.fxRates
                     ) { selectedAccountId ->
                         onEvent(AddEditTransactionEvent.SetSourceAccountId(selectedAccountId))
                         onEvent(AddEditTransactionEvent.CloseAccountsPopup)
@@ -695,6 +697,8 @@ fun AddTransactionScreenContent(
                         onDismiss = { onEvent(AddEditTransactionEvent.CloseAccountsPopup) },
                         accounts = state.groupsAndAccounts,
                         accountToSkip = state.sourceAccount,
+                        settings = state.settings,
+                        fxRates = state.fxRates
                     ) { selectedAccountId ->
                         onEvent(AddEditTransactionEvent.SetTargetAccountId(selectedAccountId))
                         onEvent(AddEditTransactionEvent.CloseAccountsPopup)
@@ -819,7 +823,7 @@ fun CalculatorRow(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .height(60.dp)
+                    .height(70.dp)
                     .background(colorScheme.background)
                     .combinedClickable(
                         onClick = {

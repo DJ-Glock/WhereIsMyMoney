@@ -145,10 +145,9 @@
     <string name="scheduled_remove">Удалить</string>
     <string name="scheduled_transaction_added">Операция добавлена!</string>
 
-    <!-- FCM -->
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>
     <string name="request_notification_permission">Запрос разрешения</string>
-    <string name="notification_permission_title">Разрешеть уведомления</string>
-    <string name="notification_permission_description">Для корректной работы приложения необходимо разрешение. Пожалуйста разрешите отправку уведомлений.</string>
-    <string name="notification_permission_settings">Для корректной работы приложения необходимо разрешение. Пожалуйста перейдите в настройки системы и разрешите отправку уведомлений для приложения WhereIsMyMoney.</string>
+    <string name="permission_title">Требуются разрешения</string>
+    <string name="permission_description">Пожалуйста дайт разрешения на отправку уведомлений и доступ к Интернету. Доступ к интернету необходим для запроса курсов валют.</string>
+    <string name="permission_settings">Необходимы разрешения для отправки уведомлений и доступ к Интернету для запроса курсов валют. Пожалуйста перейдите в настройки приложения и выдайте разрешения для приложения WhereIsMyMoney.</string>
 </resources>
