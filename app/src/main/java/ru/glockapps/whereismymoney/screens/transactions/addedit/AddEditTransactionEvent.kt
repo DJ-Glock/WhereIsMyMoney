@@ -28,8 +28,6 @@ sealed interface AddEditTransactionEvent {
     object CloseCategoriesPopup : AddEditTransactionEvent
 
     class SetDateTime(val date: LocalDateTime) : AddEditTransactionEvent
-    object ChoosingCreationDate : AddEditTransactionEvent
-    object ChoosingPlannedDate : AddEditTransactionEvent
     object OpenDatePicker : AddEditTransactionEvent
     object CloseDatePicker : AddEditTransactionEvent
     object OpenTimePicker : AddEditTransactionEvent
