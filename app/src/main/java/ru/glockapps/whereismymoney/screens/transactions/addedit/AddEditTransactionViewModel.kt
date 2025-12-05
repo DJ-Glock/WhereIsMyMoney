@@ -13,11 +13,10 @@ import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
 import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
 import ru.glockapps.whereismymoney.common.ext.isWeekend
-import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
-import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.MAX_DECIMAL_LENGTH
 import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.ext.toMyDouble
-import ru.glockapps.whereismymoney.R.string as AppText
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.MAX_DECIMAL_LENGTH
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnackbar
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
@@ -34,6 +33,7 @@ import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import javax.inject.Inject
 import kotlin.math.abs
+import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
 class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
@@ -212,14 +212,6 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                 parentCategoryId.value = null
             }
 
-            is AddEditTransactionEvent.ChoosingCreationDate -> {
-                _state.update { it.copy(choosingCreationDate = true) }
-            }
-
-            is AddEditTransactionEvent.ChoosingPlannedDate -> {
-                _state.update { it.copy(choosingPlannedDate = true) }
-            }
-
             is AddEditTransactionEvent.SetEditTransactionType -> {
                 _state.update { it.copy(transactionType = event.newType) }
             }
@@ -384,6 +376,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                     HolidayStrategy.NEXT_WORKING_DAY -> plannedDate.getNextWorkingDate()
                                 }
                             }
+
                             else -> plannedDate
                         }
 
@@ -800,11 +793,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
 
             AddEditTransactionEvent.CloseDatePicker -> {
                 _state.update {
-                    it.copy(
-                        showingDatePicker = false,
-                        choosingCreationDate = false,
-                        choosingPlannedDate = false
-                    )
+                    it.copy(showingDatePicker = false)
                 }
             }
 
@@ -817,10 +806,10 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             is AddEditTransactionEvent.SetDateTime -> {
-                if (state.value.choosingCreationDate) {
-                    _state.update { it.copy(dateTime = event.date) }
-                } else if (state.value.choosingPlannedDate) {
+                if (state.value.scheduledTransaction) {
                     _state.update { it.copy(plannedDate = event.date.toLocalDate()) }
+                } else {
+                    _state.update { it.copy(dateTime = event.date) }
                 }
             }
 

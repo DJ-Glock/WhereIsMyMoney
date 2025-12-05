@@ -106,6 +106,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.ZoneOffset
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
@@ -449,7 +450,6 @@ fun AddTransactionScreenContent(
                                 .padding(end = 8.dp)
                                 .clickable(
                                     onClick = {
-                                        onEvent(AddEditTransactionEvent.ChoosingCreationDate)
                                         onEvent(AddEditTransactionEvent.OpenDatePicker)
                                     }
                                 ))
@@ -489,7 +489,6 @@ fun AddTransactionScreenContent(
                                 .padding(end = 8.dp)
                                 .clickable(
                                     onClick = {
-                                        onEvent(AddEditTransactionEvent.ChoosingPlannedDate)
                                         onEvent(AddEditTransactionEvent.OpenDatePicker)
                                     }
                                 )
@@ -718,8 +717,17 @@ fun AddTransactionScreenContent(
                 }
 
                 if (state.showingDatePicker) {
-                    val datePickerState =
-                        rememberDatePickerState(initialSelectedDateMillis = Instant.now().toEpochMilli())
+                    val currentDate = when (state.scheduledTransaction) {
+                        true -> state.plannedDate
+                        else -> state.dateTime.toLocalDate()
+                    }
+
+                    val datePickerState = rememberDatePickerState(
+                        initialSelectedDateMillis = currentDate
+                            .atStartOfDay(ZoneId.of(ZoneOffset.UTC.id))
+                            .toInstant()
+                            .toEpochMilli()
+                    )
 
                     DatePickerDialog(
                         onDismissRequest = { onEvent(AddEditTransactionEvent.CloseDatePicker) },
@@ -729,7 +737,7 @@ fun AddTransactionScreenContent(
                                     datePickerState.selectedDateMillis ?: Instant.now().toEpochMilli()
                                 )
                                 val date = LocalDate.ofInstant(instantDate, ZoneId.systemDefault())
-                                val time = LocalTime.now()
+                                val time = state.dateTime.toLocalTime()
                                 val dateTime = LocalDateTime.of(date, time)
 
                                 onEvent(AddEditTransactionEvent.SetDateTime(dateTime))
@@ -1186,14 +1194,14 @@ fun AddTransactionScreenContentPreview() {
         AddTransactionScreenContent(
             state = AddEditTransactionState(
                 amount = "123456${DECIMAL_SEPARATOR}19",
-                transactionType = TransactionType.EXPENSE,
+                transactionType = TransactionType.TRANSFER,
                 sourceAccount = Account(
                     1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
                     LocalDateTime.now(), null, false, 1, 2, DEFAULT_ACCOUNT_ICON_NAME, -35388679388135424,
                 ),
                 targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
                 comment = "Test comment",
-                scheduledTransaction = true,
+                scheduledTransaction = false,
                 parentCategory = Category(
                     name = "Home",
                     position = 1,
