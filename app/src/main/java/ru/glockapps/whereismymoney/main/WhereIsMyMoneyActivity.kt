@@ -20,7 +20,7 @@ class WhereIsMyMoneyActivity : ComponentActivity() {
             .database(DatabaseService.provideDatabase(this))
             .enableLogDebug(true)
             .backupIsEncrypted(false)
-            .backupLocation(RoomBackup.BACKUP_FILE_LOCATION_EXTERNAL)
+            .backupLocation(RoomBackup.BACKUP_FILE_LOCATION_CUSTOM_DIALOG)
             .maxFileCount(5)
 
         setContent {
