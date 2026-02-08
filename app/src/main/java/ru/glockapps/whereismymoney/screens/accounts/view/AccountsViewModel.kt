@@ -183,6 +183,7 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
             is AccountEvent.BackupDatabase -> {
                 val roomBackup = event.roomBackup
                 roomBackup.backup()
+                // TODO: show confirmation and restart app if successful
             }
         }
     }
