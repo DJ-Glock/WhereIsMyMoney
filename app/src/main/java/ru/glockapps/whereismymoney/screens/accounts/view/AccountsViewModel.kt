@@ -179,6 +179,11 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
                     accountGroupDao.update(groupUp)
                 }
             }
+
+            is AccountEvent.BackupDatabase -> {
+                val roomBackup = event.roomBackup
+                roomBackup.backup()
+            }
         }
     }
 

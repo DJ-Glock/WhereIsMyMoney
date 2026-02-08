@@ -25,6 +25,7 @@ kotlinSerialization = "1.9.0"
 
 # Database
 roomVersion = "2.7.2"
+roomBackupVersion = "1.1.0"
 
 # Other
 colorpicker = "1.1.2"
@@ -66,6 +67,7 @@ ktor-client-cio = { group = "io.ktor", name = "ktor-client-cio", version.ref = "
 # Database
 androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "roomVersion" }
 androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "roomVersion" }
+room-backup = { group = "de.raphaelebner", name = "roomdatabasebackup", version.ref = "roomBackupVersion" }
 
 # Other
 compose-colorpicker = { module = "com.github.skydoves:colorpicker-compose", version.ref = "colorpicker" }

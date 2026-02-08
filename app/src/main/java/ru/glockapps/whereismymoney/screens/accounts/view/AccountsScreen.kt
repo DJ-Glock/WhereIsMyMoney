@@ -44,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
+import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
@@ -71,23 +72,32 @@ import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 @ExperimentalMaterial3Api
-fun AccountsScreen(navController: NavController, viewModel: AccountsViewModel = hiltViewModel()) {
+fun AccountsScreen(
+    navController: NavController,
+    roomBackup: RoomBackup,
+    viewModel: AccountsViewModel = hiltViewModel()
+) {
     val state: AccountsState by viewModel.state.collectAsState()
     val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
 
-    AccountsScreenContent(state, viewModel::onEvent, navigateTo)
+    AccountsScreenContent(state, viewModel::onEvent, navigateTo, roomBackup)
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "DiscouragedApi")
 @Composable
 @ExperimentalMaterial3Api
-fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit, navigateTo: (RoutingNames) -> Unit) {
+fun AccountsScreenContent(
+    state: AccountsState,
+    onEvent: (AccountEvent) -> Unit,
+    navigateTo: (RoutingNames) -> Unit,
+    roomBackup: RoomBackup?
+) {
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
             val titleName = stringResource(AppText.balance)
             val balance = state.totalBalance
             val balanceFormatted = PriceFormatter.formatPrice(balance, state.settings.defaultCurrency.symbol)
-            val title= "$titleName: $balanceFormatted"
+            val title = "$titleName: $balanceFormatted"
 
             BasicToolbar(title = title, actions = {
                 IconButton(onClick = {
@@ -97,7 +107,7 @@ fun AccountsScreenContent(state: AccountsState, onEvent: (AccountEvent) -> Unit,
                 }
 
                 if (state.showingScreenContextMenu) {
-                    ScreenContextMenu(state, onEvent, navigateTo)
+                    ScreenContextMenu(state, roomBackup!!, onEvent, navigateTo)
                 }
             })
 
@@ -621,6 +631,7 @@ fun AccountsScreenPreview() {
             ),
             onEvent = {},
             navigateTo = {},
+            roomBackup = null
         )
     }
 }
