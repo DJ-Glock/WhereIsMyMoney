@@ -7,12 +7,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import ru.glockapps.whereismymoney.R.string as AppText
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.main.RoutingNames
 
 @Composable
-fun ScreenContextMenu(state: AccountsState, onEvent: (AccountEvent) -> Unit, navigateTo: (RoutingNames) -> Unit) {
+fun ScreenContextMenu(state: AccountsState, roomBackup: RoomBackup, onEvent: (AccountEvent) -> Unit, navigateTo: (RoutingNames) -> Unit) {
     DropdownMenu(
         expanded = state.showingScreenContextMenu,
         onDismissRequest = { onEvent(AccountEvent.CloseScreenContextMenu) },
@@ -39,6 +40,18 @@ fun ScreenContextMenu(state: AccountsState, onEvent: (AccountEvent) -> Unit, nav
             onClick = {
                 navigateTo(RoutingNames.AccountGroupsScreen)
                 onEvent(AccountEvent.CloseScreenContextMenu)
+            },
+        )
+        // TODO: Move to settings screen
+        DropdownMenuItem(
+            text = {
+                Text(
+                    "Backup database",
+                    style = Typography.labelLarge,
+                )
+            },
+            onClick = {
+                onEvent(AccountEvent.BackupDatabase(roomBackup = roomBackup))
             },
         )
         if (state.reorderingMode) {

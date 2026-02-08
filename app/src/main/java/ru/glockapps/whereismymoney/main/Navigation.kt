@@ -6,6 +6,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
+import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountsScreen
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountScreen
 import ru.glockapps.whereismymoney.screens.accounts.group.AccountGroupsScreen
@@ -17,10 +18,10 @@ import ru.glockapps.whereismymoney.screens.transactions.view.TransactionsScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Navigation(navController: NavHostController) {
+fun Navigation(navController: NavHostController, roomBackup: RoomBackup) {
     NavHost(navController = navController, startDestination = RoutingNames.AccountsScreen) {
         composable<RoutingNames.AccountsScreen> {
-            AccountsScreen(navController)
+            AccountsScreen(navController, roomBackup)
         }
 
         composable<RoutingNames.AddAccountScreen> {

@@ -88,6 +88,7 @@ dependencies {
 
     // Database
     implementation(libs.androidx.room.ktx)
+    implementation(libs.room.backup)
     ksp(libs.androidx.room.compiler)
 
     // REST API client

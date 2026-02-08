@@ -39,6 +39,7 @@ import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
 import com.google.accompanist.permissions.rememberPermissionState
 import com.google.accompanist.permissions.shouldShowRationale
+import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import kotlinx.coroutines.CoroutineScope
 import ru.glockapps.whereismymoney.common.composable.PermissionDialog
 import ru.glockapps.whereismymoney.common.composable.RationaleDialog
@@ -51,7 +52,7 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 @ExperimentalMaterial3Api
-fun whereIsMyMoneyApp(viewModel: WhereIsMyMoneyViewModel = hiltViewModel()): WhereIsMyMoneyViewModel {
+fun whereIsMyMoneyApp(roomBackup: RoomBackup, viewModel: WhereIsMyMoneyViewModel = hiltViewModel()): WhereIsMyMoneyViewModel {
     val navController = rememberNavController()
     val appState = rememberAppState(navController = navController)
     var navigationState: RoutingNames by remember { mutableStateOf(RoutingNames.AccountsScreen) }
@@ -173,7 +174,7 @@ fun whereIsMyMoneyApp(viewModel: WhereIsMyMoneyViewModel = hiltViewModel()): Whe
                 },
                 content = { paddingValues ->
                     Box(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
-                        Navigation(navController)
+                        Navigation(navController, roomBackup)
                     }
                 }
             )
