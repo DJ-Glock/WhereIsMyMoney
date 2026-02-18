@@ -24,7 +24,7 @@ class WhereIsMyMoneyActivity : ComponentActivity() {
             .maxFileCount(5)
 
         setContent {
-            appViewModel = whereIsMyMoneyApp(roomBackup)
+            appViewModel = whereIsMyMoneyApp(roomBackup, applicationContext)
         }
     }
 

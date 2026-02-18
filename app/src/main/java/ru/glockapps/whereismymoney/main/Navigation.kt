@@ -1,5 +1,6 @@
 package ru.glockapps.whereismymoney.main
 
+import android.content.Context
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
@@ -18,10 +19,10 @@ import ru.glockapps.whereismymoney.screens.transactions.view.TransactionsScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Navigation(navController: NavHostController, roomBackup: RoomBackup) {
+fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appContext: Context) {
     NavHost(navController = navController, startDestination = RoutingNames.AccountsScreen) {
         composable<RoutingNames.AccountsScreen> {
-            AccountsScreen(navController, roomBackup)
+            AccountsScreen(navController, roomBackup, appContext)
         }
 
         composable<RoutingNames.AddAccountScreen> {

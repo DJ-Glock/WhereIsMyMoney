@@ -2,6 +2,7 @@ package ru.glockapps.whereismymoney.main
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.res.Resources
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
@@ -52,7 +53,11 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 @ExperimentalMaterial3Api
-fun whereIsMyMoneyApp(roomBackup: RoomBackup, viewModel: WhereIsMyMoneyViewModel = hiltViewModel()): WhereIsMyMoneyViewModel {
+fun whereIsMyMoneyApp(
+    roomBackup: RoomBackup,
+    appContext: Context,
+    viewModel: WhereIsMyMoneyViewModel = hiltViewModel()
+): WhereIsMyMoneyViewModel {
     val navController = rememberNavController()
     val appState = rememberAppState(navController = navController)
     var navigationState: RoutingNames by remember { mutableStateOf(RoutingNames.AccountsScreen) }
@@ -174,7 +179,7 @@ fun whereIsMyMoneyApp(roomBackup: RoomBackup, viewModel: WhereIsMyMoneyViewModel
                 },
                 content = { paddingValues ->
                     Box(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
-                        Navigation(navController, roomBackup)
+                        Navigation(navController, roomBackup, appContext)
                     }
                 }
             )
