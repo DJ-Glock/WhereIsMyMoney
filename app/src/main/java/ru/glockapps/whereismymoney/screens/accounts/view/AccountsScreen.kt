@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.screens.accounts.view
 
 import android.annotation.SuppressLint
+import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -75,12 +76,13 @@ import ru.glockapps.whereismymoney.R.string as AppText
 fun AccountsScreen(
     navController: NavController,
     roomBackup: RoomBackup,
+    appContext: Context,
     viewModel: AccountsViewModel = hiltViewModel()
 ) {
     val state: AccountsState by viewModel.state.collectAsState()
     val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
 
-    AccountsScreenContent(state, viewModel::onEvent, navigateTo, roomBackup)
+    AccountsScreenContent(state, viewModel::onEvent, navigateTo, appContext, roomBackup)
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "DiscouragedApi")
@@ -90,6 +92,7 @@ fun AccountsScreenContent(
     state: AccountsState,
     onEvent: (AccountEvent) -> Unit,
     navigateTo: (RoutingNames) -> Unit,
+    appContext: Context?,
     roomBackup: RoomBackup?
 ) {
     Scaffold {
@@ -107,7 +110,7 @@ fun AccountsScreenContent(
                 }
 
                 if (state.showingScreenContextMenu) {
-                    ScreenContextMenu(state, roomBackup!!, onEvent, navigateTo)
+                    ScreenContextMenu(state, roomBackup!!, onEvent, navigateTo, appContext!!)
                 }
             })
 
@@ -631,6 +634,7 @@ fun AccountsScreenPreview() {
             ),
             onEvent = {},
             navigateTo = {},
+            appContext = null,
             roomBackup = null
         )
     }

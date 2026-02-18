@@ -7,6 +7,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import ru.glockapps.whereismymoney.common.ext.restartApplication
+import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
+import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Account
@@ -182,8 +185,32 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
 
             is AccountEvent.BackupDatabase -> {
                 val roomBackup = event.roomBackup
-                roomBackup.backup()
-                // TODO: show confirmation and restart app if successful
+                val appContext = event.appContext
+
+                roomBackup.onCompleteListener { success, message, exitCode ->
+                    if (success) {
+                        appContext.restartApplication()
+                    } else {
+                        SnackbarManager.showMessage(
+                            SnackbarMessage.StringSnackbar("Unable to backup db. Code: $exitCode Error: $message")
+                        )
+                    }
+                }.backup()
+            }
+
+            is AccountEvent.RestoreDatabase -> {
+                val roomBackup = event.roomBackup
+                val appContext = event.appContext
+
+                roomBackup.onCompleteListener { success, message, exitCode ->
+                    if (success) {
+                        appContext.restartApplication()
+                    } else {
+                        SnackbarManager.showMessage(
+                            SnackbarMessage.StringSnackbar("Unable to restore db. Code: $exitCode Error: $message")
+                        )
+                    }
+                }.restore()
             }
         }
     }
