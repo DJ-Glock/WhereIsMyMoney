@@ -65,7 +65,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
     ) { state, parentCategory, childCategories, settings, fxRates ->
         state.copy(
             parentCategory = parentCategory,
-            childCategories = childCategories ?: emptyList(),
+            childCategories = childCategories?.sortedBy { it.position } ?: emptyList(),
             settings = settings,
             fxRates = fxRates
         )

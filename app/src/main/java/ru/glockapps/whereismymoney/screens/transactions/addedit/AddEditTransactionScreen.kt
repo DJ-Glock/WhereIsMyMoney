@@ -1194,7 +1194,7 @@ fun AddTransactionScreenContentPreview() {
         AddTransactionScreenContent(
             state = AddEditTransactionState(
                 amount = "123456${DECIMAL_SEPARATOR}19",
-                transactionType = TransactionType.TRANSFER,
+                transactionType = TransactionType.EXPENSE,
                 sourceAccount = Account(
                     1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
                     LocalDateTime.now(), null, false, 1, 2, DEFAULT_ACCOUNT_ICON_NAME, -35388679388135424,
