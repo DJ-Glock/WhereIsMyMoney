@@ -496,6 +496,7 @@ fun AccountsInGroup(
                         Column(
                             modifier = Modifier
                                 .fillMaxHeight()
+                                .padding(8.dp)
                                 .fillMaxWidth(0.15f),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center,
