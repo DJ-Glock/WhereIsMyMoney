@@ -56,13 +56,16 @@ import ru.glockapps.whereismymoney.R.string as AppText
 fun whereIsMyMoneyApp(
     roomBackup: RoomBackup,
     appContext: Context,
-    viewModel: WhereIsMyMoneyViewModel = hiltViewModel()
+    viewModel: WhereIsMyMoneyViewModel = hiltViewModel(),
 ): WhereIsMyMoneyViewModel {
     val navController = rememberNavController()
     val appState = rememberAppState(navController = navController)
     var navigationState: RoutingNames by remember { mutableStateOf(RoutingNames.AccountsScreen) }
 
-    viewModel.launchCatching { viewModel.getLatestFxRates() }
+    viewModel.launchCatching {
+        viewModel.getLatestFxRates()
+        viewModel.removeOldFxRates()
+    }
 
     WhereIsMyMoneyTheme {
         RequestNotificationPermissionDialog()
@@ -99,7 +102,7 @@ fun whereIsMyMoneyApp(
                             },
                             label = {
                                 Text(stringResource(AppText.accounts))
-                            }
+                            },
                         )
 
                         NavigationBarItem(
@@ -122,7 +125,7 @@ fun whereIsMyMoneyApp(
                             },
                             label = {
                                 Text(stringResource(AppText.categories))
-                            }
+                            },
                         )
 
                         NavigationBarItem(
@@ -145,7 +148,7 @@ fun whereIsMyMoneyApp(
                             },
                             label = {
                                 Text(stringResource(AppText.transactions))
-                            }
+                            },
                         )
 
                         NavigationBarItem(
@@ -173,7 +176,7 @@ fun whereIsMyMoneyApp(
                             },
                             label = {
                                 Text(stringResource(AppText.scheduled_transactions))
-                            }
+                            },
                         )
                     })
                 },
@@ -181,7 +184,7 @@ fun whereIsMyMoneyApp(
                     Box(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
                         Navigation(navController, roomBackup, appContext)
                     }
-                }
+                },
             )
         }
     }

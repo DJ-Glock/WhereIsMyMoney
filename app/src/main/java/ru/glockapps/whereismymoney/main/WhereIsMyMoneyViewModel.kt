@@ -46,8 +46,7 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
 
         if (ratesExist) {
             logger.info("FX rates for $previousDate are already in database.")
-        }
-        if (!ratesExist) {
+        } else {
             logger.info("No rates found for $previousDate, requesting data from FXRates API")
             val fxRatesData = FXRatesAPIClient().getRates(previousDate, baseCurrency.currencyCode).toMutableMap()
             // Workaround for RUB
@@ -69,8 +68,18 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
         }
     }
 
+    suspend fun removeOldFxRates() {
+        val oldDate = LocalDate.now().minusDays(FX_RATES_MAX_STORE_DAYS)
+        val oldFxRates = fxRateDao.getFxRatesBeforeDate(oldDate)
+        if (oldFxRates.isNotEmpty()) {
+            logger.info("Removing ${oldFxRates.size} old FX Rates before $oldDate")
+            fxRateDao.delete(oldFxRates)
+        }
+    }
+
     @Suppress("Unused")
     companion object {
         private val logger = Logger.getLogger(this::class.java.name)
+        private const val FX_RATES_MAX_STORE_DAYS = 90L
     }
 }

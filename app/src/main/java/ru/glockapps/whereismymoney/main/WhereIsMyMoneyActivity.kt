@@ -32,7 +32,10 @@ class WhereIsMyMoneyActivity : ComponentActivity() {
         super.onStart()
 
         appViewModel?.let { viewModel ->
-            viewModel.launchCatching { viewModel.getLatestFxRates() }
+            viewModel.launchCatching {
+                viewModel.getLatestFxRates()
+                viewModel.removeOldFxRates()
+            }
         }
     }
 }

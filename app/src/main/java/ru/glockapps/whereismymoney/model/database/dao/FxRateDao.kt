@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.model.database.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
@@ -20,9 +21,15 @@ interface FxRateDao {
     @Query("SELECT * FROM FX_RATE WHERE DATE = :date")
     suspend fun getFxRatesForDate(date: LocalDate): List<FxRate>
 
+    @Query("SELECT * FROM FX_RATE WHERE DATE < :date")
+    suspend fun getFxRatesBeforeDate(date: LocalDate): List<FxRate>
+
     @Insert
     suspend fun insert(fxRate: FxRate)
 
     @Insert
     suspend fun insert(fxRates: List<FxRate>)
+
+    @Delete
+    suspend fun delete(fxRates: List<FxRate>)
 }
