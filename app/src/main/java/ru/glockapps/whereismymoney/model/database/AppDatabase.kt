@@ -28,18 +28,20 @@ import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 
 @Database(
-    entities = [Account::class,
+    entities = [
+        Account::class,
         AccountGroup::class,
         Category::class,
         FxRate::class,
         Settings::class,
         ScheduledTransaction::class,
-        Transaction::class],
+        Transaction::class,
+    ],
     version = 3,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
-        AutoMigration(from = 2, to = 3)
-    ]
+        AutoMigration(from = 2, to = 3),
+    ],
 )
 @TypeConverters(
     AccountTypeConverter::class,
@@ -49,7 +51,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
     HolidayStrategyConverter::class,
     LocalDateTimeConverter::class,
     LocalDateConverter::class,
-    TransactionTypeConverter::class
+    TransactionTypeConverter::class,
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun accountDao(): AccountDao
@@ -57,7 +59,7 @@ abstract class AppDatabase : RoomDatabase() {
 
     abstract fun categoryDao(): CategoryDao
 
-    abstract fun fxRateDao() : FxRateDao
+    abstract fun fxRateDao(): FxRateDao
 
     abstract fun settingsDao(): SettingsDao
 
