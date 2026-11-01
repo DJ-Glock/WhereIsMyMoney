@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.getStartOfMonth
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import java.time.LocalDate
@@ -28,12 +29,27 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
     private val periodType = MutableStateFlow(StatisticsPeriodType.MONTHLY)
     private val categoryType = MutableStateFlow(CategoryType.EXPENSE)
 
+    /** Categories user deselected in the filter. Empty = all categories are shown. */
+    private val excludedCategoryIds = MutableStateFlow<Set<Int>>(emptySet())
+
     private val period = combine(selectedMonth, periodType) { month, periodType -> month to periodType }
+
+    private data class CategoryFilter(
+        val categoryType: CategoryType,
+        val excludedCategoryIds: Set<Int>,
+        val categories: List<Category>,
+    )
+
+    private val categoryFilter = combine(
+        categoryType,
+        excludedCategoryIds,
+        categoryDao.selectActiveParentCategories(),
+    ) { type, excluded, categories -> CategoryFilter(type, excluded, categories) }
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val state = combine(
         period,
-        categoryType,
+        categoryFilter,
         period.flatMapLatest { (month, periodType) ->
             categoryDao.selectActiveParentCategoriesWithSummary(
                 StatisticsState.periodStart(month, periodType),
@@ -46,13 +62,15 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
             }
         },
         settingsDao.selectSettings(),
-    ) { (month, periodType), type, categoriesAndAmounts, settings: Settings ->
+    ) { (month, periodType), filter, categoriesAndAmounts, settings: Settings ->
         StatisticsState(
             categoriesAndAmounts = categoriesAndAmounts,
             settings = settings,
             selectedMonth = month,
             periodType = periodType,
-            categoryType = type,
+            categoryType = filter.categoryType,
+            categories = filter.categories.sortedBy { it.position },
+            excludedCategoryIds = filter.excludedCategoryIds,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StatisticsState())
 
@@ -73,6 +91,12 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
             }
 
             is StatisticsEvent.SetPeriodType -> periodType.value = event.periodType
+
+            is StatisticsEvent.ApplyCategoryFilter -> excludedCategoryIds.update { excluded ->
+                // keep exclusions of the other category type untouched
+                val ofCurrentType = state.value.filterCategories.map { it.id }.toSet()
+                (excluded - ofCurrentType) + (ofCurrentType - event.selectedCategoryIds)
+            }
 
             is StatisticsEvent.SwitchCategoryType -> categoryType.update {
                 when (it) {

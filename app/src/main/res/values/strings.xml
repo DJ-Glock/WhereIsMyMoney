@@ -144,6 +144,9 @@
     <string name="statistics_no_incomes">No incomes</string>
     <string name="statistics_monthly">Monthly</string>
     <string name="statistics_yearly">Yearly</string>
+    <string name="statistics_filter_clear">Clear</string>
+    <string name="statistics_filter_all">All</string>
+    <string name="statistics_filter_apply">Apply</string>
 
     <string name="scheduled_transactions_full">Scheduled transactions</string>
     <string name="scheduled_transactions">Scheduled</string>
