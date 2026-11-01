@@ -86,11 +86,7 @@ fun whereIsMyMoneyApp(
                             selected = navigationState == RoutingNames.AccountsScreen,
                             onClick = {
                                 navigationState = RoutingNames.AccountsScreen
-                                navController.navigate(RoutingNames.AccountsScreen) {
-                                    navController.currentDestination?.route?.let { currentRoute ->
-                                        popUpTo(currentRoute) { inclusive = true }
-                                    }
-                                }
+                                navController.navigateToTab(RoutingNames.AccountsScreen)
                             },
                             icon = {
                                 Icon(
@@ -109,11 +105,7 @@ fun whereIsMyMoneyApp(
                             selected = navigationState == RoutingNames.CategoriesScreen,
                             onClick = {
                                 navigationState = RoutingNames.CategoriesScreen
-                                navController.navigate(RoutingNames.CategoriesScreen) {
-                                    navController.currentDestination?.route?.let { currentRoute ->
-                                        popUpTo(currentRoute) { inclusive = true }
-                                    }
-                                }
+                                navController.navigateToTab(RoutingNames.CategoriesScreen)
                             },
                             icon = {
                                 Icon(
@@ -132,11 +124,7 @@ fun whereIsMyMoneyApp(
                             selected = navigationState == RoutingNames.TransactionsScreen,
                             onClick = {
                                 navigationState = RoutingNames.TransactionsScreen
-                                navController.navigate(RoutingNames.TransactionsScreen) {
-                                    navController.currentDestination?.route?.let { currentRoute ->
-                                        popUpTo(currentRoute) { inclusive = true }
-                                    }
-                                }
+                                navController.navigateToTab(RoutingNames.TransactionsScreen)
                             },
                             icon = {
                                 Icon(
@@ -155,11 +143,7 @@ fun whereIsMyMoneyApp(
                             selected = navigationState == RoutingNames.ScheduledScreen,
                             onClick = {
                                 navigationState = RoutingNames.ScheduledScreen
-                                navController.navigate(RoutingNames.ScheduledScreen) {
-                                    navController.currentDestination?.route?.let { currentRoute ->
-                                        popUpTo(currentRoute) { inclusive = true }
-                                    }
-                                }
+                                navController.navigateToTab(RoutingNames.ScheduledScreen)
                             },
                             icon = {
                                 val tintColor =
