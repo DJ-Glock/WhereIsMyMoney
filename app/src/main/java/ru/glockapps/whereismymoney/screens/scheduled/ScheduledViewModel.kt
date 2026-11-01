@@ -16,6 +16,7 @@ import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
+import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
@@ -32,6 +33,8 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
     private val categoryDao = appDatabase.categoryDao()
     private val transactionDao = appDatabase.transactionDao()
     private val scheduledTransactionDao = appDatabase.scheduledTransactionDao()
+    private val fxRateDao = appDatabase.fxRateDao()
+    private val settingsDao = appDatabase.settingsDao()
 
     private val accounts = accountDao.selectAllAccounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -41,14 +44,24 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
     private val transactions = scheduledTransactionDao.selectAllTransactions()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
+    private val fxRates = fxRateDao.getLatestFxRates()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val settings = settingsDao.selectSettings()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
+
     private val _state = MutableStateFlow(ScheduledState())
-    val state = combine(
+    private val stateOne = combine(
         _state,
         accounts,
         categories,
-        transactions
-    ) { state, accounts, categories, transactions ->
-        state.copy(accounts = accounts, categories = categories, transactions = transactions)
+        transactions,
+        fxRates
+    ) { state, accounts, categories, transactions, fxRates ->
+        state.copy(accounts = accounts, categories = categories, transactions = transactions, fxRates = fxRates)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScheduledState())
+
+    val state = combine(stateOne, settings) { state, settings ->
+        state.copy(settings = settings)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScheduledState())
 
     fun onEvent(event: ScheduledEvent) {
