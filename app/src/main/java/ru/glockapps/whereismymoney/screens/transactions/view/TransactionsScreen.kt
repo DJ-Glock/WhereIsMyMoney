@@ -169,9 +169,8 @@ fun TransactionsScreenContent(
             LazyColumn(
                 state = listState,
                 verticalArrangement = Arrangement.SpaceBetween,
-                // fillMaxSize, so the swipe gesture works even when the list is empty / short
                 modifier = Modifier
-                    .fillMaxSize()
+                    .fillMaxWidth()
                     .nestedScroll(searchNestedScrollConnection),
             ) {
                 val groupedTransactions = state.groupedTransactions.toList()
