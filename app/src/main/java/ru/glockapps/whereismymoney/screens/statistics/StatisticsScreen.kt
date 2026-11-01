@@ -17,9 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,8 +47,9 @@ import androidx.navigation.NavController
 import ir.ehsannarmani.compose_charts.PieChart
 import ir.ehsannarmani.compose_charts.models.Pie
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
-import ru.glockapps.whereismymoney.common.composable.MonthSelector
+import ru.glockapps.whereismymoney.common.composable.PeriodSelector
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
@@ -98,16 +102,29 @@ fun StatisticsScreenContent(
 
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
-            BasicToolbar(title = "$typeName: ${PriceFormatter.formatPrice(total, currencySymbol)}")
-
-            MonthSelector(
-                selectedMonth = state.selectedMonth,
-                onPreviousMonth = { onEvent(StatisticsEvent.PreviousMonth) },
-                onNextMonth = { onEvent(StatisticsEvent.NextMonth) },
+            BasicToolbar(
+                title = "$typeName: ${PriceFormatter.formatPrice(total, currencySymbol)}",
+                actions = {
+                    PeriodTypeMenu(
+                        periodType = state.periodType,
+                        onSelect = { onEvent(StatisticsEvent.SetPeriodType(it)) },
+                    )
+                },
             )
 
-            // selection is reset when user switches month or category type
-            var selectedIndex: Int? by remember(state.selectedMonth, state.categoryType) { mutableStateOf(null) }
+            PeriodSelector(
+                title = when (state.periodType) {
+                    StatisticsPeriodType.MONTHLY -> formatToMonthAndYear(state.selectedMonth)
+                    StatisticsPeriodType.YEARLY -> state.selectedMonth.year.toString()
+                },
+                onPrevious = { onEvent(StatisticsEvent.PreviousPeriod) },
+                onNext = { onEvent(StatisticsEvent.NextPeriod) },
+            )
+
+            // selection is reset when user switches period or category type
+            var selectedIndex: Int? by remember(state.periodStart, state.periodEnd, state.categoryType) {
+                mutableStateOf(null)
+            }
             val toggleSelection = { index: Int -> selectedIndex = if (selectedIndex == index) null else index }
 
             val colors = categoriesAndAmounts.mapIndexed { index, (category, _) -> category.sliceColor(index) }
@@ -176,15 +193,47 @@ fun StatisticsScreenContent(
                         onClick = { toggleSelection(index) },
                         onOpenTransactions = {
                             navigateTo(
-                                RoutingNames.CategoryMonthTransactionsScreen(
+                                RoutingNames.CategoryPeriodTransactionsScreen(
                                     categoryId = category.id,
-                                    year = state.selectedMonth.year,
-                                    month = state.selectedMonth.monthValue,
+                                    dateFromEpochDay = state.periodStart.toEpochDay(),
+                                    dateToEpochDay = state.periodEnd.toEpochDay(),
                                 )
                             )
                         },
                     )
                 }
+            }
+        }
+    }
+}
+
+/** Calendar button in the toolbar with a dropdown to choose monthly / yearly statistics */
+@Composable
+private fun PeriodTypeMenu(
+    periodType: StatisticsPeriodType,
+    onSelect: (StatisticsPeriodType) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        IconButton(onClick = { expanded = true }) {
+            Icon(
+                painter = painterResource(AppIcon.ic_btn_calendar),
+                contentDescription = "",
+                modifier = Modifier.size(30.dp),
+            )
+        }
+
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            StatisticsPeriodType.entries.forEach { type ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(type.titleRes)) },
+                    leadingIcon = { RadioButton(selected = type == periodType, onClick = null) },
+                    onClick = {
+                        expanded = false
+                        onSelect(type)
+                    },
+                )
             }
         }
     }

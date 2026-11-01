@@ -83,7 +83,7 @@ import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_I
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
-import java.time.YearMonth
+import java.time.LocalDate
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
@@ -92,7 +92,8 @@ fun TransactionsScreen(
     navController: NavController,
     accountId: Int? = null,
     categoryId: Int? = null,
-    month: YearMonth? = null,
+    dateFrom: LocalDate? = null,
+    dateTo: LocalDate? = null,
     viewModel: TransactionsViewModel = hiltViewModel()
 ) {
     val state: TransactionsState by viewModel.state.collectAsState()
@@ -107,8 +108,8 @@ fun TransactionsScreen(
             accountId?.let { accountId ->
                 viewModel.onEvent(TransactionEvent.SetAccountId(accountId))
             }
-            month?.let { month ->
-                viewModel.onEvent(TransactionEvent.SetMonth(month))
+            if (dateFrom != null && dateTo != null) {
+                viewModel.onEvent(TransactionEvent.SetPeriod(dateFrom, dateTo))
             }
 
             viewLoaded = true

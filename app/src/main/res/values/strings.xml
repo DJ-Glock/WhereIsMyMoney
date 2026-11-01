@@ -142,6 +142,8 @@
     <string name="statistics">Statistics</string>
     <string name="statistics_no_expenses">No expenses</string>
     <string name="statistics_no_incomes">No incomes</string>
+    <string name="statistics_monthly">Monthly</string>
+    <string name="statistics_yearly">Yearly</string>
 
     <string name="scheduled_transactions_full">Scheduled transactions</string>
     <string name="scheduled_transactions">Scheduled</string>

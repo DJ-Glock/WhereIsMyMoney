@@ -17,7 +17,7 @@ import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
-import java.time.YearMonth
+import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
@@ -33,17 +33,23 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val sourceAccountId = MutableStateFlow<Int?>(null)
     private val categoryId = MutableStateFlow<Int?>(null)
-    private val month = MutableStateFlow<YearMonth?>(null)
+    /** Optional date range (inclusive): first = date from, second = date to */
+    private val period = MutableStateFlow<Pair<LocalDate, LocalDate>?>(null)
 
     private val searchQuery = MutableStateFlow("")
 
     private val _state = MutableStateFlow(TransactionsState())
 
-    private data class Filter(val accountId: Int?, val categoryId: Int?, val month: YearMonth?, val query: String)
+    private data class Filter(
+        val accountId: Int?,
+        val categoryId: Int?,
+        val period: Pair<LocalDate, LocalDate>?,
+        val query: String,
+    )
 
     /**
      * Single source of transactions for the screen. When the search query is long enough,
-     * the SQL search is used (scoped to the account/category/month filter, if any);
+     * the SQL search is used (scoped to the account/category/period filter, if any);
      * otherwise falls back to the regular category/account/all queries.
      * All filtering is done in SQL.
      */
@@ -51,16 +57,16 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
     private val transactions = combine(
         sourceAccountId,
         categoryId,
-        month,
+        period,
         searchQuery
             .map { it.trim() }
             // Debounce only real searches, so initial load and clearing the field are instant
             .debounce { if (it.length >= MIN_SEARCH_QUERY_LENGTH) SEARCH_DEBOUNCE_MS else 0L }
             .distinctUntilChanged(),
-    ) { accountId, categoryId, month, query -> Filter(accountId, categoryId, month, query) }
-        .flatMapLatest { (accountId, categoryId, month, query) ->
-            val dateFrom = month?.atDay(1)
-            val dateTo = month?.atEndOfMonth()
+    ) { accountId, categoryId, period, query -> Filter(accountId, categoryId, period, query) }
+        .flatMapLatest { (accountId, categoryId, period, query) ->
+            val dateFrom = period?.first
+            val dateTo = period?.second
             when {
                 query.length >= MIN_SEARCH_QUERY_LENGTH ->
                     transactionDao.searchTransactions(query.toLikePattern(), accountId, categoryId, dateFrom, dateTo)
@@ -90,8 +96,8 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                 categoryId.value = event.categoryId
             }
 
-            is TransactionEvent.SetMonth -> {
-                month.value = event.month
+            is TransactionEvent.SetPeriod -> {
+                period.value = event.dateFrom to event.dateTo
             }
 
             is TransactionEvent.SetSearchQuery -> {

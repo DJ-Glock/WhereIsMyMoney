@@ -24,7 +24,11 @@ sealed class RoutingNames {
     data class CategoryTransactionsScreen(val categoryId: Int) : RoutingNames()
 
     @Serializable
-    data class CategoryMonthTransactionsScreen(val categoryId: Int, val year: Int, val month: Int) : RoutingNames()
+    data class CategoryPeriodTransactionsScreen(
+        val categoryId: Int,
+        val dateFromEpochDay: Long,
+        val dateToEpochDay: Long,
+    ) : RoutingNames()
 
     @Serializable
     object TransactionsScreen : RoutingNames()
