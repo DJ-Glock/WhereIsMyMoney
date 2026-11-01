@@ -162,6 +162,25 @@ fun whereIsMyMoneyApp(
                                 Text(stringResource(AppText.scheduled_transactions))
                             },
                         )
+
+                        NavigationBarItem(
+                            selected = navigationState == RoutingNames.StatisticsScreen,
+                            onClick = {
+                                navigationState = RoutingNames.StatisticsScreen
+                                navController.navigateToTab(RoutingNames.StatisticsScreen)
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(AppIcon.ic_btn_statistics),
+                                    contentDescription = "",
+                                    modifier = Modifier.size(32.dp),
+                                    tint = colorScheme.primary,
+                                )
+                            },
+                            label = {
+                                Text(stringResource(AppText.statistics))
+                            },
+                        )
                     })
                 },
                 content = { paddingValues ->

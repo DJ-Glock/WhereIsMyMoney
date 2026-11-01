@@ -29,6 +29,8 @@ roomBackupVersion = "1.1.0"
 
 # Other
 colorpicker = "1.1.2"
+# 0.2.5+ requires Kotlin 2.3 / Compose 1.10 - upgrade together with kotlin
+composeCharts = "0.2.0"
 
 # Testing
 junitJupiter = "5.13.4"
@@ -71,6 +73,7 @@ room-backup = { group = "de.raphaelebner", name = "roomdatabasebackup", version.
 
 # Other
 compose-colorpicker = { module = "com.github.skydoves:colorpicker-compose", version.ref = "colorpicker" }
+compose-charts = { module = "io.github.ehsannarmani:compose-charts", version.ref = "composeCharts" }
 
 # Testing
 junit = { group = "junit", name = "junit", version.ref = "junit" }

@@ -76,6 +76,7 @@ dependencies {
     debugImplementation(libs.androidx.ui.test.manifest)
     implementation(libs.androidx.appcompat)
     implementation(libs.compose.colorpicker)
+    implementation(libs.compose.charts)
 
     // Navigation
     implementation(libs.androidx.navigation)

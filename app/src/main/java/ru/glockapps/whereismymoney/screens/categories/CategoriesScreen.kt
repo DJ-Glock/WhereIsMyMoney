@@ -33,8 +33,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
+import ru.glockapps.whereismymoney.common.composable.MonthSelector
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
@@ -106,42 +106,11 @@ fun CategoriesScreenContent(
                     }
                 })
 
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(color = colorScheme.primaryContainer),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = {
-                        onEvent(CategoriesEvent.PreviousMonth)
-                    }) {
-                        Icon(
-                            painterResource(AppIcon.ic_btn_left),
-                            contentDescription = "",
-                            modifier = Modifier.size(30.dp),
-                            tint = colorScheme.primary
-                        )
-                    }
-
-                    val monthTitle = formatToMonthAndYear(state.selectedMonth)
-                    Text(
-                        text = monthTitle,
-                        style = Typography.titleLarge,
-                        color = colorScheme.primary
-                    )
-
-                    IconButton(onClick = {
-                        onEvent(CategoriesEvent.NextMonth)
-                    }) {
-                        Icon(
-                            painterResource(AppIcon.ic_btn_right),
-                            contentDescription = "",
-                            modifier = Modifier.size(30.dp),
-                            tint = colorScheme.primary
-                        )
-                    }
-                }
+                MonthSelector(
+                    selectedMonth = state.selectedMonth,
+                    onPreviousMonth = { onEvent(CategoriesEvent.PreviousMonth) },
+                    onNextMonth = { onEvent(CategoriesEvent.NextMonth) },
+                )
 
                 val categoriesAndAmounts = when (state.categoryType) {
                     CategoryType.EXPENSE -> state.expenseCategoriesAndAmounts.entries.toList()

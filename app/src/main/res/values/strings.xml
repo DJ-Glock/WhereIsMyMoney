@@ -139,6 +139,10 @@
     <string name="transactions_search_hint">Search</string>
     <string name="transactions_search_clear">Clear search</string>
 
+    <string name="statistics">Statistics</string>
+    <string name="statistics_no_expenses">No expenses</string>
+    <string name="statistics_no_incomes">No incomes</string>
+
     <string name="scheduled_transactions_full">Scheduled transactions</string>
     <string name="scheduled_transactions">Scheduled</string>
     <string name="scheduled_confirm">Confirm</string>
