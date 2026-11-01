@@ -27,6 +27,30 @@ interface TransactionDao {
     )
     fun selectCategoryTransactions(categoryId: Int): Flow<List<Transaction>>
 
+    @Query(
+        """
+        SELECT T.* FROM TRANSACTIONS T
+        LEFT JOIN CATEGORY C ON C.ID = T.CATEGORY_ID
+        LEFT JOIN ACCOUNT A ON A.ID = T.ACCOUNT_ID
+        LEFT JOIN ACCOUNT TA ON TA.ID = T.TARGET_ACCOUNT_ID
+        WHERE (
+            CAST(T.TARGET_AMOUNT AS TEXT) LIKE :pattern ESCAPE '\'
+            OR CAST(T.SOURCE_AMOUNT AS TEXT) LIKE :pattern ESCAPE '\'
+            OR LOWER(T.COMMENT) LIKE :pattern ESCAPE '\'
+            OR LOWER(C.NAME) LIKE :pattern ESCAPE '\'
+            OR LOWER(A.NAME) LIKE :pattern ESCAPE '\'
+            OR LOWER(TA.NAME) LIKE :pattern ESCAPE '\'
+        )
+        AND (:accountId IS NULL OR T.ACCOUNT_ID = :accountId OR T.TARGET_ACCOUNT_ID = :accountId)
+        AND (:categoryId IS NULL OR T.CATEGORY_ID IN (
+            SELECT ID FROM CATEGORY WHERE PARENT_CATEGORY_ID = :categoryId
+            UNION
+            SELECT :categoryId
+        ))
+    """
+    )
+    fun searchTransactions(pattern: String, accountId: Int?, categoryId: Int?): Flow<List<Transaction>>
+
     @Query("SELECT * FROM TRANSACTIONS WHERE id = :id")
     fun selectTransactionById(id: Int): Flow<Transaction>
 

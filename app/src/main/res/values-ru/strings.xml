@@ -136,6 +136,8 @@
     <string name="transactions">Операции</string>
     <string name="transactions_remove_title">Удаление операции</string>
     <string name="transactions_remove_description">Операция будет удалена навсегда.</string>
+    <string name="transactions_search_hint">Поиск</string>
+    <string name="transactions_search_clear">Очистить поиск</string>
 
     <string name="scheduled_transactions_full">Запланированные операции</string>
     <string name="scheduled_transactions">Планы</string>

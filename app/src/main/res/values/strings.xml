@@ -136,6 +136,8 @@
     <string name="transactions">Transactions</string>
     <string name="transactions_remove_title">Transaction removal</string>
     <string name="transactions_remove_description">Transaction will be removed forever.</string>
+    <string name="transactions_search_hint">Search</string>
+    <string name="transactions_search_clear">Clear search</string>
 
     <string name="scheduled_transactions_full">Scheduled transactions</string>
     <string name="scheduled_transactions">Scheduled</string>

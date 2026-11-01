@@ -1,6 +1,11 @@
 package ru.glockapps.whereismymoney.screens.transactions.view
 
 import android.annotation.SuppressLint
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -15,12 +20,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,13 +42,21 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -50,6 +71,7 @@ import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMont
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
+import ru.glockapps.whereismymoney.common.ui.Constants.DEFAULT_MAX_TEXT_FIELD_LENGTH
 import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.main.getStringResourceId
@@ -99,11 +121,59 @@ fun TransactionsScreenContent(
     onEvent: (TransactionEvent) -> Unit,
     navigateTo: (RoutingNames) -> Unit
 ) {
+    val listState = rememberLazyListState()
+    val focusManager = LocalFocusManager.current
+    var searchVisible by rememberSaveable { mutableStateOf(state.searchQuery.isNotEmpty()) }
+    // Read inside the nested scroll callbacks, so the connection itself doesn't need to be recreated
+    val currentSearchQuery by rememberUpdatedState(state.searchQuery)
+
+    val searchNestedScrollConnection = remember(listState) {
+        object : NestedScrollConnection {
+            // Swipe up while the list is at the top -> hide the search field
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                val listAtTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+                if (source == NestedScrollSource.UserInput && available.y < 0 && listAtTop &&
+                    searchVisible && currentSearchQuery.isEmpty()
+                ) {
+                    searchVisible = false
+                    focusManager.clearFocus()
+                }
+                return Offset.Zero
+            }
+
+            // Swipe down that the list couldn't consume (it is already at the top) -> show the search field
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y > 0 && !searchVisible) {
+                    searchVisible = true
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
             BasicToolbar(title = AppText.transactions)
 
-            LazyColumn(verticalArrangement = Arrangement.SpaceBetween) {
+            AnimatedVisibility(
+                visible = searchVisible,
+                enter = expandVertically() + fadeIn(),
+                exit = shrinkVertically() + fadeOut(),
+            ) {
+                TransactionsSearchField(
+                    query = state.searchQuery,
+                    onQueryChange = { onEvent(TransactionEvent.SetSearchQuery(it)) },
+                )
+            }
+
+            LazyColumn(
+                state = listState,
+                verticalArrangement = Arrangement.SpaceBetween,
+                // fillMaxSize, so the swipe gesture works even when the list is empty / short
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(searchNestedScrollConnection),
+            ) {
                 val groupedTransactions = state.groupedTransactions.toList()
                 groupedTransactions.forEach { (date, transactions) ->
                     item {
@@ -156,6 +226,28 @@ fun TransactionsScreenContent(
             timer = 0
         )
     }
+}
+
+@Composable
+fun TransactionsSearchField(query: String, onQueryChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = { onQueryChange(it.take(DEFAULT_MAX_TEXT_FIELD_LENGTH)) },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp, vertical = 4.dp),
+        singleLine = true,
+        placeholder = { Text(stringResource(AppText.transactions_search_hint), style = Typography.bodyLarge) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQueryChange("") }) {
+                    Icon(Icons.Default.Clear, contentDescription = stringResource(AppText.transactions_search_clear))
+                }
+            }
+        },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+    )
 }
 
 @Composable

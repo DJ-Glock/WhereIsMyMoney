@@ -10,6 +10,8 @@ data class TransactionsState(
     val accounts: List<Account> = emptyList(),
     val categories: List<Category> = emptyList(),
 
+    val searchQuery: String = "",
+
     val selectedTransaction: Transaction? = null,
     val showingContextMenu: Boolean = false,
     val removingTransaction: Boolean = false
