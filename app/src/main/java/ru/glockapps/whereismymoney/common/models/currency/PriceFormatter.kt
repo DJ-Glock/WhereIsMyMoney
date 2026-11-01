@@ -33,7 +33,8 @@ object PriceFormatter {
             locale == Locale.CANADA ||
             COUNTRIES_WITH_SYMBOL_BEFORE_PRICE.any { it == locale.country }
         ) {
-            "$symbol$price"
+            // Keep minus sign before the symbol: -€200.00 instead of €-200.00
+            if (price.startsWith("-")) "-$symbol${price.removePrefix("-")}" else "$symbol$price"
         } else {
             "$price $symbol"
         }

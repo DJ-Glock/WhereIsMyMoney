@@ -83,10 +83,23 @@ fun ScheduledScreenContent(
                 val groupedTransactions = state.transactionsGrouped.toList()
                 groupedTransactions.forEach { (groupName, transactions) ->
                     item {
-                        Row(modifier = Modifier.padding(horizontal = 4.dp)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
                                 text = stringResource(getStringResourceId(groupName.name)),
                                 style = Typography.titleMedium
+                            )
+
+                            val total = state.sumUp(transactions)
+                            Text(
+                                text = PriceFormatter.formatPrice(total, state.settings.defaultCurrency.symbol),
+                                style = Typography.titleMedium,
+                                color = if (total < 0) Color.Red else DarkGreen
                             )
                         }
                     }
