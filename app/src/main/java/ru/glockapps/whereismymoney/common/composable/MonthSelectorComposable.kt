@@ -26,6 +26,19 @@ fun MonthSelector(
     onPreviousMonth: () -> Unit,
     onNextMonth: () -> Unit,
 ) {
+    PeriodSelector(
+        title = formatToMonthAndYear(selectedMonth),
+        onPrevious = onPreviousMonth,
+        onNext = onNextMonth,
+    )
+}
+
+@Composable
+fun PeriodSelector(
+    title: String,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -33,7 +46,7 @@ fun MonthSelector(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onPreviousMonth) {
+        IconButton(onClick = onPrevious) {
             Icon(
                 painterResource(AppIcon.ic_btn_left),
                 contentDescription = "",
@@ -43,12 +56,12 @@ fun MonthSelector(
         }
 
         Text(
-            text = formatToMonthAndYear(selectedMonth),
+            text = title,
             style = Typography.titleLarge,
             color = colorScheme.primary
         )
 
-        IconButton(onClick = onNextMonth) {
+        IconButton(onClick = onNext) {
             Icon(
                 painterResource(AppIcon.ic_btn_right),
                 contentDescription = "",

@@ -18,7 +18,7 @@ import ru.glockapps.whereismymoney.screens.scheduled.ScheduledScreen
 import ru.glockapps.whereismymoney.screens.statistics.StatisticsScreen
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddTransactionScreen
 import ru.glockapps.whereismymoney.screens.transactions.view.TransactionsScreen
-import java.time.YearMonth
+import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -112,9 +112,14 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
             TransactionsScreen(navController, categoryId = args.categoryId)
         }
 
-        composable<RoutingNames.CategoryMonthTransactionsScreen> {
-            val args = it.toRoute<RoutingNames.CategoryMonthTransactionsScreen>()
-            TransactionsScreen(navController, categoryId = args.categoryId, month = YearMonth.of(args.year, args.month))
+        composable<RoutingNames.CategoryPeriodTransactionsScreen> {
+            val args = it.toRoute<RoutingNames.CategoryPeriodTransactionsScreen>()
+            TransactionsScreen(
+                navController,
+                categoryId = args.categoryId,
+                dateFrom = LocalDate.ofEpochDay(args.dateFromEpochDay),
+                dateTo = LocalDate.ofEpochDay(args.dateToEpochDay),
+            )
         }
 
         composable<RoutingNames.TransactionsScreen> {
