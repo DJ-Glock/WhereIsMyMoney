@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.common.composable
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -28,7 +29,7 @@ fun DropdownSelector(
     selection: DropdownListItem,
     modifier: Modifier,
     colors: TextFieldColors = TextFieldDefaults.colors(),
-    onNewValue: (DropdownListItem) -> Unit
+    onNewValue: (DropdownListItem) -> Unit,
 ) {
     var isExpanded by remember { mutableStateOf(false) }
 
@@ -39,13 +40,14 @@ fun DropdownSelector(
     ) {
         TextField(
             modifier = Modifier
-                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true),
+                .menuAnchor(MenuAnchorType.PrimaryNotEditable, true)
+                .fillMaxWidth(),
             readOnly = true,
             value = selection.key,
             onValueChange = {},
             label = { Text(stringResource(label), style = Typography.bodySmall) },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(isExpanded) },
-            colors = colors
+            colors = colors,
         )
 
         ExposedDropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
