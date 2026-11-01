@@ -3,6 +3,7 @@ package ru.glockapps.whereismymoney.main
 import android.content.Context
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,7 +21,14 @@ import ru.glockapps.whereismymoney.screens.transactions.view.TransactionsScreen
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appContext: Context) {
-    NavHost(navController = navController, startDestination = RoutingNames.AccountsScreen) {
+    NavHost(
+        navController = navController,
+        startDestination = RoutingNames.AccountsScreen,
+        enterTransition = { appEnterTransition() },
+        exitTransition = { appExitTransition() },
+        popEnterTransition = { appPopEnterTransition() },
+        popExitTransition = { appPopExitTransition() },
+    ) {
         composable<RoutingNames.AccountsScreen> {
             AccountsScreen(navController, roomBackup, appContext)
         }
@@ -109,5 +117,27 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
         composable<RoutingNames.ScheduledScreen> {
             ScheduledScreen(navController)
         }
+    }
+}
+
+/**
+ * Switches bottom-bar tab. The screen being left is popped (as before), but when it is a tab
+ * its state (ViewModel, scroll position, etc.) is saved and restored when user comes back.
+ * So switching tabs doesn't rebuild the screen from scratch and content doesn't "pop in"
+ * after the transition animation.
+ */
+fun NavHostController.navigateToTab(route: RoutingNames) {
+    val current = currentDestination
+    if (current?.hasRoute(route::class) == true) return
+
+    navigate(route) {
+        current?.let { destination ->
+            popUpTo(destination.id) {
+                inclusive = true
+                saveState = destination.isTab()
+            }
+        }
+        launchSingleTop = true
+        restoreState = true
     }
 }
