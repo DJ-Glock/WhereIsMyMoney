@@ -15,10 +15,26 @@ data class StatisticsState(
     val selectedMonth: LocalDate = LocalDate.now().withDayOfMonth(1),
     val periodType: StatisticsPeriodType = StatisticsPeriodType.MONTHLY,
     val categoryType: CategoryType = CategoryType.EXPENSE,
+    /** All active parent categories (both types), for the filter */
+    val categories: List<Category> = emptyList(),
+    /** Categories deselected in the filter */
+    val excludedCategoryIds: Set<Int> = emptySet(),
 ) {
-    /** Categories of the currently selected [categoryType] */
+    /** Categories of the currently selected [categoryType] that are not filtered out */
     val shownCategoriesAndAmounts: List<Pair<Category, Double>>
-        get() = categoriesAndAmounts.filter { it.first.type == categoryType }
+        get() = categoriesAndAmounts.filter { it.first.type == categoryType && it.first.id !in excludedCategoryIds }
+
+    /** Categories of the current [categoryType] offered in the filter dropdown */
+    val filterCategories: List<Category>
+        get() = categories.filter { it.type == categoryType }
+
+    /** Ids of [filterCategories] currently selected in the filter */
+    val selectedFilterCategoryIds: Set<Int>
+        get() = filterCategories.map { it.id }.filter { it !in excludedCategoryIds }.toSet()
+
+    /** True when some categories of the current type are hidden by the filter */
+    val filterActive: Boolean
+        get() = filterCategories.any { it.id in excludedCategoryIds }
 
     val total: Double
         get() = shownCategoriesAndAmounts.sumOf { it.second }

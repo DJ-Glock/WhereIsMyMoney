@@ -11,20 +11,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,6 +54,7 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.PeriodSelector
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
+import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
@@ -105,6 +110,12 @@ fun StatisticsScreenContent(
             BasicToolbar(
                 title = "$typeName: ${PriceFormatter.formatPrice(total, currencySymbol)}",
                 actions = {
+                    CategoryFilterMenu(
+                        categories = state.filterCategories,
+                        selectedCategoryIds = state.selectedFilterCategoryIds,
+                        filterActive = state.filterActive,
+                        onApply = { onEvent(StatisticsEvent.ApplyCategoryFilter(it)) },
+                    )
                     PeriodTypeMenu(
                         periodType = state.periodType,
                         onSelect = { onEvent(StatisticsEvent.SetPeriodType(it)) },
@@ -129,8 +140,9 @@ fun StatisticsScreenContent(
 
             val colors = categoriesAndAmounts.mapIndexed { index, (category, _) -> category.sliceColor(index) }
             val pies = when {
-                // Empty grey ring, so that center (and switching to the other type) is still available
+                // Empty gray ring, so that center (and switching to the other type) is still available
                 categoriesAndAmounts.isEmpty() -> listOf(Pie(data = 1.0, color = colorScheme.surfaceContainerHigh))
+
                 else -> categoriesAndAmounts.mapIndexed { index, (category, amount) ->
                     Pie(
                         label = category.name,
@@ -169,12 +181,14 @@ fun StatisticsScreenContent(
                         categoryType = state.categoryType,
                         title = when {
                             selected != null -> selected.first.name
+
                             categoriesAndAmounts.isEmpty() -> stringResource(
                                 when (state.categoryType) {
                                     CategoryType.EXPENSE -> AppText.statistics_no_expenses
                                     CategoryType.INCOME -> AppText.statistics_no_incomes
-                                }
+                                },
                             )
+
                             else -> typeName
                         },
                         amountText = PriceFormatter.formatPrice(selected?.second ?: total, currencySymbol),
@@ -197,7 +211,7 @@ fun StatisticsScreenContent(
                                     categoryId = category.id,
                                     dateFromEpochDay = state.periodStart.toEpochDay(),
                                     dateToEpochDay = state.periodEnd.toEpochDay(),
-                                )
+                                ),
                             )
                         },
                     )
@@ -207,12 +221,110 @@ fun StatisticsScreenContent(
     }
 }
 
+/**
+ * Filter button in the toolbar with a dropdown to choose which categories are shown.
+ * Selection is a draft until user presses Apply; dismissing the dropdown discards it.
+ */
+@Composable
+private fun CategoryFilterMenu(
+    categories: List<Category>,
+    selectedCategoryIds: Set<Int>,
+    filterActive: Boolean,
+    onApply: (Set<Int>) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf(emptySet<Int>()) }
+
+    Box {
+        IconButton(onClick = {
+            draft = selectedCategoryIds
+            expanded = true
+        }) {
+            Icon(
+                painter = painterResource(AppIcon.ic_btn_filter),
+                contentDescription = "",
+                modifier = Modifier.size(26.dp),
+                tint = if (filterActive) Gold else colorScheme.primary,
+            )
+        }
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+            modifier = Modifier.width(300.dp),
+        ) {
+            // Only the list scrolls, buttons always stay visible below it
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                categories.forEach { category ->
+                    val selected = category.id in draft
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = category.name,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        leadingIcon = {
+                            Image(
+                                painter = painterResource(getResourceId(category.iconNameOrDefault())),
+                                contentDescription = "",
+                                modifier = Modifier.size(28.dp),
+                            )
+                        },
+                        trailingIcon = {
+                            if (selected) {
+                                Icon(
+                                    painter = painterResource(AppIcon.ic_btn_check),
+                                    contentDescription = "",
+                                    modifier = Modifier.size(20.dp),
+                                    tint = colorScheme.primary,
+                                )
+                            } else {
+                                Spacer(Modifier.size(20.dp))
+                            }
+                        },
+                        onClick = { draft = if (selected) draft - category.id else draft + category.id },
+                    )
+                }
+            }
+
+            HorizontalDivider()
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextButton(onClick = { draft = emptySet() }) {
+                    Text(stringResource(AppText.statistics_filter_clear))
+                }
+                TextButton(onClick = { draft = categories.map { it.id }.toSet() }) {
+                    Text(stringResource(AppText.statistics_filter_all))
+                }
+                TextButton(
+                    // nothing to show with an empty selection
+                    enabled = draft.isNotEmpty(),
+                    onClick = {
+                        onApply(draft)
+                        expanded = false
+                    },
+                ) {
+                    Text(stringResource(AppText.statistics_filter_apply))
+                }
+            }
+        }
+    }
+}
+
 /** Calendar button in the toolbar with a dropdown to choose monthly / yearly statistics */
 @Composable
-private fun PeriodTypeMenu(
-    periodType: StatisticsPeriodType,
-    onSelect: (StatisticsPeriodType) -> Unit,
-) {
+private fun PeriodTypeMenu(periodType: StatisticsPeriodType, onSelect: (StatisticsPeriodType) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
 
     Box {
@@ -262,7 +374,7 @@ private fun ChartCenter(
                 when (categoryType) {
                     CategoryType.EXPENSE -> AppIcon.ic_btn_expense
                     CategoryType.INCOME -> AppIcon.ic_btn_income
-                }
+                },
             ),
             contentDescription = "",
             modifier = Modifier.size(24.dp),
@@ -313,21 +425,17 @@ private fun LegendRow(
     ) {
         Box(
             modifier = Modifier
-                .size(12.dp)
+                .size(40.dp)
                 .clip(CircleShape)
-                .background(color)
-        )
-        val iconName = category.iconName.ifEmpty {
-            when (category.type) {
-                CategoryType.EXPENSE -> DEFAULT_EXPENSE_ICON_NAME
-                CategoryType.INCOME -> DEFAULT_INCOME_ICON_NAME
-            }
+                .background(color),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                painter = painterResource(getResourceId(category.iconNameOrDefault())),
+                contentDescription = "",
+                modifier = Modifier.size(26.dp),
+            )
         }
-        Image(
-            painter = painterResource(getResourceId(iconName)),
-            contentDescription = "",
-            modifier = Modifier.size(28.dp),
-        )
         Text(
             text = category.name,
             style = Typography.bodyLarge,
@@ -351,6 +459,13 @@ private fun LegendRow(
     Spacer(Modifier.size(2.dp))
 }
 
+private fun Category.iconNameOrDefault(): String = iconName.ifEmpty {
+    when (type) {
+        CategoryType.EXPENSE -> DEFAULT_EXPENSE_ICON_NAME
+        CategoryType.INCOME -> DEFAULT_INCOME_ICON_NAME
+    }
+}
+
 private fun Category.sliceColor(index: Int): Color = when (colorLong) {
     0L -> FallbackSliceColors[index % FallbackSliceColors.size]
     else -> color
@@ -369,7 +484,11 @@ fun StatisticsScreenPreview() {
                 categoriesAndAmounts = listOf(
                     Category(name = "Food", iconName = "ic_exp_grocery", colorLong = Color.Gray.toColorLong()) to 587.0,
                     Category(name = "Utilities", iconName = "ic_exp_electrical_services") to 678.0,
-                    Category(name = "Car", iconName = "ic_exp_directions_car", colorLong = Color.Red.toColorLong()) to 200.0,
+                    Category(
+                        name = "Car",
+                        iconName = "ic_exp_directions_car",
+                        colorLong = Color.Red.toColorLong(),
+                    ) to 200.0,
                     Category(name = "Restaurants", iconName = "ic_exp_restaurant") to 33.0,
                     Category(name = "Salary", type = CategoryType.INCOME) to 3000.0,
                 ).sortedByDescending { it.second },
