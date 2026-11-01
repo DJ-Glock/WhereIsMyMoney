@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "deny": [
+      "Bash(git push *)",
+      "Bash(git pull *)",
+      "Bash(git clone *)",
+      "Bash(git ls-remote *)",
+      "Bash(git remote *)",
+      "Bash(git * origin/*)",
+      "Bash(git * refs/remotes/*)",
+      "Bash(git * --set-upstream-to*)",
+      "Bash(git * -u origin *)",
+      "Bash(git branch -r *)",
+      "Bash(git branch --remotes *)",
+      "Bash(git branch -a *)",
+      "Bash(git branch --all *)",
+      "Bash(git submodule update *)",
+      "Bash(git * --track *)",
+      "Bash(gh *)",
+      "PowerShell(git push *)",
+      "PowerShell(git pull *)",
+      "PowerShell(git clone *)",
+      "PowerShell(git ls-remote *)",
+      "PowerShell(git remote *)",
+      "PowerShell(git * origin/*)",
+      "PowerShell(git * refs/remotes/*)",
+      "PowerShell(git * --set-upstream-to*)",
+      "PowerShell(git * -u origin *)",
+      "PowerShell(git branch -r *)",
+      "PowerShell(git branch --remotes *)",
+      "PowerShell(git branch -a *)",
+      "PowerShell(git branch --all *)",
+      "PowerShell(git submodule update *)",
+      "PowerShell(git * --track *)",
+      "PowerShell(gh *)"
+    ],
+    "disableBypassPermissionsMode": "disable"
+  }
+}
