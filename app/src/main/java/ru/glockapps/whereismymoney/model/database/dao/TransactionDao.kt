@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import java.time.LocalDate
 
 @Dao
 interface TransactionDao {
@@ -29,6 +30,23 @@ interface TransactionDao {
 
     @Query(
         """
+        SELECT * FROM TRANSACTIONS
+        WHERE CREATION_DATE BETWEEN :dateFrom AND :dateTo
+        AND CATEGORY_ID IN (
+            SELECT ID FROM CATEGORY WHERE PARENT_CATEGORY_ID = :categoryId
+            UNION
+            SELECT :categoryId
+        )
+    """
+    )
+    fun selectCategoryTransactionsForPeriod(
+        categoryId: Int,
+        dateFrom: LocalDate,
+        dateTo: LocalDate,
+    ): Flow<List<Transaction>>
+
+    @Query(
+        """
         SELECT T.* FROM TRANSACTIONS T
         LEFT JOIN CATEGORY C ON C.ID = T.CATEGORY_ID
         LEFT JOIN ACCOUNT A ON A.ID = T.ACCOUNT_ID
@@ -47,9 +65,17 @@ interface TransactionDao {
             UNION
             SELECT :categoryId
         ))
+        AND (:dateFrom IS NULL OR T.CREATION_DATE >= :dateFrom)
+        AND (:dateTo IS NULL OR T.CREATION_DATE <= :dateTo)
     """
     )
-    fun searchTransactions(pattern: String, accountId: Int?, categoryId: Int?): Flow<List<Transaction>>
+    fun searchTransactions(
+        pattern: String,
+        accountId: Int?,
+        categoryId: Int?,
+        dateFrom: LocalDate? = null,
+        dateTo: LocalDate? = null,
+    ): Flow<List<Transaction>>
 
     @Query("SELECT * FROM TRANSACTIONS WHERE id = :id")
     fun selectTransactionById(id: Int): Flow<Transaction>

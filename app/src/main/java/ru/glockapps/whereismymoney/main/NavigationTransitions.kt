@@ -20,6 +20,7 @@ private val tabRoutes = listOf(
     RoutingNames.CategoriesScreen::class,
     RoutingNames.TransactionsScreen::class,
     RoutingNames.ScheduledScreen::class,
+    RoutingNames.StatisticsScreen::class,
 )
 
 fun NavDestination.isTab(): Boolean = tabRoutes.any { hasRoute(it) }
