@@ -3,11 +3,14 @@ package ru.glockapps.whereismymoney.screens.transactions.view
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.round
@@ -30,24 +33,39 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
     private val sourceAccountId = MutableStateFlow<Int?>(null)
     private val categoryId = MutableStateFlow<Int?>(null)
 
+    private val searchQuery = MutableStateFlow("")
+
     private val _state = MutableStateFlow(TransactionsState())
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val state = combine(
-        flow = _state,
-        flow2 = accounts,
-        flow3 = categories,
-        flow4 = categoryId.flatMapLatest {
-            it?.let(transactionDao::selectCategoryTransactions) ?: flowOf(emptyList())
-        },
-        flow5 = sourceAccountId.flatMapLatest {
-            it?.let(transactionDao::selectAccountTransactions) ?: transactionDao.selectAllTransactions()
+    /**
+     * Single source of transactions for the screen. When the search query is long enough,
+     * the SQL search is used (scoped to the account/category filter, if any);
+     * otherwise falls back to the regular category/account/all queries.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
+    private val transactions = combine(
+        sourceAccountId,
+        categoryId,
+        searchQuery
+            .map { it.trim() }
+            // Debounce only real searches, so initial load and clearing the field are instant
+            .debounce { if (it.length >= MIN_SEARCH_QUERY_LENGTH) SEARCH_DEBOUNCE_MS else 0L }
+            .distinctUntilChanged(),
+    ) { accountId, categoryId, query -> Triple(accountId, categoryId, query) }
+        .flatMapLatest { (accountId, categoryId, query) ->
+            when {
+                query.length >= MIN_SEARCH_QUERY_LENGTH ->
+                    transactionDao.searchTransactions(query.toLikePattern(), accountId, categoryId)
+
+                categoryId != null -> transactionDao.selectCategoryTransactions(categoryId)
+
+                accountId != null -> transactionDao.selectAccountTransactions(accountId)
+
+                else -> transactionDao.selectAllTransactions()
+            }
         }
-    ) { state, accounts, categories, categoryTransactions, allTransactions ->
-        val transactions = when {
-            categoryId.value != null -> categoryTransactions
-            else -> allTransactions
-        }
+
+    val state = combine(_state, accounts, categories, transactions) { state, accounts, categories, transactions ->
         state.copy(accounts = accounts, categories = categories, transactions = transactions)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TransactionsState())
 
@@ -59,6 +77,11 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
 
             is TransactionEvent.SetCategoryId -> {
                 categoryId.value = event.categoryId
+            }
+
+            is TransactionEvent.SetSearchQuery -> {
+                _state.update { it.copy(searchQuery = event.query) }
+                searchQuery.value = event.query
             }
 
             is TransactionEvent.CloseTransactionContextMenu -> {
@@ -130,6 +153,21 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                     }
                 }
             }
+        }
+    }
+
+    private companion object {
+        /** Search starts once user entered more than 2 characters */
+        const val MIN_SEARCH_QUERY_LENGTH = 1
+        const val SEARCH_DEBOUNCE_MS = 300L
+
+        /** Lowercases query (matched against LOWER() in SQL) and wraps it into a LIKE "contains" pattern, escaping LIKE wildcards ('\' is the ESCAPE char in SQL) */
+        fun String.toLikePattern(): String {
+            val escaped = lowercase()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_")
+            return "%$escaped%"
         }
     }
 }
