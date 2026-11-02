@@ -25,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
@@ -51,6 +53,19 @@ import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
+private val tabs = listOf(
+    RoutingNames.AccountsScreen,
+    RoutingNames.CategoriesScreen,
+    RoutingNames.TransactionsScreen,
+    RoutingNames.ScheduledScreen,
+    RoutingNames.StatisticsScreen,
+)
+
+private val TabSaver = Saver<RoutingNames, Int>(
+    save = { tabs.indexOf(it) },
+    restore = { tabs.getOrElse(it) { RoutingNames.AccountsScreen } },
+)
+
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 @ExperimentalMaterial3Api
@@ -61,7 +76,10 @@ fun whereIsMyMoneyApp(
 ): WhereIsMyMoneyViewModel {
     val navController = rememberNavController()
     val appState = rememberAppState(navController = navController)
-    var navigationState: RoutingNames by remember { mutableStateOf(RoutingNames.AccountsScreen) }
+    // Saveable, so selected tab survives activity recreation (theme, font size changes etc.)
+    var navigationState: RoutingNames by rememberSaveable(stateSaver = TabSaver) {
+        mutableStateOf(RoutingNames.AccountsScreen)
+    }
 
     viewModel.launchCatching {
         viewModel.getLatestFxRates()
