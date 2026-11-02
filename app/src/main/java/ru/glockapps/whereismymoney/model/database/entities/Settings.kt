@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
 import java.util.Currency
 
 @Entity("SETTINGS")
@@ -13,4 +14,6 @@ data class Settings(
     val showArchived: Boolean = false,
     @ColumnInfo("DEFAULT_CURRENCY_CODE", defaultValue = "EUR")
     val defaultCurrency: Currency = PriceFormatter.DEFAULT_CURRENCY,
+    @ColumnInfo("MAIN_SCREEN", defaultValue = "ACCOUNTS")
+    val mainScreen: MainScreen = MainScreen.ACCOUNTS,
 )

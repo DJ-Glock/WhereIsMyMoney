@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -20,6 +21,8 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toSnackbarMessage
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
+import ru.glockapps.whereismymoney.model.database.entities.Settings
+import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
 import ru.glockapps.whereismymoney.model.rest_api.FXRatesAPIClient
 import java.time.Duration
 import java.time.LocalDate
@@ -56,6 +59,16 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
     val scheduledTransactionsForTodayExist = today
         .flatMapLatest { scheduledTransactionDao.scheduledTransactionsDueByDateExist(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /** Mode of the first tab, null until settings are loaded (avoids flashing the default screen) */
+    val mainScreen = settingsDao.selectSettings()
+        // Settings row may not exist yet right after the very first start
+        .map { settings: Settings? -> settings?.mainScreen ?: MainScreen.ACCOUNTS }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun setMainScreen(mainScreen: MainScreen) {
+        launchCatching { settingsDao.updateMainScreen(mainScreen) }
+    }
 
     /** Re-checks current date, e.g. when app returns to foreground on another day */
     fun refreshDate() {

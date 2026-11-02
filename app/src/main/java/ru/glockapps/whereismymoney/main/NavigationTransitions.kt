@@ -16,8 +16,8 @@ import androidx.navigation.NavDestination.Companion.hasRoute
 
 /** Top-level destinations shown in the bottom navigation bar */
 private val tabRoutes = listOf(
+    // Shows accounts or categories, see MainScreen
     RoutingNames.AccountsScreen::class,
-    RoutingNames.CategoriesScreen::class,
     RoutingNames.TransactionsScreen::class,
     RoutingNames.ScheduledScreen::class,
     RoutingNames.StatisticsScreen::class,

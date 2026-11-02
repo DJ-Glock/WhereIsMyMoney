@@ -52,9 +52,6 @@ sealed class RoutingNames {
     data class EditScheduledTransaction(val scheduledTransactionId: Int) : RoutingNames()
 
     @Serializable
-    object CategoriesScreen : RoutingNames()
-
-    @Serializable
     data class AddCategoryScreen(val categoryType: CategoryType, val position: Int) : RoutingNames()
 
     @Serializable
