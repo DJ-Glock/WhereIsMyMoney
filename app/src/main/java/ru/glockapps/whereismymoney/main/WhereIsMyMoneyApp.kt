@@ -34,6 +34,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -65,6 +66,12 @@ fun whereIsMyMoneyApp(
     viewModel.launchCatching {
         viewModel.getLatestFxRates()
         viewModel.removeOldFxRates()
+    }
+
+    // App can be resumed on another day, so date-dependent data has to be refreshed
+    LifecycleResumeEffect(Unit) {
+        viewModel.refreshDate()
+        onPauseOrDispose { }
     }
 
     WhereIsMyMoneyTheme {

@@ -5,8 +5,15 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
@@ -14,7 +21,9 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toS
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.rest_api.FXRatesAPIClient
+import java.time.Duration
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.util.Currency
 import java.util.logging.Logger
 import javax.inject.Inject
@@ -25,8 +34,33 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
     private val fxRateDao = appDatabase.fxRateDao()
     private val settingsDao = appDatabase.settingsDao()
 
-    val scheduledTransactionsForTodayExist = scheduledTransactionDao.scheduledTransactionsForTodayExist()
+    private val dateRefreshTrigger = MutableStateFlow(0)
+
+    // Emits current date on start, at every midnight and on every refresh request.
+    // Timer alone is not enough: delay doesn't count time while device is sleeping
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val today = dateRefreshTrigger
+        .flatMapLatest {
+            flow {
+                while (true) {
+                    emit(LocalDate.now())
+                    val nextMidnight = LocalDate.now().plusDays(1).atStartOfDay()
+                    val millisToMidnight = Duration.between(LocalDateTime.now(), nextMidnight).toMillis()
+                    delay(millisToMidnight.coerceAtLeast(0) + 1000)
+                }
+            }
+        }
+        .distinctUntilChanged()
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val scheduledTransactionsForTodayExist = today
+        .flatMapLatest { scheduledTransactionDao.scheduledTransactionsDueByDateExist(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
+
+    /** Re-checks current date, e.g. when app returns to foreground on another day */
+    fun refreshDate() {
+        dateRefreshTrigger.update { it + 1 }
+    }
 
     fun launchCatching(snackbar: Boolean = true, block: suspend CoroutineScope.() -> Unit) = viewModelScope.launch(
         CoroutineExceptionHandler { _, throwable ->
