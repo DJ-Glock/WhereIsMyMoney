@@ -38,6 +38,7 @@
     <string name="context_menu_archive">Archive</string>
     <string name="context_menu_unarchive">Unarchive</string>
     <string name="context_menu_remove">Remove</string>
+    <string name="transactions_context_menu_refund">Refund</string>
     <string name="accounts_context_menu_change_groups">Account groups</string>
 
     <string name="accounts_add_new_title">Add new account</string>

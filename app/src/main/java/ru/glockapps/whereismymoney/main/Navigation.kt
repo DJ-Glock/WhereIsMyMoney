@@ -105,6 +105,11 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
             AddTransactionScreen(navController, editedScheduledTransactionId = args.scheduledTransactionId)
         }
 
+        composable<RoutingNames.RefundTransaction> {
+            val args = it.toRoute<RoutingNames.RefundTransaction>()
+            AddTransactionScreen(navController, refundedTransactionId = args.expenseTransactionId)
+        }
+
         composable<RoutingNames.AccountTransactionsScreen> {
             val args = it.toRoute<RoutingNames.AccountTransactionsScreen>()
             TransactionsScreen(navController, accountId = args.accountId)

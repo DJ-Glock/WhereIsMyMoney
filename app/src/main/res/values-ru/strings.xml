@@ -38,6 +38,7 @@
     <string name="context_menu_archive">Архивировать</string>
     <string name="context_menu_unarchive">Активировать</string>
     <string name="context_menu_remove">Удалить</string>
+    <string name="transactions_context_menu_refund">Возврат</string>
     <string name="accounts_context_menu_change_groups">Группы счетов</string>
 
     <string name="accounts_add_new_title">Добавление счета</string>

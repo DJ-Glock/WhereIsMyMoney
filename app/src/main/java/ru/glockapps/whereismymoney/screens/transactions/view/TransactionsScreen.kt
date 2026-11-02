@@ -544,6 +544,20 @@ fun TransactionContextMenu(
                     onEvent(TransactionEvent.CloseTransactionContextMenu)
                 },
             )
+            if (selectedTransaction.type == TransactionType.EXPENSE) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(AppText.transactions_context_menu_refund),
+                            style = Typography.labelLarge,
+                        )
+                    },
+                    onClick = {
+                        navigateTo(RoutingNames.RefundTransaction(selectedTransaction.id))
+                        onEvent(TransactionEvent.CloseTransactionContextMenu)
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = {
                     Text(

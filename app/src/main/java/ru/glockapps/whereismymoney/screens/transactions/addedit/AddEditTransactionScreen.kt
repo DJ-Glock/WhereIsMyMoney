@@ -121,6 +121,7 @@ fun AddTransactionScreen(
     categoryId: Int? = null,
     editedTransactionId: Int? = null,
     editedScheduledTransactionId: Int? = null,
+    refundedTransactionId: Int? = null,
     viewModel: AddEditTransactionViewModel = hiltViewModel()
 ) {
     val state: AddEditTransactionState by viewModel.state.collectAsState()
@@ -128,7 +129,9 @@ fun AddTransactionScreen(
 
     LaunchedEffect(Unit) {
         if (!viewLoaded) {
-            if (editedTransactionId == null && editedScheduledTransactionId == null) {
+            if (refundedTransactionId != null) {
+                viewModel.onEvent(AddEditTransactionEvent.SetRefundedTransactionId(refundedTransactionId))
+            } else if (editedTransactionId == null && editedScheduledTransactionId == null) {
                 transactionType?.let { viewModel.onEvent(AddEditTransactionEvent.SetEditTransactionType(it)) }
 
                 categoryId?.let {
