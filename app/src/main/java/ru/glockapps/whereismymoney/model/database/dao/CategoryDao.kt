@@ -78,7 +78,7 @@ interface CategoryDao {
                         (
                         SELECT P.ID, SUM
                         FROM PARENT_CATEGORIES P
-                        UNION
+                        UNION ALL
                         SELECT C.PARENT_CATEGORY_ID, SUM
                         FROM CHILD_CATEGORIES C
                         )

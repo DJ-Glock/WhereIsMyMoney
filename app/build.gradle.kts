@@ -40,6 +40,10 @@ android {
     androidResources{
         generateLocaleConfig = true
     }
+    testOptions {
+        // Robolectric needs merged resources (string ids used by ViewModels)
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 ksp {
@@ -96,6 +100,9 @@ dependencies {
 
     // Testing
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.androidx.test.core.ktx)
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.platform.launcher)
     androidTestImplementation(libs.androidx.junit)

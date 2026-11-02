@@ -255,7 +255,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
 
             is AddEditTransactionEvent.PressNumericButton -> {
                 val buttonValue = event.buttonValue
-                val value = if (state.value.enteringTargetAmount) state.value.targetAmount else state.value.amount
+                val value = if (_state.value.enteringTargetAmount) _state.value.targetAmount else _state.value.amount
                 var newValue = value
 
                 if (buttonValue.toIntOrNull() != null) {
@@ -276,7 +276,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     newValue += buttonValue
                 }
 
-                if (state.value.enteringTargetAmount) {
+                if (_state.value.enteringTargetAmount) {
                     _state.update { it.copy(targetAmount = newValue) }
                 } else {
                     _state.update { it.copy(amount = newValue) }
@@ -284,14 +284,14 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             AddEditTransactionEvent.PressNegativeButton -> {
-                val value = if (state.value.enteringTargetAmount) state.value.targetAmount else state.value.amount
+                val value = if (_state.value.enteringTargetAmount) _state.value.targetAmount else _state.value.amount
                 val newValue = if (value.contains("-")) {
                     value.replace("-", "")
                 } else {
                     "-$value"
                 }
 
-                if (state.value.enteringTargetAmount) {
+                if (_state.value.enteringTargetAmount) {
                     _state.update { it.copy(targetAmount = newValue) }
                 } else {
                     _state.update { it.copy(amount = newValue) }
@@ -299,14 +299,14 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             AddEditTransactionEvent.PressDecimalSeparatorButton -> {
-                val value = if (state.value.enteringTargetAmount) state.value.targetAmount else state.value.amount
+                val value = if (_state.value.enteringTargetAmount) _state.value.targetAmount else _state.value.amount
                 var newValue = value
 
                 if (!value.contains(DECIMAL_SEPARATOR)) {
                     newValue += DECIMAL_SEPARATOR
                 }
 
-                if (state.value.enteringTargetAmount) {
+                if (_state.value.enteringTargetAmount) {
                     _state.update { it.copy(targetAmount = newValue) }
                 } else {
                     _state.update { it.copy(amount = newValue) }
@@ -314,11 +314,11 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             AddEditTransactionEvent.PressBackspaceButton -> {
-                if (state.value.enteringTargetAmount) {
-                    val newValue = state.value.targetAmount.dropLast(1)
+                if (_state.value.enteringTargetAmount) {
+                    val newValue = _state.value.targetAmount.dropLast(1)
                     _state.update { it.copy(targetAmount = newValue) }
                 } else {
-                    val newValue = state.value.amount.dropLast(1)
+                    val newValue = _state.value.amount.dropLast(1)
                     _state.update { it.copy(amount = newValue) }
                 }
             }
@@ -344,7 +344,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             AddEditTransactionEvent.ResetCalculator -> {
-                if (state.value.enteringTargetAmount) {
+                if (_state.value.enteringTargetAmount) {
                     _state.update { it.copy(targetAmount = "", calcOperand = "", calcOperation = "") }
                 } else {
                     _state.update { it.copy(amount = "", calcOperand = "", calcOperation = "") }
@@ -352,7 +352,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             AddEditTransactionEvent.SwitchSchedulingTransaction -> {
-                val newState = state.value.scheduledTransaction.not()
+                val newState = _state.value.scheduledTransaction.not()
                 _state.update { it.copy(scheduledTransaction = newState) }
             }
 
@@ -363,7 +363,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.select_correct_account),
                     )
-                } else if (state.value.amount.isEmpty() || state.value.enteringTargetAmount && state.value.targetAmount.isEmpty()) {
+                } else if (_state.value.amount.isEmpty() || _state.value.enteringTargetAmount && _state.value.targetAmount.isEmpty()) {
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.enter_correct_amount),
                     )
@@ -383,7 +383,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     saved = true
 
                     if (state.value.scheduledTransaction) {
-                        val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
+                        val amount = _state.value.amount.replace(",", ".").toMyDouble().round(2)
                         val plannedDate = state.value.plannedDate
                         val realNextDate = when (plannedDate.isWeekend()) {
                             true -> {
@@ -428,7 +428,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                         state.value.targetAccount?.let { targetAccount ->
                                             val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
                                                 true -> amount
-                                                false -> state.value.targetAmount.toMyDouble()
+                                                false -> _state.value.targetAmount.toMyDouble()
                                             }
 
                                             scheduledTransaction = scheduledTransaction.copy(
@@ -483,7 +483,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                         state.value.targetAccount?.let { targetAccount ->
                                             val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
                                                 true -> amount
-                                                false -> state.value.targetAmount.toMyDouble()
+                                                false -> _state.value.targetAmount.toMyDouble()
                                             }
 
                                             val scheduledTransaction = state.value.editedScheduledTransaction!!.copy(
@@ -515,7 +515,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                             // New transaction
                             state.value.sourceAccount?.let { sourceAccount ->
                                 var transaction = Transaction()
-                                val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
+                                val amount = _state.value.amount.replace(",", ".").toMyDouble().round(2)
 
                                 var newSourceAccount: Account
                                 when (state.value.transactionType) {
@@ -556,7 +556,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                         state.value.targetAccount?.let { targetAccount ->
                                             val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
                                                 true -> amount
-                                                false -> state.value.targetAmount.toMyDouble()
+                                                false -> _state.value.targetAmount.toMyDouble()
                                             }
 
                                             transaction = transaction.copy(
@@ -605,8 +605,8 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                     val targetAmount = when (transaction.type) {
                                         TransactionType.TRANSFER -> {
                                             when (sourceAccount.currency == state.value.targetAccount?.currency) {
-                                                true -> state.value.amount.toMyDouble()
-                                                false -> state.value.targetAmount.toMyDouble()
+                                                true -> _state.value.amount.toMyDouble()
+                                                false -> _state.value.targetAmount.toMyDouble()
                                             }
                                         }
 
@@ -616,7 +616,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                     val updatedTransaction = transaction.copy(
                                         accountId = state.value.sourceAccount!!.id,
                                         categoryId = state.value.childCategory?.id ?: state.value.parentCategory?.id,
-                                        sourceAmount = state.value.amount.toMyDouble(),
+                                        sourceAmount = _state.value.amount.toMyDouble(),
                                         sourceCurrency = sourceAccount.currency,
                                         targetAccountId = state.value.targetAccount?.id,
                                         targetAmount = targetAmount,
@@ -635,7 +635,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                     // Then credit with new amount
                                                     val newBalance = sourceAccount.balance
                                                         .minus(transaction.sourceAmount)
-                                                        .plus(state.value.amount.toMyDouble())
+                                                        .plus(_state.value.amount.toMyDouble())
                                                         .round(2)
                                                     val updatedAccount = sourceAccount.copy(balance = newBalance)
                                                     accountDao.update(updatedAccount)
@@ -654,7 +654,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                     // Credit with new amount
                                                     state.value.sourceAccount?.let { newAcc ->
                                                         val newBalance = newAcc.balance
-                                                            .plus(state.value.amount.toMyDouble())
+                                                            .plus(_state.value.amount.toMyDouble())
                                                             .round(2)
                                                         val updatedNewAcc = newAcc.copy(balance = newBalance)
                                                         accountDao.update(updatedNewAcc)
@@ -669,7 +669,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                     // Credit source account with original amount, then debit with new amount
                                                     val newBalance = sourceAccount.balance
                                                         .plus(transaction.sourceAmount)
-                                                        .minus(state.value.amount.toMyDouble())
+                                                        .minus(_state.value.amount.toMyDouble())
                                                         .round(2)
                                                     val updatedAccount = sourceAccount.copy(balance = newBalance)
 
@@ -689,7 +689,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                     // Debit new source account with new amount
                                                     state.value.sourceAccount?.let { newAcc ->
                                                         val newBalance = newAcc.balance
-                                                            .minus(state.value.amount.toMyDouble())
+                                                            .minus(_state.value.amount.toMyDouble())
                                                             .round(2)
                                                         val updatedNewAcc = newAcc.copy(balance = newBalance)
                                                         accountDao.update(updatedNewAcc)
@@ -704,7 +704,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                     // Credit source account with original amount, then debit with new amount
                                                     val newBalance = sourceAccount.balance
                                                         .plus(transaction.sourceAmount)
-                                                        .minus(state.value.amount.toMyDouble())
+                                                        .minus(_state.value.amount.toMyDouble())
                                                         .round(2)
                                                     val updatedAccount = sourceAccount.copy(balance = newBalance)
                                                     accountDao.update(updatedAccount)
@@ -723,7 +723,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                     // Debit new source account with new amount
                                                     state.value.sourceAccount?.let { sourceAccount ->
                                                         val newBalance = sourceAccount.balance
-                                                            .minus(state.value.amount.toMyDouble())
+                                                            .minus(_state.value.amount.toMyDouble())
                                                             .round(2)
                                                         val newSourceAcc = sourceAccount.copy(balance = newBalance)
                                                         accountDao.update(newSourceAcc)
@@ -734,8 +734,8 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                             state.value.targetAccount?.let { targetAccount ->
                                                 val newAmount =
                                                     when (sourceAccount.currency == targetAccount.currency) {
-                                                        true -> state.value.amount.toMyDouble()
-                                                        false -> state.value.targetAmount.toMyDouble()
+                                                        true -> _state.value.amount.toMyDouble()
+                                                        false -> _state.value.targetAmount.toMyDouble()
                                                     }
 
                                                 if (transaction.targetAccountId == targetAccount.id) {
@@ -849,21 +849,21 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
     }
 
     private fun calculatorOperation(buttonValue: String) {
-        if (state.value.calcOperand.isEmpty() && state.value.amount.isNotEmpty()) {
+        if (_state.value.calcOperand.isEmpty() && _state.value.amount.isNotEmpty()) {
             _state.update {
                 it.copy(
                     amount = "",
-                    calcOperand = state.value.amount,
+                    calcOperand = _state.value.amount,
                     calcOperation = buttonValue
                 )
             }
-        } else if (state.value.calcOperand.isNotEmpty() && state.value.amount.isEmpty()) {
-            when (state.value.calcOperation) {
+        } else if (_state.value.calcOperand.isNotEmpty() && _state.value.amount.isEmpty()) {
+            when (_state.value.calcOperation) {
                 buttonValue -> {
                     _state.update {
                         it.copy(
                             calcOperation = "",
-                            amount = state.value.calcOperand,
+                            amount = _state.value.calcOperand,
                             calcOperand = ""
                         )
                     }
@@ -873,7 +873,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     _state.update { it.copy(calcOperation = buttonValue) }
                 }
             }
-        } else if (state.value.calcOperand.isNotEmpty() && state.value.amount.isNotEmpty() && state.value.calcOperation.isEmpty()) {
+        } else if (_state.value.calcOperand.isNotEmpty() && _state.value.amount.isNotEmpty() && _state.value.calcOperation.isEmpty()) {
             _state.update {
                 it.copy(calcOperation = buttonValue)
             }
@@ -883,19 +883,19 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
     }
 
     private fun calculateAmount() {
-        if ((state.value.calcOperation.isEmpty() || state.value.calcOperand.isEmpty() || state.value.amount.isEmpty())
+        if ((_state.value.calcOperation.isEmpty() || _state.value.calcOperand.isEmpty() || _state.value.amount.isEmpty())
         ) {
             return
-        } else if (state.value.calcOperation == DIVIDE_SYMBOL && state.value.amount.toMyDouble() == 0.0
+        } else if (_state.value.calcOperation == DIVIDE_SYMBOL && _state.value.amount.toMyDouble() == 0.0
         ) {
             return
         }
 
-        val firstOperand = state.value.calcOperand.toMyDouble()
-        val secondOperand = state.value.amount.toMyDouble()
+        val firstOperand = _state.value.calcOperand.toMyDouble()
+        val secondOperand = _state.value.amount.toMyDouble()
         var result = 0.0
 
-        when (state.value.calcOperation) {
+        when (_state.value.calcOperation) {
             PLUS_SYMBOL -> {
                 result = firstOperand + secondOperand
             }
