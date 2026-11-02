@@ -23,9 +23,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -59,7 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.CategoryFilterMenu
@@ -85,6 +82,7 @@ import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICO
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
+import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
@@ -253,11 +251,14 @@ fun TransactionsSearchField(query: String, onQueryChange: (String) -> Unit) {
             .padding(horizontal = 4.dp, vertical = 4.dp),
         singleLine = true,
         placeholder = { Text(stringResource(AppText.transactions_search_hint), style = Typography.bodyLarge) },
-        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+        leadingIcon = { Icon(painterResource(AppIcon.ic_btn_search), contentDescription = null) },
         trailingIcon = {
             if (query.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
-                    Icon(Icons.Default.Clear, contentDescription = stringResource(AppText.transactions_search_clear))
+                    Icon(
+                        painterResource(AppIcon.ic_btn_clear),
+                        contentDescription = stringResource(AppText.transactions_search_clear),
+                    )
                 }
             }
         },
