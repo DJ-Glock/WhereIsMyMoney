@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
+import ru.glockapps.whereismymoney.common.composable.CategoryFilterMenu
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
@@ -159,7 +160,16 @@ fun TransactionsScreenContent(
 
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
-            BasicToolbar(title = AppText.transactions)
+            BasicToolbar(title = AppText.transactions, actions = {
+                if (state.categoryFilterAvailable) {
+                    CategoryFilterMenu(
+                        categories = state.filterCategories,
+                        selectedCategoryIds = state.selectedFilterCategoryIds,
+                        filterActive = state.filterActive,
+                        onApply = { onEvent(TransactionEvent.ApplyCategoryFilter(it)) },
+                    )
+                }
+            })
 
             AnimatedVisibility(
                 visible = searchVisible,

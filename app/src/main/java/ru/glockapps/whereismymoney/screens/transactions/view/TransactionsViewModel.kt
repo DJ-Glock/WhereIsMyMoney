@@ -16,6 +16,9 @@ import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
 import javax.inject.Inject
@@ -37,6 +40,25 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
     private val period = MutableStateFlow<Pair<LocalDate, LocalDate>?>(null)
 
     private val searchQuery = MutableStateFlow("")
+
+    /** Categories user deselected in the filter. Empty = all transactions are shown. */
+    private val excludedCategoryIds = MutableStateFlow<Set<Int>>(emptySet())
+
+    private data class CategoryFilter(
+        val categories: List<Category>,
+        val excludedCategoryIds: Set<Int>,
+        val available: Boolean,
+    )
+
+    private val categoryFilter = combine(
+        categoryDao.selectActiveParentCategories(),
+        excludedCategoryIds,
+        categoryId,
+    ) { categories, excluded, categoryId ->
+        // No type switch on this screen, so expenses go first, then incomes
+        val sorted = categories.sortedWith(compareBy({ it.type != CategoryType.EXPENSE }, { it.position }))
+        CategoryFilter(sorted, excluded, available = categoryId == null)
+    }
 
     private val _state = MutableStateFlow(TransactionsState())
 
@@ -82,9 +104,43 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
             }
         }
 
-    val state = combine(_state, accounts, categories, transactions) { state, accounts, categories, transactions ->
-        state.copy(accounts = accounts, categories = categories, transactions = transactions)
+    val state = combine(
+        _state,
+        accounts,
+        categories,
+        transactions,
+        categoryFilter,
+    ) { state, accounts, categories, transactions, filter ->
+        state.copy(
+            accounts = accounts,
+            categories = categories,
+            transactions = transactions.filterByCategories(filter, categories),
+            filterCategories = filter.categories,
+            excludedCategoryIds = filter.excludedCategoryIds,
+            categoryFilterAvailable = filter.available,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TransactionsState())
+
+    /**
+     * When filter is active, only transactions of the selected categories are kept
+     * (transactions without category, e.g. transfers, are hidden).
+     * Transactions of child categories are matched by their parent category.
+     */
+    private fun List<Transaction>.filterByCategories(
+        filter: CategoryFilter,
+        allCategories: List<Category>,
+    ): List<Transaction> {
+        val filterActive = filter.available && filter.categories.any { it.id in filter.excludedCategoryIds }
+        if (!filterActive) return this
+
+        val selectedIds = filter.categories.map { it.id }.filter { it !in filter.excludedCategoryIds }.toSet()
+        val categoriesById = allCategories.associateBy { it.id }
+        return filter { transaction ->
+            val categoryId = transaction.categoryId ?: return@filter false
+            val parentId = categoriesById[categoryId]?.parentCategoryId ?: categoryId
+            parentId in selectedIds
+        }
+    }
 
     fun onEvent(event: TransactionEvent) {
         when (event) {
@@ -103,6 +159,11 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
             is TransactionEvent.SetSearchQuery -> {
                 _state.update { it.copy(searchQuery = event.query) }
                 searchQuery.value = event.query
+            }
+
+            is TransactionEvent.ApplyCategoryFilter -> {
+                val filterCategoryIds = state.value.filterCategories.map { it.id }.toSet()
+                excludedCategoryIds.value = filterCategoryIds - event.selectedCategoryIds
             }
 
             is TransactionEvent.CloseTransactionContextMenu -> {
