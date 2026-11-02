@@ -45,6 +45,7 @@ import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.main.getStringResourceId
 import ru.glockapps.whereismymoney.model.database.entities.Account
@@ -62,7 +63,7 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @ExperimentalMaterial3Api
 fun ScheduledScreen(navController: NavController, viewModel: ScheduledViewModel = hiltViewModel()) {
     val state: ScheduledState by viewModel.state.collectAsState()
-    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+    val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
 
     ScheduledScreenContent(state, viewModel::onEvent, navigateTo)
 }

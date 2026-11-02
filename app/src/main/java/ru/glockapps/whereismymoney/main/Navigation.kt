@@ -8,6 +8,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.lifecycle.Lifecycle
+import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -159,6 +161,21 @@ private fun AccountsAndCategoriesScreen(
         }
     }
 }
+
+/**
+ * Current screen is fully shown and not leaving. While a transition runs, the destination isn't resumed yet,
+ * so requests coming from a quick double tap are ignored instead of opening/closing a screen twice.
+ */
+private fun NavController.isCurrentScreenResumed(): Boolean =
+    currentBackStackEntry?.lifecycle?.currentState == Lifecycle.State.RESUMED
+
+/** [NavController.navigate] protected against double taps, see [isCurrentScreenResumed] */
+fun NavController.navigateOnce(route: RoutingNames) {
+    if (isCurrentScreenResumed()) navigate(route)
+}
+
+/** [NavController.navigateUp] protected against double taps, see [isCurrentScreenResumed] */
+fun NavController.navigateUpOnce(): Boolean = isCurrentScreenResumed() && navigateUp()
 
 /**
  * Switches bottom-bar tab. The screen being left is popped (as before), but when it is a tab

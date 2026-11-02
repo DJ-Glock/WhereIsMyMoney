@@ -36,6 +36,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import ru.glockapps.whereismymoney.main.navigateUpOnce
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleInputStringDialog
@@ -50,7 +51,7 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @Composable
 fun AccountGroupsScreen(navController: NavController, viewModel: AccountGroupViewModel = hiltViewModel()) {
     val state: AccountGroupState by viewModel.state.collectAsState()
-    val navigateUp = { navController.navigateUp() }
+    val navigateUp = { navController.navigateUpOnce() }
 
     AccountGroupsScreenContent(state, viewModel::onEvent, navigateUp = navigateUp)
 }

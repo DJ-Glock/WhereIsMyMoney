@@ -68,6 +68,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
+import ru.glockapps.whereismymoney.main.navigateUpOnce
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelectorNoLabel
 import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
@@ -160,7 +161,7 @@ fun AddTransactionScreen(
         }
     }
 
-    val navigateUp = { navController.navigateUp() }
+    val navigateUp = { navController.navigateUpOnce() }
 
     AddTransactionScreenContent(state, viewModel::onEvent, navigateUp)
 }

@@ -59,6 +59,7 @@ import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
@@ -80,7 +81,7 @@ fun AccountsScreen(
     viewModel: AccountsViewModel = hiltViewModel()
 ) {
     val state: AccountsState by viewModel.state.collectAsState()
-    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+    val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
 
     AccountsScreenContent(state, viewModel::onEvent, navigateTo, appContext, roomBackup)
 }

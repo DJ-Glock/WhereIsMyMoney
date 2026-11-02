@@ -90,14 +90,22 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
             }
 
             is ScheduledEvent.SkipTransaction -> {
-                scheduleNextTransaction(event.scheduledTransaction)
+                _state.update { it.copy(showingContextMenu = false) }
+                val scheduledTransaction = event.scheduledTransaction
+
+                launchOnce(scheduledTransaction.id) {
+                    scheduledTransactionDao.update(nextOccurrence(scheduledTransaction))
+                }
             }
 
             is ScheduledEvent.AddTransaction -> {
+                // Menu stayed open before, so every further tap executed the same transaction again
+                _state.update { it.copy(showingContextMenu = false) }
                 val scheduledTransaction = event.scheduledTransaction
                 val creationTime = LocalDateTime.of(scheduledTransaction.realNextDate, LocalTime.now())
 
-                launchCatching {
+                // Same scheduled transaction can't be executed again until it is moved to its next date
+                launchOnce(scheduledTransaction.id) {
                     val sourceAccount = accountDao.selectAccountByIdOnce(scheduledTransaction.accountId)
                     var newSourceAccount: Account
                     val amount = scheduledTransaction.sourceAmount
@@ -126,37 +134,39 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
                         val newTargetAccount = targetAccount.copy(balance = newBalance.round(2))
                         accountDao.update(newTargetAccount)
                     }
-                }
 
-                val transaction = Transaction(
-                    accountId = scheduledTransaction.accountId,
-                    categoryId = scheduledTransaction.categoryId,
-                    targetAccountId = scheduledTransaction.targetAccountId,
-                    type = scheduledTransaction.type,
-                    sourceAmount = scheduledTransaction.sourceAmount,
-                    sourceCurrency = scheduledTransaction.sourceCurrency,
-                    targetAmount = scheduledTransaction.targetAmount,
-                    targetCurrency = scheduledTransaction.targetCurrency,
-                    fxRate = scheduledTransaction.fxRate,
-                    creationDate = scheduledTransaction.realNextDate,
-                    creationTime = creationTime,
-                    comment = scheduledTransaction.comment
-                )
+                    val transaction = Transaction(
+                        accountId = scheduledTransaction.accountId,
+                        categoryId = scheduledTransaction.categoryId,
+                        targetAccountId = scheduledTransaction.targetAccountId,
+                        type = scheduledTransaction.type,
+                        sourceAmount = scheduledTransaction.sourceAmount,
+                        sourceCurrency = scheduledTransaction.sourceCurrency,
+                        targetAmount = scheduledTransaction.targetAmount,
+                        targetCurrency = scheduledTransaction.targetCurrency,
+                        fxRate = scheduledTransaction.fxRate,
+                        creationDate = scheduledTransaction.realNextDate,
+                        creationTime = creationTime,
+                        comment = scheduledTransaction.comment
+                    )
 
-                launchCatching { transactionDao.insert(transaction) }
-                SnackbarManager.showMessage(AppText.scheduled_transaction_added)
+                    transactionDao.insert(transaction)
 
-                if (scheduledTransaction.count == 1) {
-                    // Remove last occurrence
-                    launchCatching { scheduledTransactionDao.delete(scheduledTransaction) }
-                } else {
-                    scheduleNextTransaction(scheduledTransaction)
+                    if (scheduledTransaction.count == 1) {
+                        // Remove last occurrence
+                        scheduledTransactionDao.delete(scheduledTransaction)
+                    } else {
+                        scheduledTransactionDao.update(nextOccurrence(scheduledTransaction))
+                    }
+
+                    SnackbarManager.showMessage(AppText.scheduled_transaction_added)
                 }
             }
         }
     }
 
-    private fun scheduleNextTransaction(scheduledTransaction: ScheduledTransaction) {
+    /** The same scheduled transaction moved to its next date */
+    private fun nextOccurrence(scheduledTransaction: ScheduledTransaction): ScheduledTransaction {
         val timeToAdd = scheduledTransaction.interval.toLong()
         val plannedNextDate = when (scheduledTransaction.intervalType) {
             IntervalType.DAY -> scheduledTransaction.plannedNextDate.plusDays(timeToAdd)
@@ -176,12 +186,10 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
         }
 
         val newCount = if (scheduledTransaction.count > 1) scheduledTransaction.count - 1 else 0
-        val newScheduledTransaction = scheduledTransaction.copy(
+        return scheduledTransaction.copy(
             plannedNextDate = plannedNextDate,
             realNextDate = realNextDate,
             count = newCount
         )
-
-        launchCatching { scheduledTransactionDao.update(newScheduledTransaction) }
     }
 }

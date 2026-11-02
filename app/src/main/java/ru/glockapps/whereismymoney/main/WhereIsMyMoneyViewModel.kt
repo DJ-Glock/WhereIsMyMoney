@@ -84,6 +84,24 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
         block = block,
     )
 
+    /** Keys of the [launchOnce] actions that are still running. Accessed on the main thread only. */
+    private val runningActions = mutableSetOf<Any>()
+
+    /**
+     * Same as [launchCatching], but ignores the call while an action with the same [key] is still running.
+     * Protects against double taps: on a slow device the second tap arrives before the first one is processed.
+     */
+    fun launchOnce(key: Any, block: suspend CoroutineScope.() -> Unit) {
+        if (!runningActions.add(key)) return
+        launchCatching {
+            try {
+                block()
+            } finally {
+                runningActions.remove(key)
+            }
+        }
+    }
+
     suspend fun getLatestFxRates() {
         val settings = settingsDao.selectSettingsOnce()
         val baseCurrency = settings.defaultCurrency

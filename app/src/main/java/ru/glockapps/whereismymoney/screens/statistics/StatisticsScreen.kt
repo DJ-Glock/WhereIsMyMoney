@@ -56,6 +56,7 @@ import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMont
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
@@ -79,7 +80,7 @@ private val CenterSize = ChartSize - RingWidth * 2 - 8.dp
 @ExperimentalMaterial3Api
 fun StatisticsScreen(navController: NavController, viewModel: StatisticsViewModel = hiltViewModel()) {
     val state: StatisticsState by viewModel.state.collectAsState()
-    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+    val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
 
     StatisticsScreenContent(state, viewModel::onEvent, navigateTo)
 }

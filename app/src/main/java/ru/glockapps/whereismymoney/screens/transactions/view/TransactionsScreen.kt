@@ -71,6 +71,7 @@ import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.common.ui.Constants.DEFAULT_MAX_TEXT_FIELD_LENGTH
 import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.main.getStringResourceId
 import ru.glockapps.whereismymoney.model.database.entities.Account
@@ -96,7 +97,7 @@ fun TransactionsScreen(
     viewModel: TransactionsViewModel = hiltViewModel()
 ) {
     val state: TransactionsState by viewModel.state.collectAsState()
-    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+    val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
     var viewLoaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {

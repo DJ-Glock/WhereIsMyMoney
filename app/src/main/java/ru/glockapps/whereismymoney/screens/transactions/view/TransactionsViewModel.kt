@@ -183,6 +183,9 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
             }
 
             is TransactionEvent.RemoveTransactionConfirmed -> {
+                // Second tap on the confirm button (dialog is not closed yet) would revert the balance twice.
+                // _state is checked, not state: state is derived and updated asynchronously.
+                if (!_state.value.removingTransaction) return
                 _state.update { it.copy(removingTransaction = false, selectedTransaction = null) }
 
                 val transaction = event.transaction
