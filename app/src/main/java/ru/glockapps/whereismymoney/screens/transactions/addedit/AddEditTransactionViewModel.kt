@@ -94,6 +94,17 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AddEditTransactionState())
 
+    /** Selects the category of an existing transaction: its parent category and, if it is a child one, itself */
+    private suspend fun selectCategory(transactionCategoryId: Int) {
+        val parentCategory = categoryDao.selectParentCategoryOrSelfByIdOnce(transactionCategoryId)
+        parentCategoryId.value = parentCategory.id
+
+        if (transactionCategoryId != parentCategory.id) {
+            val childCategory = categoryDao.selectCategoryByIdOnce(transactionCategoryId)
+            _state.update { it.copy(childCategory = childCategory) }
+        }
+    }
+
     fun onEvent(event: AddEditTransactionEvent) {
         when (event) {
             is AddEditTransactionEvent.SetEditedTransactionId -> {
@@ -113,17 +124,26 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                         )
                     }
 
-                    transaction.categoryId?.let { transactionCategoryId ->
-                        val parentCategory = categoryDao.selectParentCategoryOrSelfByIdOnce(transactionCategoryId)
-                        parentCategoryId.value = parentCategory.id
+                    transaction.categoryId?.let { selectCategory(it) }
+                }
+            }
 
-                        if (transactionCategoryId != parentCategory.id) {
-                            val childCategory = categoryDao.selectCategoryByIdOnce(transactionCategoryId)
-                            _state.update {
-                                it.copy(childCategory = childCategory)
-                            }
-                        }
+            is AddEditTransactionEvent.SetRefundedTransactionId -> {
+                launchCatching {
+                    // A new transaction (nothing is edited): only amount, account, category and comment are taken over.
+                    // Currency comes from the account, so the original account is preselected (user can change it).
+                    val expense = transactionDao.selectTransactionByIdOnce(event.id)
+                    sourceAccountId.value = expense.accountId
+
+                    _state.update {
+                        it.copy(
+                            transactionType = TransactionType.REFUND,
+                            amount = expense.sourceAmount.toString(),
+                            comment = expense.comment,
+                        )
                     }
+
+                    expense.categoryId?.let { selectCategory(it) }
                 }
             }
 
@@ -149,17 +169,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                         )
                     }
 
-                    transaction.categoryId?.let { transactionCategoryId ->
-                        val parentCategory = categoryDao.selectParentCategoryOrSelfByIdOnce(transactionCategoryId)
-                        parentCategoryId.value = parentCategory.id
-
-                        if (transactionCategoryId != parentCategory.id) {
-                            val childCategory = categoryDao.selectCategoryByIdOnce(transactionCategoryId)
-                            _state.update {
-                                it.copy(childCategory = childCategory)
-                            }
-                        }
-                    }
+                    transaction.categoryId?.let { selectCategory(it) }
                 }
             }
 
