@@ -42,9 +42,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import ir.ehsannarmani.compose_charts.PieChart
+import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
 import ir.ehsannarmani.compose_charts.models.Pie
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.CategoryFilterMenu
@@ -169,6 +170,8 @@ fun StatisticsScreenContent(
                         selectedScale = 1.1f,
                         spaceDegree = if (pies.size > 1) 1.5f else 0f,
                         style = Pie.Style.Stroke(width = RingWidth),
+                        // Categories are listed below the chart, the built-in legend is not needed
+                        labelHelperProperties = LabelHelperProperties(enabled = false),
                     )
 
                     val selected = selectedIndex?.let { categoriesAndAmounts.getOrNull(it) }

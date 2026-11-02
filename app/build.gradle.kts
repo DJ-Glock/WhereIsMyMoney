@@ -1,9 +1,5 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
-
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
@@ -12,8 +8,7 @@ plugins {
 
 android {
     namespace = "ru.glockapps.whereismymoney"
-    //noinspection GradleDependency
-    compileSdk = 35
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "ru.glockapps.whereismymoney"
@@ -24,10 +19,6 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        ksp {
-            arg("room.schemaLocation", "$projectDir/schemas")
-        }
     }
 
     buildTypes {
@@ -51,9 +42,13 @@ android {
     }
 }
 
-tasks.withType<KotlinJvmCompile>().configureEach {
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
+// Built-in Kotlin (AGP 9): jvmTarget defaults to compileOptions.targetCompatibility
+kotlin {
     compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_11)
         freeCompilerArgs.add("-opt-in=kotlin.RequiresOptIn")
     }
 }
@@ -85,7 +80,7 @@ dependencies {
     // Dependency injection
     ksp(libs.hilt.compiler)
     implementation(libs.hilt.android)
-    implementation(libs.androidx.hilt.navigation.compose)
+    implementation(libs.androidx.hilt.lifecycle.viewmodel.compose)
 
     // Database
     implementation(libs.androidx.room.ktx)
