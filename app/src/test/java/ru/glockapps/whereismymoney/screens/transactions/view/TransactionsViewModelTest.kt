@@ -1,0 +1,215 @@
+package ru.glockapps.whereismymoney.screens.transactions.view
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import ru.glockapps.whereismymoney.testing.DatabaseTest
+
+class TransactionsViewModelTest : DatabaseTest() {
+
+    private lateinit var viewModel: TransactionsViewModel
+
+    private val state: TransactionsState
+        get() = viewModel.state.value
+
+    private fun TestScope.createViewModel() {
+        viewModel = TransactionsViewModel(db)
+        keepCollecting(viewModel.state)
+    }
+
+    private fun TestScope.removeConfirmed(transaction: Transaction, confirmations: Int = 1) {
+        viewModel.onEvent(TransactionEvent.RemoveTransaction(transaction))
+        repeat(confirmations) { viewModel.onEvent(TransactionEvent.RemoveTransactionConfirmed(transaction)) }
+        advanceUntilIdle()
+    }
+
+    // region Removing
+
+    @Test
+    fun `removing expense returns the amount to the account`() = dbTest {
+        insertAccount(id = 1, balance = 70.0)
+        insertCategory(id = 10)
+        val expense = insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        createViewModel()
+
+        removeConfirmed(expense)
+
+        assertEquals(100.0, balanceOf(1), 0.0)
+        assertTrue(transactions().isEmpty())
+    }
+
+    @Test
+    fun `removing income takes the amount back from the account`() = dbTest {
+        insertAccount(id = 1, balance = 70.0)
+        insertCategory(id = 30, type = CategoryType.INCOME)
+        val income = insertTransaction(
+            Transaction(id = 1, accountId = 1, categoryId = 30, type = TransactionType.INCOME, sourceAmount = 20.0)
+        )
+        createViewModel()
+
+        removeConfirmed(income)
+
+        assertEquals(50.0, balanceOf(1), 0.0)
+    }
+
+    @Test
+    fun `removing transfer reverts both accounts`() = dbTest {
+        insertAccount(id = 1, balance = 70.0)
+        insertAccount(id = 2, balance = 50.0)
+        val transfer = insertTransaction(
+            Transaction(
+                id = 1,
+                accountId = 1,
+                targetAccountId = 2,
+                type = TransactionType.TRANSFER,
+                sourceAmount = 30.0,
+                targetAmount = 30.0,
+            )
+        )
+        createViewModel()
+
+        removeConfirmed(transfer)
+
+        assertEquals(100.0, balanceOf(1), 0.0)
+        assertEquals(20.0, balanceOf(2), 0.0)
+    }
+
+    @Test
+    fun `double tap on remove confirmation reverts the balance only once`() = dbTest {
+        insertAccount(id = 1, balance = 70.0)
+        insertCategory(id = 10)
+        val expense = insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        createViewModel()
+
+        removeConfirmed(expense, confirmations = 2)
+
+        assertEquals(100.0, balanceOf(1), 0.0)
+    }
+
+    @Test
+    fun `cancelled removal keeps the transaction`() = dbTest {
+        insertAccount(id = 1, balance = 70.0)
+        insertCategory(id = 10)
+        val expense = insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        createViewModel()
+
+        viewModel.onEvent(TransactionEvent.RemoveTransaction(expense))
+        viewModel.onEvent(TransactionEvent.RemoveTransactionCancelled)
+        advanceUntilIdle()
+
+        assertEquals(1, transactions().size)
+        assertEquals(70.0, balanceOf(1), 0.0)
+        assertFalse(state.removingTransaction)
+    }
+
+    // endregion
+
+    // region Category filter
+
+    private suspend fun insertFilterData() {
+        insertAccount(id = 1)
+        insertAccount(id = 2)
+        insertCategory(id = 10, position = 2)
+        insertCategory(id = 11, parentCategoryId = 10)
+        insertCategory(id = 20, position = 1)
+        insertCategory(id = 30, type = CategoryType.INCOME)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 1.0))
+        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = 2.0))
+        insertTransaction(Transaction(id = 3, accountId = 1, categoryId = 20, sourceAmount = 3.0))
+        insertTransaction(
+            Transaction(id = 4, accountId = 1, categoryId = 30, type = TransactionType.INCOME, sourceAmount = 4.0)
+        )
+        insertTransaction(
+            Transaction(
+                id = 5,
+                accountId = 1,
+                targetAccountId = 2,
+                type = TransactionType.TRANSFER,
+                sourceAmount = 5.0,
+            )
+        )
+    }
+
+    @Test
+    fun `filter offers active parent categories, expenses first, each type by position`() = dbTest {
+        insertFilterData()
+        createViewModel()
+
+        assertEquals(listOf(20, 10, 30), state.filterCategories.map { it.id })
+        assertFalse(state.filterActive)
+        assertEquals(5, state.transactions.size)
+    }
+
+    @Test
+    fun `filter keeps selected categories including their child categories`() = dbTest {
+        insertFilterData()
+        createViewModel()
+
+        viewModel.onEvent(TransactionEvent.ApplyCategoryFilter(setOf(10)))
+        advanceUntilIdle()
+
+        assertTrue(state.filterActive)
+        assertEquals(setOf(10), state.selectedFilterCategoryIds)
+        // Transfer has no category and is hidden while the filter is active
+        assertEquals(setOf(1, 2), state.transactions.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `selecting all categories turns the filter off`() = dbTest {
+        insertFilterData()
+        createViewModel()
+        viewModel.onEvent(TransactionEvent.ApplyCategoryFilter(setOf(10)))
+        advanceUntilIdle()
+
+        viewModel.onEvent(TransactionEvent.ApplyCategoryFilter(setOf(10, 20, 30)))
+        advanceUntilIdle()
+
+        assertFalse(state.filterActive)
+        assertEquals(5, state.transactions.size)
+    }
+
+    @Test
+    fun `filter is not available when screen is opened for a category`() = dbTest {
+        insertFilterData()
+        createViewModel()
+
+        viewModel.onEvent(TransactionEvent.SetCategoryId(10))
+        advanceUntilIdle()
+
+        assertFalse(state.categoryFilterAvailable)
+        assertEquals(setOf(1, 2), state.transactions.map { it.id }.toSet())
+    }
+
+    // endregion
+
+    @Test
+    fun `account screen shows incoming and outgoing transactions of the account`() = dbTest {
+        insertFilterData()
+        createViewModel()
+
+        viewModel.onEvent(TransactionEvent.SetAccountId(2))
+        advanceUntilIdle()
+
+        assertEquals(listOf(5), state.transactions.map { it.id })
+    }
+
+    @Test
+    fun `search finds transactions by comment ignoring case`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, comment = "Coffee beans"))
+        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 10, comment = "Bread"))
+        createViewModel()
+
+        viewModel.onEvent(TransactionEvent.SetSearchQuery("COFFEE"))
+        advanceUntilIdle()
+
+        assertEquals(listOf(1), state.transactions.map { it.id })
+    }
+}

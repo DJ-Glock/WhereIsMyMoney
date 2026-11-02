@@ -1,0 +1,144 @@
+package ru.glockapps.whereismymoney.screens.statistics
+
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceUntilIdle
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import ru.glockapps.whereismymoney.testing.DatabaseTest
+import java.time.LocalDate
+
+class StatisticsViewModelTest : DatabaseTest() {
+
+    private lateinit var viewModel: StatisticsViewModel
+
+    private val state: StatisticsState
+        get() = viewModel.state.value
+
+    private fun TestScope.createViewModel() {
+        viewModel = StatisticsViewModel(db)
+        keepCollecting(viewModel.state)
+    }
+
+    private fun send(vararg events: StatisticsEvent) = events.forEach(viewModel::onEvent)
+
+    private suspend fun insertData() {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        insertCategory(id = 20)
+        insertCategory(id = 25)
+        insertCategory(id = 30, type = CategoryType.INCOME)
+        insertCategory(id = 40, type = CategoryType.INCOME)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 20, sourceAmount = 70.0))
+        insertTransaction(
+            Transaction(id = 3, accountId = 1, categoryId = 30, type = TransactionType.INCOME, sourceAmount = 1000.0)
+        )
+        insertTransaction(
+            Transaction(id = 4, accountId = 1, categoryId = 40, type = TransactionType.INCOME, sourceAmount = 200.0)
+        )
+    }
+
+    @Test
+    fun `shows categories of current type with amounts, biggest first`() = dbTest {
+        insertData()
+        createViewModel()
+
+        // Category 25 has no transactions and is not shown in the chart
+        assertEquals(listOf(20, 10), state.shownCategoriesAndAmounts.map { it.first.id })
+        assertEquals(100.0, state.total, 0.001)
+    }
+
+    @Test
+    fun `switching type shows incomes`() = dbTest {
+        insertData()
+        createViewModel()
+
+        send(StatisticsEvent.SwitchCategoryType)
+        advanceUntilIdle()
+
+        assertEquals(listOf(30, 40), state.shownCategoriesAndAmounts.map { it.first.id })
+        assertEquals(1200.0, state.total, 0.001)
+    }
+
+    @Test
+    fun `filter hides deselected categories and keeps the other type untouched`() = dbTest {
+        insertData()
+        createViewModel()
+
+        send(StatisticsEvent.ApplyCategoryFilter(setOf(10, 25)))
+        advanceUntilIdle()
+        assertTrue(state.filterActive)
+        assertEquals(30.0, state.total, 0.001)
+
+        send(StatisticsEvent.SwitchCategoryType)
+        advanceUntilIdle()
+        assertFalse(state.filterActive)
+        send(StatisticsEvent.ApplyCategoryFilter(setOf(30)))
+        advanceUntilIdle()
+        assertEquals(1000.0, state.total, 0.001)
+
+        send(StatisticsEvent.SwitchCategoryType)
+        advanceUntilIdle()
+        // Expense filter applied before is still there
+        assertEquals(setOf(10, 25), state.selectedFilterCategoryIds)
+        assertEquals(30.0, state.total, 0.001)
+    }
+
+    @Test
+    fun `previous period in monthly mode shows the previous month`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        insertTransaction(
+            Transaction(
+                id = 1,
+                accountId = 1,
+                categoryId = 10,
+                sourceAmount = 40.0,
+                creationDate = LocalDate.now().minusMonths(1),
+            )
+        )
+        createViewModel()
+        assertEquals(0.0, state.total, 0.001)
+
+        send(StatisticsEvent.PreviousPeriod)
+        advanceUntilIdle()
+
+        assertEquals(40.0, state.total, 0.001)
+    }
+
+    @Test
+    fun `yearly mode sums up the whole year`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        val today = LocalDate.now()
+        insertTransaction(
+            Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 40.0, creationDate = today.withDayOfYear(1))
+        )
+        insertTransaction(
+            Transaction(id = 2, accountId = 1, categoryId = 10, sourceAmount = 60.0, creationDate = today)
+        )
+        createViewModel()
+
+        send(StatisticsEvent.SetPeriodType(StatisticsPeriodType.YEARLY))
+        advanceUntilIdle()
+
+        assertEquals(today.withDayOfYear(1), state.periodStart)
+        assertEquals(100.0, state.total, 0.001)
+    }
+
+    @Test
+    fun `navigation in yearly mode moves by a year`() = dbTest {
+        createViewModel()
+        val month = state.selectedMonth
+
+        send(StatisticsEvent.SetPeriodType(StatisticsPeriodType.YEARLY), StatisticsEvent.NextPeriod)
+        advanceUntilIdle()
+
+        assertEquals(month.plusYears(1), state.selectedMonth)
+    }
+}
