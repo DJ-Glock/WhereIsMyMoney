@@ -68,6 +68,8 @@ import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.main.navigateOnce
+import ru.glockapps.whereismymoney.main.navigateUpOnce
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
@@ -112,8 +114,8 @@ fun AddEditCategoryScreen(
         }
     }
 
-    val navigateUp = { navController.navigateUp() }
-    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+    val navigateUp = { navController.navigateUpOnce() }
+    val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
     AddEditCategoryScreenContent(state, viewModel::onEvent, categoryType, navigateUp, navigateTo)
 }
 

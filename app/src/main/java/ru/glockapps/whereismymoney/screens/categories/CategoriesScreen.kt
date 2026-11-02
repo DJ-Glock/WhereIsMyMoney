@@ -38,6 +38,7 @@ import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
@@ -49,7 +50,7 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @ExperimentalMaterial3Api
 fun CategoriesScreen(navController: NavController, viewModel: CategoriesViewModel = hiltViewModel()) {
     val state: CategoriesState by viewModel.state.collectAsState()
-    val navigateTo = { routingName: RoutingNames -> navController.navigate(routingName) }
+    val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
 
     CategoriesScreenContent(state, viewModel::onEvent, navigateTo)
 }

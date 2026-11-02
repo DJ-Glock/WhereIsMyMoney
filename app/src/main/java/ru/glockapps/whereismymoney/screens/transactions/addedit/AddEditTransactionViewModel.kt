@@ -49,6 +49,9 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
     private val targetAccountId = MutableStateFlow<Int?>(null)
     private val _state = MutableStateFlow(AddEditTransactionState())
 
+    /** Screen closes after a successful save, repeated taps (double tap on a slow device) must not save again */
+    private var saved = false
+
     @OptIn(ExperimentalCoroutinesApi::class)
     private val _state1 = combine(
         flow = _state,
@@ -344,6 +347,8 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             is AddEditTransactionEvent.SaveTransaction -> {
+                if (saved) return
+
                 if (state.value.sourceAccount == null) {
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.select_correct_account),
@@ -365,6 +370,8 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                         ResourceSnackbar(AppText.select_correct_category),
                     )
                 } else {
+                    saved = true
+
                     if (state.value.scheduledTransaction) {
                         val amount = state.value.amount.replace(",", ".").toMyDouble().round(2)
                         val plannedDate = state.value.plannedDate

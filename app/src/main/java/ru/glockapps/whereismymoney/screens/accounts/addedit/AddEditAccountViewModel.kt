@@ -33,6 +33,9 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
 
     private val _state = MutableStateFlow(AddEditAccountState())
 
+    /** Screen closes after a successful save, repeated taps (double tap on a slow device) must not save again */
+    private var saved = false
+
     val state =
         combine(
             _state,
@@ -119,6 +122,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             }
 
             is AddEditAccountEvent.SaveAccount -> {
+                if (saved) return
                 val navigateUp = event.navigateUp
 
                 if (state.value.accountName.trim().isEmpty()) {
@@ -126,6 +130,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                         ResourceSnackbar(AppText.accounts_add_account_name_empty),
                     )
                 } else {
+                    saved = true
                     val activeGroups = state.value.activeAccountGroups
                     val group = state.value.accountGroup
 

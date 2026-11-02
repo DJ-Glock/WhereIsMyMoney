@@ -65,6 +65,7 @@ import ru.glockapps.whereismymoney.common.models.impl.AccountGroupDropdownListIt
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.main.navigateUpOnce
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.ACCOUNT_ICON_NAMES
@@ -97,7 +98,7 @@ fun AddEditAccountScreen(
     }
 
 
-    val navigateUp = { navController.navigateUp() }
+    val navigateUp = { navController.navigateUpOnce() }
     AddEditAccountScreenContent(state, viewModel::onEvent, navigateUp)
 }
 

@@ -26,6 +26,9 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
     private val editedCategoryId = MutableStateFlow<Int?>(null)
     private val _state = MutableStateFlow(AddEditCategoryState())
 
+    /** Screen closes after a successful save, repeated taps (double tap on a slow device) must not save again */
+    private var saved = false
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val state = combine(
         _state,
@@ -110,6 +113,7 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
             }
 
             is AddEditCategoryEvent.SaveCategory -> {
+                if (saved) return
                 val navigateUp = event.navigateUp
 
                 if (state.value.categoryName.trim().isEmpty()) {
@@ -117,6 +121,7 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                         ResourceSnackbar(AppText.expenses_category_name_empty),
                     )
                 } else {
+                    saved = true
                     if (state.value.isAddingCategory) {
                         // New category
                         val category = Category(
