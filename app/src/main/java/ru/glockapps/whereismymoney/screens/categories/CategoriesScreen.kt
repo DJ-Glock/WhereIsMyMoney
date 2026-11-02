@@ -137,7 +137,8 @@ fun CategoriesScreenContent(
                         },
                         onLongClickAction = { categoryId ->
                             navigateTo(RoutingNames.CategoryTransactionsScreen(categoryId))
-                        }
+                        },
+                        onReorder = { onEvent(CategoriesEvent.ReorderCategories(it)) }
                     )
 
                     if (state.archivedCategoriesExist) {

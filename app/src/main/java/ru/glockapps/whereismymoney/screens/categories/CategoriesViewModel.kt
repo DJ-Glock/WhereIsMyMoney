@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import ru.glockapps.whereismymoney.common.ext.getEndOfMonth
 import ru.glockapps.whereismymoney.common.ext.getStartOfMonth
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
@@ -67,6 +68,16 @@ class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
             is CategoriesEvent.HideShowArchived -> {
                 val newState = state.value.showingArchived.not()
                 _state.update { it.copy(showingArchived = newState) }
+            }
+
+            is CategoriesEvent.ReorderCategories -> {
+                // Position starts from 1, not 0. Only changed categories are saved
+                val reordered = event.categories
+                    .mapIndexed { index, category -> category.copy(position = index + 1) }
+                    .filterIndexed { index, category -> event.categories[index].position != category.position }
+                if (reordered.isNotEmpty()) {
+                    viewModelScope.launch { categoryDao.update(reordered) }
+                }
             }
 
             is CategoriesEvent.PreviousMonth -> {
