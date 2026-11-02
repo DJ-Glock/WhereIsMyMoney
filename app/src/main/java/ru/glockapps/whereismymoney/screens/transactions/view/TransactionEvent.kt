@@ -11,6 +11,7 @@ sealed interface TransactionEvent {
     data class SetCategoryId(val categoryId: Int) : TransactionEvent
     data class SetPeriod(val dateFrom: LocalDate, val dateTo: LocalDate) : TransactionEvent
     data class SetSearchQuery(val query: String) : TransactionEvent
+    data class ApplyCategoryFilter(val selectedCategoryIds: Set<Int>) : TransactionEvent
     data class RemoveTransaction (val transaction: Transaction) : TransactionEvent
     data class RemoveTransactionConfirmed (val transaction: Transaction) : TransactionEvent
     object RemoveTransactionCancelled : TransactionEvent
