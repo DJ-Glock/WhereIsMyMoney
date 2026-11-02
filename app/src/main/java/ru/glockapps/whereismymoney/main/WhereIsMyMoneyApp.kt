@@ -4,6 +4,9 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +32,10 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -50,12 +57,12 @@ import ru.glockapps.whereismymoney.common.composable.RationaleDialog
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
+import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
 private val tabs = listOf(
     RoutingNames.AccountsScreen,
-    RoutingNames.CategoriesScreen,
     RoutingNames.TransactionsScreen,
     RoutingNames.ScheduledScreen,
     RoutingNames.StatisticsScreen,
@@ -65,6 +72,30 @@ private val TabSaver = Saver<RoutingNames, Int>(
     save = { tabs.indexOf(it) },
     restore = { tabs.getOrElse(it) { RoutingNames.AccountsScreen } },
 )
+
+/**
+ * Detects long press without breaking the regular click of the element.
+ * Events are observed in the Initial pass, before the element's own click handling,
+ * and the rest of the gesture is consumed after a long press, so the click isn't fired too.
+ */
+private fun Modifier.onLongPress(onLongPress: () -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        var released = false
+        withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+            // Returns on release, or when the gesture is cancelled (moved away, consumed by scroll)
+            waitForUpOrCancellation(PointerEventPass.Initial)
+            released = true
+        }
+        if (released) return@awaitEachGesture
+
+        onLongPress()
+        do {
+            val event = awaitPointerEvent(PointerEventPass.Initial)
+            event.changes.forEach { it.consume() }
+        } while (event.changes.any { it.pressed })
+    }
+}
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
@@ -85,6 +116,10 @@ fun whereIsMyMoneyApp(
         viewModel.getLatestFxRates()
         viewModel.removeOldFxRates()
     }
+
+    // First tab shows accounts or categories
+    val mainScreen by viewModel.mainScreen.collectAsState()
+    val haptic = LocalHapticFeedback.current
 
     // App can be resumed on another day, so date-dependent data has to be refreshed
     LifecycleResumeEffect(Unit) {
@@ -113,35 +148,40 @@ fun whereIsMyMoneyApp(
                                 navigationState = RoutingNames.AccountsScreen
                                 navController.navigateToTab(RoutingNames.AccountsScreen)
                             },
+                            // Long press switches accounts <-> categories and opens the tab
+                            modifier = Modifier.onLongPress {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.setMainScreen(
+                                    when (mainScreen) {
+                                        MainScreen.CATEGORIES -> MainScreen.ACCOUNTS
+                                        else -> MainScreen.CATEGORIES
+                                    }
+                                )
+                                navigationState = RoutingNames.AccountsScreen
+                                navController.navigateToTab(RoutingNames.AccountsScreen)
+                            },
                             icon = {
                                 Icon(
-                                    painter = painterResource(AppIcon.ic_btn_accounts),
+                                    painter = painterResource(
+                                        when (mainScreen) {
+                                            MainScreen.CATEGORIES -> AppIcon.ic_btn_categories
+                                            else -> AppIcon.ic_btn_accounts
+                                        }
+                                    ),
                                     contentDescription = "",
                                     modifier = Modifier.size(32.dp),
                                     tint = colorScheme.primary,
                                 )
                             },
                             label = {
-                                Text(stringResource(AppText.accounts))
-                            },
-                        )
-
-                        NavigationBarItem(
-                            selected = navigationState == RoutingNames.CategoriesScreen,
-                            onClick = {
-                                navigationState = RoutingNames.CategoriesScreen
-                                navController.navigateToTab(RoutingNames.CategoriesScreen)
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(AppIcon.ic_btn_categories),
-                                    contentDescription = "",
-                                    modifier = Modifier.size(32.dp),
-                                    tint = colorScheme.primary,
+                                Text(
+                                    stringResource(
+                                        when (mainScreen) {
+                                            MainScreen.CATEGORIES -> AppText.categories
+                                            else -> AppText.accounts
+                                        }
+                                    )
                                 )
-                            },
-                            label = {
-                                Text(stringResource(AppText.categories))
                             },
                         )
 

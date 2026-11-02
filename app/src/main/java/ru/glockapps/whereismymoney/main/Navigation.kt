@@ -2,13 +2,18 @@ package ru.glockapps.whereismymoney.main
 
 import android.content.Context
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import de.raphaelebner.roomdatabasebackup.core.RoomBackup
+import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountsScreen
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountScreen
 import ru.glockapps.whereismymoney.screens.accounts.group.AccountGroupsScreen
@@ -32,7 +37,7 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
         popExitTransition = { appPopExitTransition() },
     ) {
         composable<RoutingNames.AccountsScreen> {
-            AccountsScreen(navController, roomBackup, appContext)
+            AccountsAndCategoriesScreen(navController, roomBackup, appContext)
         }
 
         composable<RoutingNames.AddAccountScreen> {
@@ -46,10 +51,6 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
 
         composable<RoutingNames.AccountGroupsScreen> {
             AccountGroupsScreen(navController)
-        }
-
-        composable<RoutingNames.CategoriesScreen> {
-            CategoriesScreen(navController)
         }
 
         composable<RoutingNames.AddCategoryScreen> {
@@ -132,6 +133,29 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
 
         composable<RoutingNames.StatisticsScreen> {
             StatisticsScreen(navController)
+        }
+    }
+}
+
+/** First tab: shows accounts or categories, depending on the mode stored in settings */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AccountsAndCategoriesScreen(
+    navController: NavHostController,
+    roomBackup: RoomBackup,
+    appContext: Context,
+    viewModel: WhereIsMyMoneyViewModel = hiltViewModel(),
+) {
+    // null until settings are loaded, so the default screen doesn't flash on start
+    val mainScreen by viewModel.mainScreen.collectAsState()
+
+    Crossfade(targetState = mainScreen, label = "mainScreen") { screen ->
+        when (screen) {
+            MainScreen.ACCOUNTS -> AccountsScreen(navController, roomBackup, appContext)
+
+            MainScreen.CATEGORIES -> CategoriesScreen(navController)
+
+            null -> Unit
         }
     }
 }

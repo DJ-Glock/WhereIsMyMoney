@@ -11,6 +11,7 @@ import ru.glockapps.whereismymoney.model.database.converters.HolidayStrategyConv
 import ru.glockapps.whereismymoney.model.database.converters.IntervalTypeConverter
 import ru.glockapps.whereismymoney.model.database.converters.LocalDateConverter
 import ru.glockapps.whereismymoney.model.database.converters.LocalDateTimeConverter
+import ru.glockapps.whereismymoney.model.database.converters.MainScreenConverter
 import ru.glockapps.whereismymoney.model.database.converters.TransactionTypeConverter
 import ru.glockapps.whereismymoney.model.database.dao.AccountDao
 import ru.glockapps.whereismymoney.model.database.dao.AccountGroupDao
@@ -37,10 +38,11 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
         ScheduledTransaction::class,
         Transaction::class,
     ],
-    version = 3,
+    version = 4,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
+        AutoMigration(from = 3, to = 4),
     ],
 )
 @TypeConverters(
@@ -51,6 +53,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
     HolidayStrategyConverter::class,
     LocalDateTimeConverter::class,
     LocalDateConverter::class,
+    MainScreenConverter::class,
     TransactionTypeConverter::class,
 )
 abstract class AppDatabase : RoomDatabase() {
