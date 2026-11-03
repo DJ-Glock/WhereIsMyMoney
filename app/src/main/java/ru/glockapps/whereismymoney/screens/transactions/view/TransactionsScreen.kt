@@ -30,6 +30,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -60,6 +61,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.CategoryFilterMenu
+import ru.glockapps.whereismymoney.common.composable.DateRangePickerDialog
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
@@ -67,6 +69,7 @@ import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortD
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortTime
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
+import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.common.ui.Constants.DEFAULT_MAX_TEXT_FIELD_LENGTH
@@ -130,6 +133,7 @@ fun TransactionsScreenContent(
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     var searchVisible by rememberSaveable { mutableStateOf(state.searchQuery.isNotEmpty()) }
+    var choosingPeriod by rememberSaveable { mutableStateOf(false) }
     // Read inside the nested scroll callbacks, so the connection itself doesn't need to be recreated
     val currentSearchQuery by rememberUpdatedState(state.searchQuery)
 
@@ -159,16 +163,49 @@ fun TransactionsScreenContent(
 
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
-            BasicToolbar(title = AppText.transactions, actions = {
-                if (state.categoryFilterAvailable) {
-                    CategoryFilterMenu(
-                        categories = state.filterCategories,
-                        selectedCategoryIds = state.selectedFilterCategoryIds,
-                        filterActive = state.filterActive,
-                        onApply = { onEvent(TransactionEvent.ApplyCategoryFilter(it)) },
-                    )
-                }
-            })
+            BasicToolbar(
+                title = AppText.transactions,
+                actions = {
+                    if (state.categoryFilterAvailable) {
+                        CategoryFilterMenu(
+                            categories = state.filterCategories,
+                            selectedCategoryIds = state.selectedFilterCategoryIds,
+                            filterActive = state.filterActive,
+                            onApply = { onEvent(TransactionEvent.ApplyCategoryFilter(it)) },
+                        )
+                    }
+                    IconButton(onClick = { choosingPeriod = true }) {
+                        Icon(
+                            painter = painterResource(AppIcon.ic_btn_calendar),
+                            contentDescription = stringResource(AppText.chooseDatePeriod),
+                            modifier = Modifier.size(28.dp),
+                            // Highlighted like the filter when transactions are limited to a period
+                            tint = if (state.period == null) colorScheme.primary else Gold,
+                        )
+                    }
+                },
+            )
+
+            if (choosingPeriod) {
+                DateRangePickerDialog(
+                    initialStart = state.period?.first,
+                    initialEnd = state.period?.second,
+                    onConfirm = { start, end ->
+                        onEvent(TransactionEvent.SetPeriod(start, end))
+                        choosingPeriod = false
+                    },
+                    onDismiss = { choosingPeriod = false },
+                    // Back to all time
+                    onClear = if (state.period == null) {
+                        null
+                    } else {
+                        {
+                            onEvent(TransactionEvent.ClearPeriod)
+                            choosingPeriod = false
+                        }
+                    },
+                )
+            }
 
             AnimatedVisibility(
                 visible = searchVisible,

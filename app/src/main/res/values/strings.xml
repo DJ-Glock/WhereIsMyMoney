@@ -22,6 +22,7 @@
     <string name="finish">Finish</string>
     <string name="error">Error!</string>
     <string name="chooseDatePeriod">Choose period</string>
+    <string name="date_range_all_time">All time</string>
     <string name="dateRangePickerStartHeadline">Start date</string>
     <string name="DateRangePickerEndHeadline">End date</string>
     <string name="datePickerNoSelectionDescription">The Start or end date of period has not been chosen.</string>
@@ -151,6 +152,7 @@
     <string name="statistics_no_incomes">No incomes</string>
     <string name="statistics_monthly">Monthly</string>
     <string name="statistics_yearly">Yearly</string>
+    <string name="statistics_custom">Custom</string>
     <string name="statistics_filter_clear">Clear</string>
     <string name="statistics_filter_all">All</string>
     <string name="statistics_filter_apply">Apply</string>

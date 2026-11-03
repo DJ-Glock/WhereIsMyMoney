@@ -36,7 +36,7 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val sourceAccountId = MutableStateFlow<Int?>(null)
     private val categoryId = MutableStateFlow<Int?>(null)
-    /** Optional date range (inclusive): first = date from, second = date to */
+    /** Date range (inclusive): first = date from, second = date to. null = all time */
     private val period = MutableStateFlow<Pair<LocalDate, LocalDate>?>(null)
 
     private val searchQuery = MutableStateFlow("")
@@ -70,9 +70,9 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
     )
 
     /**
-     * Single source of transactions for the screen. When the search query is long enough,
-     * the SQL search is used (scoped to the account/category/period filter, if any);
-     * otherwise falls back to the regular category/account/all queries.
+     * Single source of transactions for the screen, limited to the selected period (if any).
+     * When the search query is long enough, the SQL search is used (scoped to the account/category filter,
+     * if any); otherwise falls back to the regular category/account/all queries.
      * All filtering is done in SQL.
      */
     @OptIn(ExperimentalCoroutinesApi::class, FlowPreview::class)
@@ -93,14 +93,11 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                 query.length >= MIN_SEARCH_QUERY_LENGTH ->
                     transactionDao.searchTransactions(query.toLikePattern(), accountId, categoryId, dateFrom, dateTo)
 
-                categoryId != null && dateFrom != null && dateTo != null ->
-                    transactionDao.selectCategoryTransactionsForPeriod(categoryId, dateFrom, dateTo)
+                categoryId != null -> transactionDao.selectCategoryTransactions(categoryId, dateFrom, dateTo)
 
-                categoryId != null -> transactionDao.selectCategoryTransactions(categoryId)
+                accountId != null -> transactionDao.selectAccountTransactions(accountId, dateFrom, dateTo)
 
-                accountId != null -> transactionDao.selectAccountTransactions(accountId)
-
-                else -> transactionDao.selectAllTransactions()
+                else -> transactionDao.selectTransactions(dateFrom, dateTo)
             }
         }
 
@@ -153,7 +150,14 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
             }
 
             is TransactionEvent.SetPeriod -> {
-                period.value = event.dateFrom to event.dateTo
+                val newPeriod = event.dateFrom to event.dateTo
+                period.value = newPeriod
+                _state.update { it.copy(period = newPeriod) }
+            }
+
+            is TransactionEvent.ClearPeriod -> {
+                period.value = null
+                _state.update { it.copy(period = null) }
             }
 
             is TransactionEvent.SetSearchQuery -> {

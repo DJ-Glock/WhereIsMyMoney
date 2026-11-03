@@ -22,6 +22,7 @@
     <string name="finish">Закончить</string>
     <string name="error">Ошибка!</string>
     <string name="chooseDatePeriod">Выберите период</string>
+    <string name="date_range_all_time">За всё время</string>
     <string name="dateRangePickerStartHeadline">Начальная дата</string>
     <string name="DateRangePickerEndHeadline">Конечная дата</string>
     <string name="datePickerNoSelectionDescription">Не выбраны начало или конец периода</string>
@@ -151,6 +152,7 @@
     <string name="statistics_no_incomes">Нет доходов</string>
     <string name="statistics_monthly">По месяцам</string>
     <string name="statistics_yearly">По годам</string>
+    <string name="statistics_custom">За период</string>
     <string name="statistics_filter_clear">Очистить</string>
     <string name="statistics_filter_all">Все</string>
     <string name="statistics_filter_apply">Применить</string>
