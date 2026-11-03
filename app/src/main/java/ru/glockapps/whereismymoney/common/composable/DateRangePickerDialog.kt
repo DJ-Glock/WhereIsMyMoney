@@ -84,7 +84,7 @@ fun DateRangePickerDialog(
             },
             headline = {
                 // Default headline style is too big: the range doesn't fit one line
-                ProvideTextStyle(Typography.titleMedium) {
+                ProvideTextStyle(Typography.titleSmall) {
                     DateRangePickerDefaults.DateRangePickerHeadline(
                         selectedStartDateMillis = pickerState.selectedStartDateMillis,
                         selectedEndDateMillis = pickerState.selectedEndDateMillis,
