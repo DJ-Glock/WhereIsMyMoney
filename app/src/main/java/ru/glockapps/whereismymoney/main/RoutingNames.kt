@@ -40,6 +40,17 @@ sealed class RoutingNames {
     object StatisticsScreen : RoutingNames()
 
     @Serializable
+    object SettingsScreen : RoutingNames()
+
+    /** Accounts opened from the "More" menu, regardless of the first tab mode */
+    @Serializable
+    object MenuAccountsScreen : RoutingNames()
+
+    /** Categories opened from the "More" menu, regardless of the first tab mode */
+    @Serializable
+    object MenuCategoriesScreen : RoutingNames()
+
+    @Serializable
     data class AddTransactionForAccountScreen(val accountId: Int, val transactionType: TransactionType) : RoutingNames()
 
     @Serializable

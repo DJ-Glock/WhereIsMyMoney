@@ -1,7 +1,6 @@
 package ru.glockapps.whereismymoney.screens.accounts.view
 
 import android.annotation.SuppressLint
-import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -45,7 +44,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
-import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
@@ -76,14 +74,12 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @ExperimentalMaterial3Api
 fun AccountsScreen(
     navController: NavController,
-    roomBackup: RoomBackup,
-    appContext: Context,
-    viewModel: AccountsViewModel = hiltViewModel()
+    viewModel: AccountsViewModel = hiltViewModel(),
 ) {
     val state: AccountsState by viewModel.state.collectAsState()
     val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
 
-    AccountsScreenContent(state, viewModel::onEvent, navigateTo, appContext, roomBackup)
+    AccountsScreenContent(state, viewModel::onEvent, navigateTo)
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "DiscouragedApi")
@@ -93,8 +89,6 @@ fun AccountsScreenContent(
     state: AccountsState,
     onEvent: (AccountEvent) -> Unit,
     navigateTo: (RoutingNames) -> Unit,
-    appContext: Context?,
-    roomBackup: RoomBackup?
 ) {
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -103,28 +97,33 @@ fun AccountsScreenContent(
             val balanceFormatted = PriceFormatter.formatPrice(balance, state.settings.defaultCurrency.symbol)
             val title = "$titleName: $balanceFormatted"
 
-            BasicToolbar(title = title, actions = {
-                IconButton(onClick = {
-                    onEvent(AccountEvent.OpenScreenContextMenu)
-                }) {
-                    Icon(painterResource(AppIcon.ic_btn_vertical_dots), contentDescription = "")
-                }
+            BasicToolbar(
+                title = title,
+                actions = {
+                    IconButton(
+                        onClick = {
+                            onEvent(AccountEvent.OpenScreenContextMenu)
+                        },
+                    ) {
+                        Icon(painterResource(AppIcon.ic_btn_vertical_dots), contentDescription = "")
+                    }
 
-                if (state.showingScreenContextMenu) {
-                    ScreenContextMenu(state, roomBackup!!, onEvent, navigateTo, appContext!!)
-                }
-            })
+                    if (state.showingScreenContextMenu) {
+                        ScreenContextMenu(state, onEvent, navigateTo)
+                    }
+                },
+            )
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(4.dp)
                     .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(
                     modifier = Modifier.fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     val groups = state.accounts.keys.toList().sortedBy { it.position }
                     groups.forEach { group ->
@@ -151,7 +150,7 @@ fun AccountsScreenContent(
                                 if (state.reorderingMode) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         Icon(
                                             painter = painterResource(AppIcon.ic_btn_up),
@@ -166,13 +165,13 @@ fun AccountsScreenContent(
                                                             onEvent(
                                                                 AccountEvent.MoveAccountGroup(
                                                                     groupDown = groupDown,
-                                                                    groupUp = group
-                                                                )
+                                                                    groupUp = group,
+                                                                ),
                                                             )
                                                         }
-                                                    }
+                                                    },
                                                 ),
-                                            tint = colorScheme.primary
+                                            tint = colorScheme.primary,
                                         )
 
                                         Icon(
@@ -188,13 +187,13 @@ fun AccountsScreenContent(
                                                             onEvent(
                                                                 AccountEvent.MoveAccountGroup(
                                                                     groupDown = group,
-                                                                    groupUp = groupUp
-                                                                )
+                                                                    groupUp = groupUp,
+                                                                ),
                                                             )
                                                         }
-                                                    }
+                                                    },
                                                 ),
-                                            tint = colorScheme.primary
+                                            tint = colorScheme.primary,
                                         )
                                     }
                                 }
@@ -225,7 +224,7 @@ fun AccountsScreenContent(
                 if (state.archivedAccountsExist) {
                     Column(
                         modifier = Modifier.fillMaxHeight(),
-                        verticalArrangement = Arrangement.Bottom
+                        verticalArrangement = Arrangement.Bottom,
                     ) {
                         val group = AccountGroup(0, stringResource(AppText.archive), Int.MAX_VALUE, false)
                         val accounts = state.archivedAccounts.sortedBy { it.name }
@@ -237,7 +236,7 @@ fun AccountsScreenContent(
                                     .clickable(
                                         onClick = {
                                             onEvent(AccountEvent.HideShowArchived)
-                                        }
+                                        },
                                     ),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically,
@@ -326,7 +325,7 @@ fun AccountsInGroup(
     onEvent: (AccountEvent) -> Unit,
     navigateTo: (RoutingNames) -> Unit,
     group: AccountGroup,
-    accounts: List<Account>
+    accounts: List<Account>,
 ) {
     Column {
         accounts.forEach { account ->
@@ -360,8 +359,8 @@ fun AccountsInGroup(
                                     navigateTo(
                                         RoutingNames.AddTransactionForAccountScreen(
                                             accountId = account.id,
-                                            transactionType = TransactionType.EXPENSE
-                                        )
+                                            transactionType = TransactionType.EXPENSE,
+                                        ),
                                     )
                                     onEvent(AccountEvent.SwipeClose)
                                 },
@@ -376,8 +375,8 @@ fun AccountsInGroup(
                                     navigateTo(
                                         RoutingNames.AddTransactionForAccountScreen(
                                             accountId = account.id,
-                                            transactionType = TransactionType.INCOME
-                                        )
+                                            transactionType = TransactionType.INCOME,
+                                        ),
                                     )
                                     onEvent(AccountEvent.SwipeClose)
                                 },
@@ -392,8 +391,8 @@ fun AccountsInGroup(
                                     navigateTo(
                                         RoutingNames.AddTransactionForAccountScreen(
                                             accountId = account.id,
-                                            transactionType = TransactionType.TRANSFER
-                                        )
+                                            transactionType = TransactionType.TRANSFER,
+                                        ),
                                     )
                                     onEvent(AccountEvent.SwipeClose)
                                 },
@@ -408,8 +407,8 @@ fun AccountsInGroup(
                                     navigateTo(
                                         RoutingNames.AddTransactionForAccountScreen(
                                             accountId = account.id,
-                                            transactionType = TransactionType.REFUND
-                                        )
+                                            transactionType = TransactionType.REFUND,
+                                        ),
                                     )
                                     onEvent(AccountEvent.SwipeClose)
                                 },
@@ -424,8 +423,8 @@ fun AccountsInGroup(
                                     navigateTo(
                                         RoutingNames.AddTransactionForAccountScreen(
                                             accountId = account.id,
-                                            transactionType = TransactionType.CORRECTION
-                                        )
+                                            transactionType = TransactionType.CORRECTION,
+                                        ),
                                     )
                                     onEvent(AccountEvent.SwipeClose)
                                 },
@@ -435,7 +434,7 @@ fun AccountsInGroup(
                         }
                     },
                     onExpanded = { onEvent(AccountEvent.SwipeReveal(account)) },
-                    onCollapsed = { onEvent(AccountEvent.SwipeClose) }
+                    onCollapsed = { onEvent(AccountEvent.SwipeClose) },
                 ) {
                     Row(
                         modifier = Modifier.fillMaxHeight(),
@@ -446,7 +445,7 @@ fun AccountsInGroup(
                                 modifier = Modifier
                                     .fillMaxHeight()
                                     .padding(8.dp),
-                                verticalArrangement = Arrangement.SpaceBetween
+                                verticalArrangement = Arrangement.SpaceBetween,
                             ) {
                                 Icon(
                                     painter = painterResource(AppIcon.ic_btn_up),
@@ -461,13 +460,13 @@ fun AccountsInGroup(
                                                     onEvent(
                                                         AccountEvent.MoveAccount(
                                                             accountDown = accountDown,
-                                                            accountUp = account
-                                                        )
+                                                            accountUp = account,
+                                                        ),
                                                     )
                                                 }
-                                            }
+                                            },
                                         ),
-                                    tint = colorScheme.primary
+                                    tint = colorScheme.primary,
                                 )
 
                                 Icon(
@@ -483,13 +482,13 @@ fun AccountsInGroup(
                                                     onEvent(
                                                         AccountEvent.MoveAccount(
                                                             accountDown = account,
-                                                            accountUp = accountUp
-                                                        )
+                                                            accountUp = accountUp,
+                                                        ),
                                                     )
                                                 }
-                                            }
+                                            },
                                         ),
-                                    tint = colorScheme.primary
+                                    tint = colorScheme.primary,
                                 )
                             }
                         }
@@ -513,7 +512,7 @@ fun AccountsInGroup(
                                     .size(48.dp)
                                     .clip(CircleShape)
                                     .background(tintColor),
-                                contentAlignment = Alignment.Center
+                                contentAlignment = Alignment.Center,
                             ) {
                                 Image(
                                     painter = painterResource(getResourceId(iconName)),
@@ -526,20 +525,20 @@ fun AccountsInGroup(
                             modifier = Modifier
                                 .fillMaxHeight()
                                 .fillMaxWidth(0.5f),
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
                                 modifier = Modifier.fillMaxWidth(),
                                 text = account.name,
                                 style = Typography.titleMedium,
-                                maxLines = 2
+                                maxLines = 2,
                             )
                             val text = stringResource(account.type.resourceId)
                             Text(
                                 modifier = Modifier.fillMaxWidth(),
                                 text = text,
                                 style = Typography.bodyLarge,
-                                maxLines = 1
+                                maxLines = 1,
                             )
                         }
 
@@ -547,7 +546,7 @@ fun AccountsInGroup(
                             Modifier
                                 .fillMaxHeight()
                                 .padding(end = 8.dp),
-                            verticalArrangement = Arrangement.Center
+                            verticalArrangement = Arrangement.Center,
                         ) {
                             val symbol = account.currency.symbol
                             val accBalanceText = PriceFormatter.formatPrice(account.balance, symbol)
@@ -560,7 +559,7 @@ fun AccountsInGroup(
                                 color = balanceTextColor,
                                 style = Typography.bodyLarge,
                                 textAlign = TextAlign.Right,
-                                maxLines = 2
+                                maxLines = 2,
                             )
 
                             if (account.type == AccountType.CREDIT) {
@@ -636,8 +635,6 @@ fun AccountsScreenPreview() {
             ),
             onEvent = {},
             navigateTo = {},
-            appContext = null,
-            roomBackup = null
         )
     }
 }

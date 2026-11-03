@@ -141,6 +141,12 @@
     <string name="transactions_search_clear">Очистить поиск</string>
 
     <string name="statistics">Статистика</string>
+    <string name="settings">Настройки</string>
+    <string name="more">Ещё</string>
+    <string name="settings_default_currency">Основная валюта</string>
+    <string name="settings_fx_rates_updated">Курсы валют обновлены</string>
+    <string name="settings_backup_database">Резервная копия базы данных</string>
+    <string name="settings_restore_database">Восстановить базу данных</string>
     <string name="statistics_no_expenses">Нет расходов</string>
     <string name="statistics_no_incomes">Нет доходов</string>
     <string name="statistics_monthly">По месяцам</string>

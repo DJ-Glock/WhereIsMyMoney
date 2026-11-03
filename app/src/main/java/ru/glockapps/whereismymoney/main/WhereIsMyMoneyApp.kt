@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.BottomAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme.colorScheme
@@ -66,6 +70,16 @@ private val tabs = listOf(
     RoutingNames.TransactionsScreen,
     RoutingNames.ScheduledScreen,
     RoutingNames.StatisticsScreen,
+    RoutingNames.SettingsScreen,
+    RoutingNames.MenuAccountsScreen,
+    RoutingNames.MenuCategoriesScreen,
+)
+
+/** Destinations opened from the "More" menu: the More button is shown as selected for them */
+private val moreMenuTabs = setOf(
+    RoutingNames.SettingsScreen,
+    RoutingNames.MenuAccountsScreen,
+    RoutingNames.MenuCategoriesScreen,
 )
 
 private val TabSaver = Saver<RoutingNames, Int>(
@@ -121,6 +135,19 @@ fun whereIsMyMoneyApp(
     val mainScreen by viewModel.mainScreen.collectAsState()
     val haptic = LocalHapticFeedback.current
 
+    // Switches the first tab accounts <-> categories (saved as default) and opens it
+    val openOtherMainScreen = {
+        viewModel.setMainScreen(
+            when (mainScreen) {
+                MainScreen.CATEGORIES -> MainScreen.ACCOUNTS
+                else -> MainScreen.CATEGORIES
+            },
+        )
+        navigationState = RoutingNames.AccountsScreen
+        navController.navigateToTab(RoutingNames.AccountsScreen)
+    }
+    var moreMenuExpanded by remember { mutableStateOf(false) }
+
     // App can be resumed on another day, so date-dependent data has to be refreshed
     LifecycleResumeEffect(Unit) {
         viewModel.refreshDate()
@@ -141,112 +168,137 @@ fun whereIsMyMoneyApp(
                     )
                 },
                 bottomBar = {
-                    BottomAppBar({
-                        NavigationBarItem(
-                            selected = navigationState == RoutingNames.AccountsScreen,
-                            onClick = {
-                                navigationState = RoutingNames.AccountsScreen
-                                navController.navigateToTab(RoutingNames.AccountsScreen)
-                            },
-                            // Long press switches accounts <-> categories and opens the tab
-                            modifier = Modifier.onLongPress {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                viewModel.setMainScreen(
-                                    when (mainScreen) {
-                                        MainScreen.CATEGORIES -> MainScreen.ACCOUNTS
-                                        else -> MainScreen.CATEGORIES
-                                    }
-                                )
-                                navigationState = RoutingNames.AccountsScreen
-                                navController.navigateToTab(RoutingNames.AccountsScreen)
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(
-                                        when (mainScreen) {
-                                            MainScreen.CATEGORIES -> AppIcon.ic_btn_categories
-                                            else -> AppIcon.ic_btn_accounts
-                                        }
-                                    ),
-                                    contentDescription = "",
-                                    modifier = Modifier.size(32.dp),
-                                    tint = colorScheme.primary,
-                                )
-                            },
-                            label = {
-                                Text(
-                                    stringResource(
-                                        when (mainScreen) {
-                                            MainScreen.CATEGORIES -> AppText.categories
-                                            else -> AppText.accounts
-                                        }
+                    BottomAppBar(
+                        actions = {
+                            NavigationBarItem(
+                                selected = navigationState == RoutingNames.AccountsScreen,
+                                onClick = {
+                                    navigationState = RoutingNames.AccountsScreen
+                                    navController.navigateToTab(RoutingNames.AccountsScreen)
+                                },
+                                // Long press switches accounts <-> categories and opens the tab
+                                modifier = Modifier.onLongPress {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    openOtherMainScreen()
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(
+                                            when (mainScreen) {
+                                                MainScreen.CATEGORIES -> AppIcon.ic_btn_categories
+                                                else -> AppIcon.ic_btn_accounts
+                                            },
+                                        ),
+                                        contentDescription = "",
+                                        modifier = Modifier.size(32.dp),
+                                        tint = colorScheme.primary,
                                     )
-                                )
-                            },
-                        )
+                                },
+                                label = {
+                                    Text(
+                                        stringResource(
+                                            when (mainScreen) {
+                                                MainScreen.CATEGORIES -> AppText.categories
+                                                else -> AppText.accounts
+                                            },
+                                        ),
+                                    )
+                                },
+                            )
 
-                        NavigationBarItem(
-                            selected = navigationState == RoutingNames.TransactionsScreen,
-                            onClick = {
-                                navigationState = RoutingNames.TransactionsScreen
-                                navController.navigateToTab(RoutingNames.TransactionsScreen)
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(AppIcon.ic_btn_transactions),
-                                    contentDescription = "",
-                                    modifier = Modifier.size(32.dp),
-                                    tint = colorScheme.primary,
-                                )
-                            },
-                            label = {
-                                Text(stringResource(AppText.transactions))
-                            },
-                        )
+                            NavigationBarItem(
+                                selected = navigationState == RoutingNames.TransactionsScreen,
+                                onClick = {
+                                    navigationState = RoutingNames.TransactionsScreen
+                                    navController.navigateToTab(RoutingNames.TransactionsScreen)
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(AppIcon.ic_btn_transactions),
+                                        contentDescription = "",
+                                        modifier = Modifier.size(32.dp),
+                                        tint = colorScheme.primary,
+                                    )
+                                },
+                                label = {
+                                    Text(stringResource(AppText.transactions))
+                                },
+                            )
 
-                        NavigationBarItem(
-                            selected = navigationState == RoutingNames.ScheduledScreen,
-                            onClick = {
-                                navigationState = RoutingNames.ScheduledScreen
-                                navController.navigateToTab(RoutingNames.ScheduledScreen)
-                            },
-                            icon = {
-                                val tintColor =
-                                    when (viewModel.scheduledTransactionsForTodayExist.collectAsState().value) {
-                                        true -> Gold
-                                        false -> colorScheme.primary
+                            NavigationBarItem(
+                                selected = navigationState == RoutingNames.ScheduledScreen,
+                                onClick = {
+                                    navigationState = RoutingNames.ScheduledScreen
+                                    navController.navigateToTab(RoutingNames.ScheduledScreen)
+                                },
+                                icon = {
+                                    val tintColor =
+                                        when (viewModel.scheduledTransactionsForTodayExist.collectAsState().value) {
+                                            true -> Gold
+                                            false -> colorScheme.primary
+                                        }
+                                    Icon(
+                                        painter = painterResource(AppIcon.ic_btn_scheduled),
+                                        contentDescription = "",
+                                        modifier = Modifier.size(32.dp),
+                                        tint = tintColor,
+                                    )
+                                },
+                                label = {
+                                    Text(stringResource(AppText.scheduled_transactions))
+                                },
+                            )
+
+                            NavigationBarItem(
+                                selected = navigationState == RoutingNames.StatisticsScreen,
+                                onClick = {
+                                    navigationState = RoutingNames.StatisticsScreen
+                                    navController.navigateToTab(RoutingNames.StatisticsScreen)
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(AppIcon.ic_btn_statistics),
+                                        contentDescription = "",
+                                        modifier = Modifier.size(32.dp),
+                                        tint = colorScheme.primary,
+                                    )
+                                },
+                                label = {
+                                    Text(stringResource(AppText.statistics))
+                                },
+                            )
+
+                            // "More": menu with the screens that don't fit the tab bar
+                            NavigationBarItem(
+                                selected = navigationState in moreMenuTabs,
+                                onClick = { moreMenuExpanded = true },
+                                label = {
+                                    Text(stringResource(AppText.more))
+                                },
+                                icon = {
+                                    Box {
+                                        Icon(
+                                            painter = painterResource(AppIcon.ic_btn_app_menu),
+                                            contentDescription = "",
+                                            modifier = Modifier.size(28.dp),
+                                            tint = colorScheme.primary,
+                                        )
+
+                                        MoreMenu(
+                                            expanded = moreMenuExpanded,
+                                            mainScreen = mainScreen,
+                                            onDismiss = { moreMenuExpanded = false },
+                                            onOpen = { route ->
+                                                moreMenuExpanded = false
+                                                navigationState = route
+                                                navController.navigateToTab(route)
+                                            },
+                                        )
                                     }
-                                Icon(
-                                    painter = painterResource(AppIcon.ic_btn_scheduled),
-                                    contentDescription = "",
-                                    modifier = Modifier.size(32.dp),
-                                    tint = tintColor,
-                                )
-                            },
-                            label = {
-                                Text(stringResource(AppText.scheduled_transactions))
-                            },
-                        )
-
-                        NavigationBarItem(
-                            selected = navigationState == RoutingNames.StatisticsScreen,
-                            onClick = {
-                                navigationState = RoutingNames.StatisticsScreen
-                                navController.navigateToTab(RoutingNames.StatisticsScreen)
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(AppIcon.ic_btn_statistics),
-                                    contentDescription = "",
-                                    modifier = Modifier.size(32.dp),
-                                    tint = colorScheme.primary,
-                                )
-                            },
-                            label = {
-                                Text(stringResource(AppText.statistics))
-                            },
-                        )
-                    })
+                                },
+                            )
+                        },
+                    )
                 },
                 content = { paddingValues ->
                     Box(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
@@ -258,6 +310,53 @@ fun whereIsMyMoneyApp(
     }
 
     return viewModel
+}
+
+/** "More" menu of the tab bar: screens that don't fit the tab bar */
+@Composable
+private fun MoreMenu(
+    expanded: Boolean,
+    mainScreen: MainScreen?,
+    onDismiss: () -> Unit,
+    onOpen: (RoutingNames) -> Unit,
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        // The one of accounts/categories that the first tab doesn't show now.
+        // It is opened as a separate screen, so the first tab mode is not changed
+        val showingCategories = mainScreen == MainScreen.CATEGORIES
+        MoreMenuItem(
+            title = if (showingCategories) AppText.accounts else AppText.categories,
+            icon = if (showingCategories) AppIcon.ic_btn_accounts else AppIcon.ic_btn_categories,
+            onClick = {
+                onOpen(if (showingCategories) RoutingNames.MenuAccountsScreen else RoutingNames.MenuCategoriesScreen)
+            },
+        )
+        MoreMenuItem(
+            title = AppText.settings,
+            icon = AppIcon.ic_btn_settings,
+            onClick = { onOpen(RoutingNames.SettingsScreen) },
+        )
+    }
+}
+
+@Composable
+private fun MoreMenuItem(
+    @StringRes title: Int,
+    @DrawableRes icon: Int,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(stringResource(title)) },
+        leadingIcon = {
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = colorScheme.primary,
+            )
+        },
+        onClick = onClick,
+    )
 }
 
 @Composable

@@ -1,7 +1,5 @@
 package ru.glockapps.whereismymoney.screens.accounts.view
 
-import android.content.Context
-import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 
@@ -35,7 +33,4 @@ sealed interface AccountEvent {
 
     data class MoveAccount(val accountDown: Account, val accountUp: Account) : AccountEvent
     data class MoveAccountGroup(val groupDown: AccountGroup, val groupUp: AccountGroup) : AccountEvent
-
-    data class BackupDatabase(val roomBackup: RoomBackup, val appContext: Context) : AccountEvent
-    data class RestoreDatabase(val roomBackup: RoomBackup, val appContext: Context) : AccountEvent
 }

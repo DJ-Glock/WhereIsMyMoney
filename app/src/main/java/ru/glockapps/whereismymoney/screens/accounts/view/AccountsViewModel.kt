@@ -7,21 +7,16 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import ru.glockapps.whereismymoney.common.ext.restartApplication
-import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
-import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Settings
-import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.time.LocalDateTime
 import javax.inject.Inject
 
 @HiltViewModel
-class AccountsViewModel @Inject constructor(private val appDatabase: AppDatabase) :
-    WhereIsMyMoneyViewModel(appDatabase) {
+class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountDao = appDatabase.accountDao()
     private val accountGroupDao = appDatabase.accountGroupDao()
@@ -46,13 +41,13 @@ class AccountsViewModel @Inject constructor(private val appDatabase: AppDatabase
             accountsWithGroups,
             groups,
             archivedAccounts,
-            fxRates
+            fxRates,
         ) { state, accountsWithGroups, groups, archivedAccounts, fxRates ->
             state.copy(
                 accounts = accountsWithGroups,
                 accountGroups = groups,
                 archivedAccounts = archivedAccounts,
-                fxRates = fxRates
+                fxRates = fxRates,
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AccountsState())
 
@@ -183,41 +178,6 @@ class AccountsViewModel @Inject constructor(private val appDatabase: AppDatabase
                     accountGroupDao.update(groupDown)
                     accountGroupDao.update(groupUp)
                 }
-            }
-
-            is AccountEvent.BackupDatabase -> {
-                val roomBackup = event.roomBackup
-                val appContext = event.appContext
-
-                // Library copies only the main database file, so pending WAL changes must be written into it first
-                DatabaseService.checkpoint(appDatabase)
-
-                roomBackup.onCompleteListener { success, message, exitCode ->
-                    if (success) {
-                        appContext.restartApplication()
-                    } else {
-                        SnackbarManager.showMessage(
-                            SnackbarMessage.StringSnackbar("Unable to backup db. Code: $exitCode Error: $message")
-                        )
-                    }
-                }.backup()
-            }
-
-            is AccountEvent.RestoreDatabase -> {
-                val roomBackup = event.roomBackup
-                val appContext = event.appContext
-
-                roomBackup.onCompleteListener { success, message, exitCode ->
-                    if (success) {
-                        // Journal of the replaced database would otherwise be applied on top of the restored file
-                        DatabaseService.deleteJournalFiles(appContext)
-                        appContext.restartApplication()
-                    } else {
-                        SnackbarManager.showMessage(
-                            SnackbarMessage.StringSnackbar("Unable to restore db. Code: $exitCode Error: $message")
-                        )
-                    }
-                }.restore()
             }
         }
     }

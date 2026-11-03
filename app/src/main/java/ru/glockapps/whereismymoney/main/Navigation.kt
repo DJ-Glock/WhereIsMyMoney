@@ -22,6 +22,7 @@ import ru.glockapps.whereismymoney.screens.accounts.group.AccountGroupsScreen
 import ru.glockapps.whereismymoney.screens.categories.CategoriesScreen
 import ru.glockapps.whereismymoney.screens.categories.child.AddEditCategoryScreen
 import ru.glockapps.whereismymoney.screens.scheduled.ScheduledScreen
+import ru.glockapps.whereismymoney.screens.settings.SettingsScreen
 import ru.glockapps.whereismymoney.screens.statistics.StatisticsScreen
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddTransactionScreen
 import ru.glockapps.whereismymoney.screens.transactions.view.TransactionsScreen
@@ -39,7 +40,7 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
         popExitTransition = { appPopExitTransition() },
     ) {
         composable<RoutingNames.AccountsScreen> {
-            AccountsAndCategoriesScreen(navController, roomBackup, appContext)
+            AccountsAndCategoriesScreen(navController)
         }
 
         composable<RoutingNames.AddAccountScreen> {
@@ -66,7 +67,7 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
                 navController,
                 args.categoryType,
                 parentCategoryId = args.parentCategoryId,
-                position = args.position
+                position = args.position,
             )
         }
 
@@ -81,7 +82,7 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
                 navController,
                 args.categoryType,
                 editedCategoryId = args.categoryId,
-                args.parentCategoryId
+                args.parentCategoryId,
             )
         }
 
@@ -141,6 +142,18 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
         composable<RoutingNames.StatisticsScreen> {
             StatisticsScreen(navController)
         }
+
+        composable<RoutingNames.SettingsScreen> {
+            SettingsScreen(roomBackup, appContext)
+        }
+
+        composable<RoutingNames.MenuAccountsScreen> {
+            AccountsScreen(navController)
+        }
+
+        composable<RoutingNames.MenuCategoriesScreen> {
+            CategoriesScreen(navController)
+        }
     }
 }
 
@@ -149,8 +162,6 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
 @Composable
 private fun AccountsAndCategoriesScreen(
     navController: NavHostController,
-    roomBackup: RoomBackup,
-    appContext: Context,
     viewModel: WhereIsMyMoneyViewModel = hiltViewModel(),
 ) {
     // null until settings are loaded, so the default screen doesn't flash on start
@@ -158,7 +169,7 @@ private fun AccountsAndCategoriesScreen(
 
     Crossfade(targetState = mainScreen, label = "mainScreen") { screen ->
         when (screen) {
-            MainScreen.ACCOUNTS -> AccountsScreen(navController, roomBackup, appContext)
+            MainScreen.ACCOUNTS -> AccountsScreen(navController)
 
             MainScreen.CATEGORIES -> CategoriesScreen(navController)
 

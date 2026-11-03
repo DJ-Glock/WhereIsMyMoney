@@ -1,6 +1,5 @@
 package ru.glockapps.whereismymoney.screens.accounts.view
 
-import android.content.Context
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -8,8 +7,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import de.raphaelebner.roomdatabasebackup.core.RoomBackup
-import ru.glockapps.whereismymoney.common.ext.restartApplication
 import ru.glockapps.whereismymoney.R.string as AppText
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.main.RoutingNames
@@ -17,10 +14,8 @@ import ru.glockapps.whereismymoney.main.RoutingNames
 @Composable
 fun ScreenContextMenu(
     state: AccountsState,
-    roomBackup: RoomBackup,
     onEvent: (AccountEvent) -> Unit,
     navigateTo: (RoutingNames) -> Unit,
-    appContext: Context
 ) {
     DropdownMenu(
         expanded = state.showingScreenContextMenu,
@@ -77,29 +72,6 @@ fun ScreenContextMenu(
                 },
             )
         }
-        // TODO: Move to settings screen
-        DropdownMenuItem(
-            text = {
-                Text(
-                    "Backup database",
-                    style = Typography.labelLarge,
-                )
-            },
-            onClick = {
-                onEvent(AccountEvent.BackupDatabase(roomBackup = roomBackup, appContext = appContext))
-            },
-        )
-        DropdownMenuItem(
-            text = {
-                Text(
-                    "Restore database",
-                    style = Typography.labelLarge,
-                )
-            },
-            onClick = {
-                onEvent(AccountEvent.RestoreDatabase(roomBackup = roomBackup, appContext = appContext))
-            },
-        )
     }
 }
 
