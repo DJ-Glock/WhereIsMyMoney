@@ -9,12 +9,15 @@ import kotlinx.serialization.json.Json
 import ru.glockapps.whereismymoney.model.rest_api.models.FxRatesData
 import java.time.LocalDate
 import java.util.logging.Logger
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class FXRatesAPIClient {
+@Singleton
+class FXRatesAPIClient @Inject constructor() : FxRatesApi {
     private val client = HttpClient(CIO)
     val json = Json { ignoreUnknownKeys = true }
 
-    suspend fun getRates(date: LocalDate, baseCcySymbol: String): Map<String, Double> {
+    override suspend fun getRates(date: LocalDate, baseCcySymbol: String): Map<String, Double> {
         val requestUrl = getRequestUrl(date, baseCurrency = baseCcySymbol)
         logger.info("Requesting data from API: $requestUrl")
 

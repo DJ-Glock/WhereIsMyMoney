@@ -21,6 +21,9 @@ private val tabRoutes = listOf(
     RoutingNames.TransactionsScreen::class,
     RoutingNames.ScheduledScreen::class,
     RoutingNames.StatisticsScreen::class,
+    RoutingNames.SettingsScreen::class,
+    RoutingNames.MenuAccountsScreen::class,
+    RoutingNames.MenuCategoriesScreen::class,
 )
 
 fun NavDestination.isTab(): Boolean = tabRoutes.any { hasRoute(it) }
@@ -59,14 +62,14 @@ private fun fadeThroughIn(): EnterTransition =
             durationMillis = FADE_THROUGH_DURATION - FADE_THROUGH_OUT_DURATION,
             delayMillis = FADE_THROUGH_OUT_DURATION,
             easing = LinearOutSlowInEasing,
-        )
+        ),
     ) + scaleIn(
         initialScale = 0.96f,
         animationSpec = tween(
             durationMillis = FADE_THROUGH_DURATION - FADE_THROUGH_OUT_DURATION,
             delayMillis = FADE_THROUGH_OUT_DURATION,
             easing = FastOutSlowInEasing,
-        )
+        ),
     )
 
 private fun fadeThroughOut(): ExitTransition =

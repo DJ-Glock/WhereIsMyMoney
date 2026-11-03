@@ -24,6 +24,7 @@ import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
 import ru.glockapps.whereismymoney.model.rest_api.FXRatesAPIClient
+import ru.glockapps.whereismymoney.model.rest_api.FxRatesApi
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -113,24 +114,36 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
             logger.info("FX rates for $previousDate are already in database.")
         } else {
             logger.info("No rates found for $previousDate, requesting data from FXRates API")
-            val fxRatesData = FXRatesAPIClient().getRates(previousDate, baseCurrency.currencyCode).toMutableMap()
-            // Workaround for RUB
-            fxRatesData["RUB"] = 90.0
-
-            val fxRates = fxRatesData.map {
-                val targetCcy = Currency.getInstance(it.key)
-                FxRate(date = previousDate, baseCcy = baseCurrency, targetCcy = targetCcy, rate = it.value)
-            }
-
-            val fxRatesInverted = fxRates.map {
-                val invertedRate = (1 / it.rate).round(4)
-                it.copy(baseCcy = it.targetCcy, targetCcy = it.baseCcy, rate = invertedRate)
-            }
-
-            val allRates = fxRates.plus(fxRatesInverted)
-            logger.info("Received ${allRates.size} FX rates for $previousDate. Saving them to database.")
-            fxRateDao.insert(allRates)
+            downloadFxRates(previousDate, baseCurrency, FXRatesAPIClient())
         }
+    }
+
+    /**
+     * Requests rates of [baseCurrency] for [date] and replaces the rates stored for that date.
+     * Inverted rates (other currency -> base) are stored as well.
+     */
+    suspend fun downloadFxRates(date: LocalDate, baseCurrency: Currency, fxRatesApi: FxRatesApi) {
+        val fxRatesData = fxRatesApi.getRates(date, baseCurrency.currencyCode).toMutableMap()
+        // Workaround for RUB
+        if (baseCurrency.currencyCode == "EUR") {
+            fxRatesData["RUB"] = 90.0
+        }
+
+        val fxRates = fxRatesData.map {
+            val targetCcy = Currency.getInstance(it.key)
+            FxRate(date = date, baseCcy = baseCurrency, targetCcy = targetCcy, rate = it.value)
+        }
+
+        val fxRatesInverted = fxRates.map {
+            val invertedRate = (1 / it.rate).round(4)
+            it.copy(baseCcy = it.targetCcy, targetCcy = it.baseCcy, rate = invertedRate)
+        }
+
+        val allRates = fxRates.plus(fxRatesInverted)
+        logger.info("Received ${allRates.size} FX rates for $date. Saving them to database.")
+        // Rates of the previous base currency for this date are replaced
+        fxRateDao.delete(fxRateDao.getFxRatesForDate(date))
+        fxRateDao.insert(allRates)
     }
 
     suspend fun removeOldFxRates() {
