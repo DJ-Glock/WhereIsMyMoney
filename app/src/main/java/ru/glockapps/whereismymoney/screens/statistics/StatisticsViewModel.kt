@@ -17,6 +17,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import javax.inject.Inject
 
 @HiltViewModel
@@ -32,7 +33,18 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
     /** Categories user deselected in the filter. Empty = all categories are shown. */
     private val excludedCategoryIds = MutableStateFlow<Set<Int>>(emptySet())
 
-    private val period = combine(selectedMonth, periodType) { month, periodType -> month to periodType }
+    private val customPeriod = MutableStateFlow<Pair<LocalDate, LocalDate>?>(null)
+
+    private data class PeriodSelection(
+        val month: LocalDate,
+        val periodType: StatisticsPeriodType,
+        val customPeriod: Pair<LocalDate, LocalDate>?,
+    ) {
+        val start: LocalDate get() = StatisticsState.periodStart(month, periodType, customPeriod)
+        val end: LocalDate get() = StatisticsState.periodEnd(month, periodType, customPeriod)
+    }
+
+    private val period = combine(selectedMonth, periodType, customPeriod, ::PeriodSelection)
 
     private data class CategoryFilter(
         val categoryType: CategoryType,
@@ -50,11 +62,8 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
     val state = combine(
         period,
         categoryFilter,
-        period.flatMapLatest { (month, periodType) ->
-            categoryDao.selectActiveParentCategoriesWithSummary(
-                StatisticsState.periodStart(month, periodType),
-                StatisticsState.periodEnd(month, periodType),
-            ).map { categoriesAndAmounts ->
+        period.flatMapLatest { period ->
+            categoryDao.selectActiveParentCategoriesWithSummary(period.start, period.end).map { categoriesAndAmounts ->
                 categoriesAndAmounts
                     .filter { it.value > 0.0 }
                     .toList()
@@ -62,12 +71,13 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
             }
         },
         settingsDao.selectSettings(),
-    ) { (month, periodType), filter, categoriesAndAmounts, settings: Settings ->
+    ) { period, filter, categoriesAndAmounts, settings: Settings ->
         StatisticsState(
             categoriesAndAmounts = categoriesAndAmounts,
             settings = settings,
-            selectedMonth = month,
-            periodType = periodType,
+            selectedMonth = period.month,
+            periodType = period.periodType,
+            customPeriod = period.customPeriod,
             categoryType = filter.categoryType,
             categories = filter.categories.sortedBy { it.position },
             excludedCategoryIds = filter.excludedCategoryIds,
@@ -76,21 +86,16 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
 
     fun onEvent(event: StatisticsEvent) {
         when (event) {
-            is StatisticsEvent.PreviousPeriod -> selectedMonth.update {
-                when (periodType.value) {
-                    StatisticsPeriodType.MONTHLY -> it.minusMonths(1)
-                    StatisticsPeriodType.YEARLY -> it.minusYears(1)
-                }
-            }
+            is StatisticsEvent.PreviousPeriod -> shiftPeriod(-1)
 
-            is StatisticsEvent.NextPeriod -> selectedMonth.update {
-                when (periodType.value) {
-                    StatisticsPeriodType.MONTHLY -> it.plusMonths(1)
-                    StatisticsPeriodType.YEARLY -> it.plusYears(1)
-                }
-            }
+            is StatisticsEvent.NextPeriod -> shiftPeriod(1)
 
             is StatisticsEvent.SetPeriodType -> periodType.value = event.periodType
+
+            is StatisticsEvent.SetCustomPeriod -> {
+                customPeriod.value = event.dateFrom to event.dateTo
+                periodType.value = StatisticsPeriodType.CUSTOM
+            }
 
             is StatisticsEvent.ApplyCategoryFilter -> excludedCategoryIds.update { excluded ->
                 // keep exclusions of the other category type untouched
@@ -102,6 +107,22 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
                 when (it) {
                     CategoryType.EXPENSE -> CategoryType.INCOME
                     CategoryType.INCOME -> CategoryType.EXPENSE
+                }
+            }
+        }
+    }
+
+    /** Moves the period back (-1) or forward (1). A custom period is moved by its own length */
+    private fun shiftPeriod(direction: Long) {
+        when (periodType.value) {
+            StatisticsPeriodType.MONTHLY -> selectedMonth.update { it.plusMonths(direction) }
+
+            StatisticsPeriodType.YEARLY -> selectedMonth.update { it.plusYears(direction) }
+
+            StatisticsPeriodType.CUSTOM -> customPeriod.update { period ->
+                period?.let { (start, end) ->
+                    val days = (ChronoUnit.DAYS.between(start, end) + 1) * direction
+                    start.plusDays(days) to end.plusDays(days)
                 }
             }
         }

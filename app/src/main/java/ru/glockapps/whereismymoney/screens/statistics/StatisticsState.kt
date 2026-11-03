@@ -14,6 +14,7 @@ data class StatisticsState(
     val settings: Settings = Settings(1, false, PriceFormatter.DEFAULT_CURRENCY),
     val selectedMonth: LocalDate = LocalDate.now().withDayOfMonth(1),
     val periodType: StatisticsPeriodType = StatisticsPeriodType.MONTHLY,
+    val customPeriod: Pair<LocalDate, LocalDate>? = null,
     val categoryType: CategoryType = CategoryType.EXPENSE,
     /** All active parent categories (both types), for the filter */
     val categories: List<Category> = emptyList(),
@@ -40,22 +41,32 @@ data class StatisticsState(
         get() = shownCategoriesAndAmounts.sumOf { it.second }
 
     val periodStart: LocalDate
-        get() = periodStart(selectedMonth, periodType)
+        get() = periodStart(selectedMonth, periodType, customPeriod)
 
     val periodEnd: LocalDate
-        get() = periodEnd(selectedMonth, periodType)
+        get() = periodEnd(selectedMonth, periodType, customPeriod)
 
     companion object {
-        /** 1st day of the month, or January 1 for yearly mode */
-        fun periodStart(date: LocalDate, periodType: StatisticsPeriodType): LocalDate = when (periodType) {
+        /** 1st day of the month, January 1 for yearly mode, or start of the custom period */
+        fun periodStart(
+            date: LocalDate,
+            periodType: StatisticsPeriodType,
+            customPeriod: Pair<LocalDate, LocalDate>? = null,
+        ): LocalDate = when (periodType) {
             StatisticsPeriodType.MONTHLY -> date.getStartOfMonth()
             StatisticsPeriodType.YEARLY -> date.getStartOfYear()
+            StatisticsPeriodType.CUSTOM -> customPeriod?.first ?: date.getStartOfMonth()
         }
 
-        /** Last day of the month, or December 31 for yearly mode */
-        fun periodEnd(date: LocalDate, periodType: StatisticsPeriodType): LocalDate = when (periodType) {
+        /** Last day of the month, December 31 for yearly mode, or end of the custom period */
+        fun periodEnd(
+            date: LocalDate,
+            periodType: StatisticsPeriodType,
+            customPeriod: Pair<LocalDate, LocalDate>? = null,
+        ): LocalDate = when (periodType) {
             StatisticsPeriodType.MONTHLY -> date.getEndOfMonth()
             StatisticsPeriodType.YEARLY -> date.withMonth(12).withDayOfMonth(31)
+            StatisticsPeriodType.CUSTOM -> customPeriod?.second ?: date.getEndOfMonth()
         }
     }
 }

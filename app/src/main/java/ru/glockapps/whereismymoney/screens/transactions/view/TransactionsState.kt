@@ -12,6 +12,9 @@ data class TransactionsState(
 
     val searchQuery: String = "",
 
+    /** Shown period (both dates inclusive), null = all time */
+    val period: Pair<LocalDate, LocalDate>? = null,
+
     /** Active parent categories offered in the filter dropdown */
     val filterCategories: List<Category> = emptyList(),
     /** Categories deselected in the filter */
@@ -21,7 +24,7 @@ data class TransactionsState(
 
     val selectedTransaction: Transaction? = null,
     val showingContextMenu: Boolean = false,
-    val removingTransaction: Boolean = false
+    val removingTransaction: Boolean = false,
 ) {
     fun getAccount(id: Int): Account =
         accounts.firstOrNull { it.id == id } ?: Account()

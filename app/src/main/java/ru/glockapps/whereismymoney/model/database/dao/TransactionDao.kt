@@ -11,38 +11,47 @@ import java.time.LocalDate
 
 @Dao
 interface TransactionDao {
-    @Query("SELECT * FROM TRANSACTIONS")
-    fun selectAllTransactions(): Flow<List<Transaction>>
-
-    @Query("SELECT * FROM TRANSACTIONS WHERE (ACCOUNT_ID = :accountId OR TARGET_ACCOUNT_ID = :accountId)")
-    fun selectAccountTransactions(accountId: Int): Flow<List<Transaction>>
-
-    @Query(
-        """
-        SELECT * FROM TRANSACTIONS WHERE CATEGORY_ID IN (
-            SELECT ID FROM CATEGORY WHERE PARENT_CATEGORY_ID = :categoryId
-            UNION
-            SELECT :categoryId
-        )
-    """
-    )
-    fun selectCategoryTransactions(categoryId: Int): Flow<List<Transaction>>
+    // Period boundaries are inclusive; null boundary means no limit (null period = all time)
 
     @Query(
         """
         SELECT * FROM TRANSACTIONS
-        WHERE CREATION_DATE BETWEEN :dateFrom AND :dateTo
+        WHERE (:dateFrom IS NULL OR CREATION_DATE >= :dateFrom)
+        AND (:dateTo IS NULL OR CREATION_DATE <= :dateTo)
+    """,
+    )
+    fun selectTransactions(dateFrom: LocalDate?, dateTo: LocalDate?): Flow<List<Transaction>>
+
+    @Query(
+        """
+        SELECT * FROM TRANSACTIONS
+        WHERE (:dateFrom IS NULL OR CREATION_DATE >= :dateFrom)
+        AND (:dateTo IS NULL OR CREATION_DATE <= :dateTo)
+        AND (ACCOUNT_ID = :accountId OR TARGET_ACCOUNT_ID = :accountId)
+    """,
+    )
+    fun selectAccountTransactions(
+        accountId: Int,
+        dateFrom: LocalDate?,
+        dateTo: LocalDate?,
+    ): Flow<List<Transaction>>
+
+    @Query(
+        """
+        SELECT * FROM TRANSACTIONS
+        WHERE (:dateFrom IS NULL OR CREATION_DATE >= :dateFrom)
+        AND (:dateTo IS NULL OR CREATION_DATE <= :dateTo)
         AND CATEGORY_ID IN (
             SELECT ID FROM CATEGORY WHERE PARENT_CATEGORY_ID = :categoryId
             UNION
             SELECT :categoryId
         )
-    """
+    """,
     )
-    fun selectCategoryTransactionsForPeriod(
+    fun selectCategoryTransactions(
         categoryId: Int,
-        dateFrom: LocalDate,
-        dateTo: LocalDate,
+        dateFrom: LocalDate?,
+        dateTo: LocalDate?,
     ): Flow<List<Transaction>>
 
     @Query(
@@ -67,7 +76,7 @@ interface TransactionDao {
         ))
         AND (:dateFrom IS NULL OR T.CREATION_DATE >= :dateFrom)
         AND (:dateTo IS NULL OR T.CREATION_DATE <= :dateTo)
-    """
+    """,
     )
     fun searchTransactions(
         pattern: String,

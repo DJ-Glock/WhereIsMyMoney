@@ -30,6 +30,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,9 +50,11 @@ import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
 import ir.ehsannarmani.compose_charts.models.Pie
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.CategoryFilterMenu
+import ru.glockapps.whereismymoney.common.composable.DateRangePickerDialog
 import ru.glockapps.whereismymoney.common.composable.iconNameOrDefault
 import ru.glockapps.whereismymoney.common.composable.PeriodSelector
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -102,6 +105,8 @@ fun StatisticsScreenContent(
         CategoryType.INCOME -> stringResource(AppText.incomes)
     }
 
+    var choosingCustomPeriod by rememberSaveable { mutableStateOf(false) }
+
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
             BasicToolbar(
@@ -115,7 +120,13 @@ fun StatisticsScreenContent(
                     )
                     PeriodTypeMenu(
                         periodType = state.periodType,
-                        onSelect = { onEvent(StatisticsEvent.SetPeriodType(it)) },
+                        onSelect = { type ->
+                            if (type == StatisticsPeriodType.CUSTOM) {
+                                choosingCustomPeriod = true
+                            } else {
+                                onEvent(StatisticsEvent.SetPeriodType(type))
+                            }
+                        },
                     )
                 },
             )
@@ -124,10 +135,24 @@ fun StatisticsScreenContent(
                 title = when (state.periodType) {
                     StatisticsPeriodType.MONTHLY -> formatToMonthAndYear(state.selectedMonth)
                     StatisticsPeriodType.YEARLY -> state.selectedMonth.year.toString()
+                    StatisticsPeriodType.CUSTOM ->
+                        "${formatShortDate(state.periodStart)} – ${formatShortDate(state.periodEnd)}"
                 },
                 onPrevious = { onEvent(StatisticsEvent.PreviousPeriod) },
                 onNext = { onEvent(StatisticsEvent.NextPeriod) },
             )
+
+            if (choosingCustomPeriod) {
+                DateRangePickerDialog(
+                    initialStart = state.periodStart,
+                    initialEnd = state.periodEnd,
+                    onConfirm = { start, end ->
+                        onEvent(StatisticsEvent.SetCustomPeriod(start, end))
+                        choosingCustomPeriod = false
+                    },
+                    onDismiss = { choosingCustomPeriod = false },
+                )
+            }
 
             // selection is reset when user switches period or category type
             var selectedIndex: Int? by remember(state.periodStart, state.periodEnd, state.categoryType) {
