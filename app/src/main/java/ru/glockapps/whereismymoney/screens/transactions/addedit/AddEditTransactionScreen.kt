@@ -67,6 +67,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.main.navigateUpOnce
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
@@ -126,9 +128,11 @@ fun AddTransactionScreen(
 ) {
     val state: AddEditTransactionState by viewModel.state.collectAsState()
     var viewLoaded by remember { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     LaunchedEffect(Unit) {
         if (!viewLoaded) {
+            // Pickers are opened with withResumed: the screen is resumed once its opening transition is finished
             if (refundedTransactionId != null) {
                 viewModel.onEvent(AddEditTransactionEvent.SetRefundedTransactionId(refundedTransactionId))
             } else if (editedTransactionId == null && editedScheduledTransactionId == null) {
@@ -136,22 +140,26 @@ fun AddTransactionScreen(
 
                 categoryId?.let {
                     viewModel.onEvent(AddEditTransactionEvent.SetParentCategoryId(it))
-                    viewModel.onEvent(AddEditTransactionEvent.OpenSourceAccountPopup)
+                    lifecycle.withResumed {
+                        viewModel.onEvent(AddEditTransactionEvent.OpenSourceAccountPopup)
+                    }
                 }
 
                 accountId?.let {
                     viewModel.onEvent(AddEditTransactionEvent.SetSourceAccountId(it))
 
-                    when (transactionType) {
-                        TransactionType.EXPENSE, TransactionType.REFUND, TransactionType.INCOME -> {
-                            viewModel.onEvent(AddEditTransactionEvent.OpenCategoriesPopup)
-                        }
+                    lifecycle.withResumed {
+                        when (transactionType) {
+                            TransactionType.EXPENSE, TransactionType.REFUND, TransactionType.INCOME -> {
+                                viewModel.onEvent(AddEditTransactionEvent.OpenCategoriesPopup)
+                            }
 
-                        TransactionType.TRANSFER -> {
-                            viewModel.onEvent(AddEditTransactionEvent.OpenTargetAccountPopup)
-                        }
+                            TransactionType.TRANSFER -> {
+                                viewModel.onEvent(AddEditTransactionEvent.OpenTargetAccountPopup)
+                            }
 
-                        else -> {}
+                            else -> {}
+                        }
                     }
                 }
             } else if (editedTransactionId != null) {
@@ -681,17 +689,6 @@ fun AddTransactionScreenContent(
                     }
                 }
 
-                if (state.showingCategoriesPopup) {
-                    CategoriesPopup(
-                        onDismiss = { onEvent(AddEditTransactionEvent.CloseCategoriesPopup) },
-                        categories = state.categoriesToChoose,
-                        categoryType = state.categoryType
-                    ) {
-                        onEvent(AddEditTransactionEvent.SetParentCategoryId(it))
-                        onEvent(AddEditTransactionEvent.CloseCategoriesPopup)
-                    }
-                }
-
                 if (state.showingDatePicker) {
                     val currentDate = when (state.scheduledTransaction) {
                         true -> state.plannedDate
@@ -757,42 +754,52 @@ fun AddTransactionScreenContent(
                 }
             }
 
-            // Keypad: stays at the bottom, not scrolled with the form.
-            // Hidden while the categories grid is open, so that the grid takes its place
-            if (!state.showingCategoriesPopup) {
-                HorizontalDivider(color = colorScheme.primary)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(colorScheme.background)
-                        .padding(top = 2.dp),
+            // Keypad: stays at the bottom, not scrolled with the form
+            HorizontalDivider(color = colorScheme.primary)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colorScheme.background)
+                    .padding(top = 2.dp),
+            ) {
+                val lines = when (state.transactionType) {
+                    TransactionType.CORRECTION -> listOf(
+                        listOf("7", "8", "9", BACKSPACE_SYMBOL),
+                        listOf("4", "5", "6", ""),
+                        listOf("1", "2", "3", CLOSE_SYMBOL),
+                        listOf(MINUS_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
+                    )
+
+                    else -> listOf(
+                        listOf(DIVIDE_SYMBOL, MULTIPLY_SYMBOL, MINUS_SYMBOL, PLUS_SYMBOL),
+                        listOf("7", "8", "9", EQUALS_SYMBOL),
+                        listOf("4", "5", "6", BACKSPACE_SYMBOL),
+                        listOf("1", "2", "3", CLOSE_SYMBOL),
+                        listOf("", "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
+                    )
+                }
+
+                lines.forEach { line ->
+                    CalculatorRow(
+                        values = line,
+                        onEvent = onEvent,
+                        focusManager = focusManager,
+                        navigateUp = navigateUp,
+                        transactionType = state.transactionType,
+                    )
+                }
+            }
+
+            // Declared here, not in the form: a popup is aligned to its parent,
+            // so the grid is shown at the bottom of the screen, over the keypad
+            if (state.showingCategoriesPopup) {
+                CategoriesPopup(
+                    onDismiss = { onEvent(AddEditTransactionEvent.CloseCategoriesPopup) },
+                    categories = state.categoriesToChoose,
+                    categoryType = state.categoryType,
                 ) {
-                    val lines = when (state.transactionType) {
-                        TransactionType.CORRECTION -> listOf(
-                            listOf("7", "8", "9", BACKSPACE_SYMBOL),
-                            listOf("4", "5", "6", ""),
-                            listOf("1", "2", "3", CLOSE_SYMBOL),
-                            listOf(MINUS_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
-                        )
-
-                        else -> listOf(
-                            listOf(DIVIDE_SYMBOL, MULTIPLY_SYMBOL, MINUS_SYMBOL, PLUS_SYMBOL),
-                            listOf("7", "8", "9", EQUALS_SYMBOL),
-                            listOf("4", "5", "6", BACKSPACE_SYMBOL),
-                            listOf("1", "2", "3", CLOSE_SYMBOL),
-                            listOf("", "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
-                        )
-                    }
-
-                    lines.forEach { line ->
-                        CalculatorRow(
-                            values = line,
-                            onEvent = onEvent,
-                            focusManager = focusManager,
-                            navigateUp = navigateUp,
-                            transactionType = state.transactionType,
-                        )
-                    }
+                    onEvent(AddEditTransactionEvent.SetParentCategoryId(it))
+                    onEvent(AddEditTransactionEvent.CloseCategoriesPopup)
                 }
             }
         }
