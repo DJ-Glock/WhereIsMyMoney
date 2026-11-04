@@ -366,12 +366,7 @@ fun AddTransactionScreenContent(
                 ) {
                     Column {
                         val currencySymbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
-                        val formattedOperand = PriceFormatter.addThousandSeparators(state.calcOperand)
-                        val calculationText = "$formattedOperand ${state.calcOperation}"
-                        val formattedAmount = PriceFormatter.addThousandSeparators(state.amount)
-
-                        val priceAndCurrency = PriceFormatter.addSymbol(formattedAmount, currencySymbol)
-                        val textFormatted = "$calculationText $priceAndCurrency"
+                        val textFormatted = amountText(state, state.amount, currencySymbol, !state.enteringTargetAmount)
 
                         Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
                     }
@@ -399,7 +394,7 @@ fun AddTransactionScreenContent(
                     ) {
                         val currencySymbol = state.targetAccount.currency.symbol ?: DEFAULT_CURRENCY.symbol
                         val textFormatted =
-                            PriceFormatter.addSymbol(price = state.targetAmount, symbol = currencySymbol)
+                            amountText(state, state.targetAmount, currencySymbol, state.enteringTargetAmount)
                         Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
                     }
                     HorizontalDivider(color = colorScheme.primary)
@@ -685,7 +680,6 @@ fun AddTransactionScreenContent(
                     ) { selectedAccountId ->
                         onEvent(AddEditTransactionEvent.SetTargetAccountId(selectedAccountId))
                         onEvent(AddEditTransactionEvent.CloseAccountsPopup)
-                        onEvent(AddEditTransactionEvent.SelectAmount)
                     }
                 }
 
@@ -804,6 +798,15 @@ fun AddTransactionScreenContent(
             }
         }
     }
+}
+
+/** Amount with currency symbol. Pending calculation is shown only in front of the [active] field */
+private fun amountText(state: AddEditTransactionState, amount: String, symbol: String, active: Boolean): String {
+    val priceAndCurrency = PriceFormatter.addSymbol(PriceFormatter.addThousandSeparators(amount), symbol)
+    if (!active || state.calcOperand.isEmpty()) return priceAndCurrency
+
+    val formattedOperand = PriceFormatter.addThousandSeparators(state.calcOperand)
+    return "$formattedOperand ${state.calcOperation} $priceAndCurrency"
 }
 
 @Composable

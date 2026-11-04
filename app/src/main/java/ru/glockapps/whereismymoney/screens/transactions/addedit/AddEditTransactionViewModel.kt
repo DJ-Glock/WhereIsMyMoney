@@ -179,10 +179,12 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             is AddEditTransactionEvent.SetSourceAccountId -> {
+                switchActiveAmount(target = false)
                 sourceAccountId.value = event.id
             }
 
             is AddEditTransactionEvent.SetTargetAccountId -> {
+                switchActiveAmount(target = false)
                 targetAccountId.value = event.id
             }
 
@@ -213,12 +215,12 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     }
                 }
 
+                switchActiveAmount(target = false)
                 _state.update {
                     it.copy(
                         transactionType = newType,
                         parentCategory = null,
                         childCategory = null,
-                        enteringTargetAmount = false,
                         targetAmount = ""
                     )
                 }
@@ -226,7 +228,8 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             is AddEditTransactionEvent.SetEditTransactionType -> {
-                _state.update { it.copy(transactionType = event.newType) }
+                switchActiveAmount(target = false)
+                _state.update { it.copy(transactionType = event.newType, targetAmount = "") }
             }
 
             is AddEditTransactionEvent.SetSourceAccount -> {
@@ -245,13 +248,9 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                 _state.update { it.copy(comment = event.text) }
             }
 
-            is AddEditTransactionEvent.SelectAmount -> {
-                _state.update { it.copy(enteringTargetAmount = false) }
-            }
+            is AddEditTransactionEvent.SelectAmount -> switchActiveAmount(target = false)
 
-            is AddEditTransactionEvent.SelectTargetAmount -> {
-                _state.update { it.copy(enteringTargetAmount = true) }
-            }
+            is AddEditTransactionEvent.SelectTargetAmount -> switchActiveAmount(target = true)
 
             is AddEditTransactionEvent.PressNumericButton -> {
                 val buttonValue = event.buttonValue
@@ -359,11 +358,13 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             is AddEditTransactionEvent.SaveTransaction -> {
                 if (saved) return
 
+                calculateAmount()
+
                 if (state.value.sourceAccount == null) {
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.select_correct_account),
                     )
-                } else if (_state.value.amount.isEmpty() || _state.value.enteringTargetAmount && _state.value.targetAmount.isEmpty()) {
+                } else if (!hasValidAmounts()) {
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.enter_correct_amount),
                     )
@@ -848,22 +849,57 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
         }
     }
 
+    /** Transfer between accounts with different currencies has a separate target amount that must be filled */
+    private fun needsTargetAmount(): Boolean {
+        // Accounts are available only in the derived state
+        val source = state.value.sourceAccount
+        val target = state.value.targetAccount
+        return _state.value.transactionType == TransactionType.TRANSFER &&
+            source != null && target != null && source.currency != target.currency
+    }
+
+    /** Only Correction can be negative. A calculation still pending here could not be finished (division by zero) */
+    private fun hasValidAmounts(): Boolean {
+        val current = _state.value
+        val amountIsValid = current.amount.isNotEmpty() &&
+            current.calcOperand.isEmpty() &&
+            (current.transactionType == TransactionType.CORRECTION || current.amount.toMyDouble() >= 0.0)
+        return amountIsValid && (!needsTargetAmount() || current.targetAmount.toMyDouble() > 0.0)
+    }
+
+    private fun AddEditTransactionState.activeAmount(): String =
+        if (enteringTargetAmount) targetAmount else amount
+
+    private fun AddEditTransactionState.withActiveAmount(value: String): AddEditTransactionState =
+        if (enteringTargetAmount) copy(targetAmount = value) else copy(amount = value)
+
+    /** Pending calculation belongs to the active field: it is finished or, if it can't be, its operand is put back */
+    private fun switchActiveAmount(target: Boolean) {
+        if (_state.value.enteringTargetAmount == target) return
+
+        calculateAmount()
+        _state.update {
+            val restored = if (it.calcOperand.isNotEmpty()) it.withActiveAmount(it.calcOperand) else it
+            restored.copy(enteringTargetAmount = target, calcOperand = "", calcOperation = "")
+        }
+    }
+
     private fun calculatorOperation(buttonValue: String) {
-        if (_state.value.calcOperand.isEmpty() && _state.value.amount.isNotEmpty()) {
+        val current = _state.value
+        val activeAmount = current.activeAmount()
+        if (current.calcOperand.isEmpty() && activeAmount.isNotEmpty()) {
             _state.update {
-                it.copy(
-                    amount = "",
-                    calcOperand = _state.value.amount,
+                it.withActiveAmount("").copy(
+                    calcOperand = activeAmount,
                     calcOperation = buttonValue
                 )
             }
-        } else if (_state.value.calcOperand.isNotEmpty() && _state.value.amount.isEmpty()) {
-            when (_state.value.calcOperation) {
+        } else if (current.calcOperand.isNotEmpty() && activeAmount.isEmpty()) {
+            when (current.calcOperation) {
                 buttonValue -> {
                     _state.update {
-                        it.copy(
+                        it.withActiveAmount(current.calcOperand).copy(
                             calcOperation = "",
-                            amount = _state.value.calcOperand,
                             calcOperand = ""
                         )
                     }
@@ -873,7 +909,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     _state.update { it.copy(calcOperation = buttonValue) }
                 }
             }
-        } else if (_state.value.calcOperand.isNotEmpty() && _state.value.amount.isNotEmpty() && _state.value.calcOperation.isEmpty()) {
+        } else if (current.calcOperand.isNotEmpty() && activeAmount.isNotEmpty() && current.calcOperation.isEmpty()) {
             _state.update {
                 it.copy(calcOperation = buttonValue)
             }
@@ -883,16 +919,17 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
     }
 
     private fun calculateAmount() {
-        if ((_state.value.calcOperation.isEmpty() || _state.value.calcOperand.isEmpty() || _state.value.amount.isEmpty())
+        val activeAmount = _state.value.activeAmount()
+        if ((_state.value.calcOperation.isEmpty() || _state.value.calcOperand.isEmpty() || activeAmount.isEmpty())
         ) {
             return
-        } else if (_state.value.calcOperation == DIVIDE_SYMBOL && _state.value.amount.toMyDouble() == 0.0
+        } else if (_state.value.calcOperation == DIVIDE_SYMBOL && activeAmount.toMyDouble() == 0.0
         ) {
             return
         }
 
         val firstOperand = _state.value.calcOperand.toMyDouble()
-        val secondOperand = _state.value.amount.toMyDouble()
+        val secondOperand = activeAmount.toMyDouble()
         var result = 0.0
 
         when (_state.value.calcOperation) {
@@ -915,6 +952,6 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             else -> {}
         }
 
-        _state.update { it.copy(amount = result.round(2).toString(), calcOperand = "", calcOperation = "") }
+        _state.update { it.withActiveAmount(result.round(2).toString()).copy(calcOperand = "", calcOperation = "") }
     }
 }
