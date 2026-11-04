@@ -757,39 +757,42 @@ fun AddTransactionScreenContent(
                 }
             }
 
-            // Keypad: stays at the bottom, not scrolled with the form
-            HorizontalDivider(color = colorScheme.primary)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colorScheme.background)
-                    .padding(top = 2.dp),
-            ) {
-                val lines = when (state.transactionType) {
-                    TransactionType.CORRECTION -> listOf(
-                        listOf("7", "8", "9", BACKSPACE_SYMBOL),
-                        listOf("4", "5", "6", ""),
-                        listOf("1", "2", "3", CLOSE_SYMBOL),
-                        listOf(MINUS_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
-                    )
+            // Keypad: stays at the bottom, not scrolled with the form.
+            // Hidden while the categories grid is open, so that the grid takes its place
+            if (!state.showingCategoriesPopup) {
+                HorizontalDivider(color = colorScheme.primary)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(colorScheme.background)
+                        .padding(top = 2.dp),
+                ) {
+                    val lines = when (state.transactionType) {
+                        TransactionType.CORRECTION -> listOf(
+                            listOf("7", "8", "9", BACKSPACE_SYMBOL),
+                            listOf("4", "5", "6", ""),
+                            listOf("1", "2", "3", CLOSE_SYMBOL),
+                            listOf(MINUS_SYMBOL, "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
+                        )
 
-                    else -> listOf(
-                        listOf(DIVIDE_SYMBOL, MULTIPLY_SYMBOL, MINUS_SYMBOL, PLUS_SYMBOL),
-                        listOf("7", "8", "9", EQUALS_SYMBOL),
-                        listOf("4", "5", "6", BACKSPACE_SYMBOL),
-                        listOf("1", "2", "3", CLOSE_SYMBOL),
-                        listOf("", "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
-                    )
-                }
+                        else -> listOf(
+                            listOf(DIVIDE_SYMBOL, MULTIPLY_SYMBOL, MINUS_SYMBOL, PLUS_SYMBOL),
+                            listOf("7", "8", "9", EQUALS_SYMBOL),
+                            listOf("4", "5", "6", BACKSPACE_SYMBOL),
+                            listOf("1", "2", "3", CLOSE_SYMBOL),
+                            listOf("", "0", DECIMAL_SEPARATOR, ENTER_SYMBOL),
+                        )
+                    }
 
-                lines.forEach { line ->
-                    CalculatorRow(
-                        values = line,
-                        onEvent = onEvent,
-                        focusManager = focusManager,
-                        navigateUp = navigateUp,
-                        transactionType = state.transactionType,
-                    )
+                    lines.forEach { line ->
+                        CalculatorRow(
+                            values = line,
+                            onEvent = onEvent,
+                            focusManager = focusManager,
+                            navigateUp = navigateUp,
+                            transactionType = state.transactionType,
+                        )
+                    }
                 }
             }
         }
