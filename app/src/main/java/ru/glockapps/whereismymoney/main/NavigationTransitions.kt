@@ -28,8 +28,21 @@ private val tabRoutes = listOf(
 
 fun NavDestination.isTab(): Boolean = tabRoutes.any { hasRoute(it) }
 
-private const val FADE_THROUGH_DURATION = 300
-private const val FADE_THROUGH_OUT_DURATION = 300
+/** All routes of the Add/Edit Transaction screen */
+private val transactionEditorRoutes = listOf(
+    RoutingNames.AddTransactionForCategoryScreen::class,
+    RoutingNames.AddTransactionForAccountScreen::class,
+    RoutingNames.EditTransaction::class,
+    RoutingNames.EditScheduledTransaction::class,
+    RoutingNames.RefundTransaction::class,
+)
+
+private fun NavDestination.isTransactionEditor(): Boolean = transactionEditorRoutes.any { hasRoute(it) }
+
+private const val FADE_THROUGH_DURATION = 600
+
+/** Part of [FADE_THROUGH_DURATION] for the old screen, the new one fades in during the rest of it */
+private const val FADE_THROUGH_OUT_DURATION = 180
 private const val SLIDE_DURATION = 300
 
 private val AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch: Boolean
@@ -39,22 +52,44 @@ private val AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch: Boole
  * Tab <-> tab: Material "fade through" - old screen quickly fades out, new one fades in
  * with a slight scale-up. Avoids two full screens being cross-faded on top of each other.
  *
+ * Add/Edit Transaction screen: slides up like a sheet over the screen below, which stays in place.
+ *
  * Everything else (opening/closing details, add/edit screens): horizontal slide.
  */
 
-fun AnimatedContentTransitionScope<NavBackStackEntry>.appEnterTransition(): EnterTransition =
-    if (isTabSwitch) fadeThroughIn() else slideIntoContainer(SlideDirection.Start, tween(SLIDE_DURATION))
+fun AnimatedContentTransitionScope<NavBackStackEntry>.appEnterTransition(): EnterTransition = when {
+    targetState.destination.isTransactionEditor() ->
+        slideIntoContainer(SlideDirection.Up, tween(SLIDE_DURATION)) + fadeIn(tween(SLIDE_DURATION))
 
-fun AnimatedContentTransitionScope<NavBackStackEntry>.appExitTransition(): ExitTransition =
-    if (isTabSwitch) fadeThroughOut() else slideOutOfContainer(SlideDirection.Start, tween(SLIDE_DURATION)) +
-        fadeOut(tween(SLIDE_DURATION))
+    isTabSwitch -> fadeThroughIn()
 
-fun AnimatedContentTransitionScope<NavBackStackEntry>.appPopEnterTransition(): EnterTransition =
-    if (isTabSwitch) fadeThroughIn() else slideIntoContainer(SlideDirection.End, tween(SLIDE_DURATION))
+    else -> slideIntoContainer(SlideDirection.Start, tween(SLIDE_DURATION))
+}
 
-fun AnimatedContentTransitionScope<NavBackStackEntry>.appPopExitTransition(): ExitTransition =
-    if (isTabSwitch) fadeThroughOut() else slideOutOfContainer(SlideDirection.End, tween(SLIDE_DURATION)) +
-        fadeOut(tween(SLIDE_DURATION))
+fun AnimatedContentTransitionScope<NavBackStackEntry>.appExitTransition(): ExitTransition = when {
+    targetState.destination.isTransactionEditor() -> ExitTransition.KeepUntilTransitionsFinished
+
+    isTabSwitch -> fadeThroughOut()
+
+    else -> slideOutOfContainer(SlideDirection.Start, tween(SLIDE_DURATION)) + fadeOut(tween(SLIDE_DURATION))
+}
+
+fun AnimatedContentTransitionScope<NavBackStackEntry>.appPopEnterTransition(): EnterTransition = when {
+    initialState.destination.isTransactionEditor() -> EnterTransition.None
+
+    isTabSwitch -> fadeThroughIn()
+
+    else -> slideIntoContainer(SlideDirection.End, tween(SLIDE_DURATION))
+}
+
+fun AnimatedContentTransitionScope<NavBackStackEntry>.appPopExitTransition(): ExitTransition = when {
+    initialState.destination.isTransactionEditor() ->
+        slideOutOfContainer(SlideDirection.Down, tween(SLIDE_DURATION)) + fadeOut(tween(SLIDE_DURATION))
+
+    isTabSwitch -> fadeThroughOut()
+
+    else -> slideOutOfContainer(SlideDirection.End, tween(SLIDE_DURATION)) + fadeOut(tween(SLIDE_DURATION))
+}
 
 private fun fadeThroughIn(): EnterTransition =
     fadeIn(

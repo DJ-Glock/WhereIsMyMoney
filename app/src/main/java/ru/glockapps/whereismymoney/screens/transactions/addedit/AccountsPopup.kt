@@ -2,6 +2,8 @@ package ru.glockapps.whereismymoney.screens.transactions.addedit
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,10 +24,13 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +54,9 @@ import java.time.LocalDateTime
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.string as AppText
 
+/** Duration of the animation that opens the popup */
+private const val ACCOUNTS_POPUP_ANIMATION_MS = 300
+
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun AccountsPopup(
@@ -59,12 +67,23 @@ fun AccountsPopup(
     fxRates: List<FxRate> = emptyList(),
     onAccountSelect: (Int) -> Unit
 ) {
+    // 0 = hidden below its position, 1 = fully shown
+    val openProgress = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        openProgress.animateTo(1f, tween(ACCOUNTS_POPUP_ANIMATION_MS))
+    }
+
     Popup(alignment = Alignment.BottomStart, onDismissRequest = { onDismiss() }) {
         BackHandler { onDismiss() }
 
         Column(
-            modifier = Modifier.background(colorScheme.background),
-            verticalArrangement = Arrangement.Top
+            modifier = Modifier
+                .graphicsLayer {
+                    alpha = openProgress.value
+                    translationY = (1f - openProgress.value) * size.height
+                }
+                .background(colorScheme.background),
+            verticalArrangement = Arrangement.Top,
         ) {
             HorizontalDivider(color = colorScheme.primary)
             Column(

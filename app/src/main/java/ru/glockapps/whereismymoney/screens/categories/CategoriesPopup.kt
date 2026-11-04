@@ -2,6 +2,11 @@ package ru.glockapps.whereismymoney.screens.categories
 
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,6 +31,9 @@ import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.R.string as AppText
 
+/** Duration of the animation that opens the popup */
+private const val CATEGORIES_POPUP_ANIMATION_MS = 300
+
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 fun CategoriesPopup(
@@ -33,30 +42,40 @@ fun CategoriesPopup(
     categoryType: CategoryType,
     onSelectCategory: (Int) -> Unit,
 ) {
+    // Starts hidden, so that the grid slides in when the popup appears
+    val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
+
     Popup(alignment = Alignment.BottomStart, onDismissRequest = { onDismiss() }) {
         BackHandler { onDismiss() }
 
-        Column(
-            modifier = Modifier
-                .verticalScroll(rememberScrollState())
-                .background(colorScheme.background),
-            verticalArrangement = Arrangement.Top,
+        AnimatedVisibility(
+            visibleState = visibleState,
+            enter = slideInVertically(animationSpec = tween(CATEGORIES_POPUP_ANIMATION_MS)) { it } +
+                fadeIn(animationSpec = tween(CATEGORIES_POPUP_ANIMATION_MS)),
         ) {
-            HorizontalDivider(color = colorScheme.primary)
-            CategoriesGrid(
-                categories = categories,
-                editingMode = false,
-                categoryType = categoryType,
-                navigateTo = {},
-                onSelectCategory = onSelectCategory,
-            )
-
-            BasicButton(
-                text = AppText.cancel, modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(8.dp)
+            Column(
+                modifier = Modifier
+                    .verticalScroll(rememberScrollState())
+                    .background(colorScheme.background),
+                verticalArrangement = Arrangement.Top,
             ) {
-                onDismiss()
+                HorizontalDivider(color = colorScheme.primary)
+                CategoriesGrid(
+                    categories = categories,
+                    editingMode = false,
+                    categoryType = categoryType,
+                    navigateTo = {},
+                    onSelectCategory = onSelectCategory,
+                )
+
+                BasicButton(
+                    text = AppText.cancel,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(8.dp),
+                ) {
+                    onDismiss()
+                }
             }
         }
     }
