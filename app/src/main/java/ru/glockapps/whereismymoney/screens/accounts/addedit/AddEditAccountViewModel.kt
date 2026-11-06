@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import ru.glockapps.whereismymoney.common.ext.toMyDouble
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnackbar
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
@@ -64,6 +65,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                 launchCatching {
                     val account = accountDao.selectAccountByIdOnce(event.accountId)
                     val group = accountGroupDao.selectGroupByIdOnce(account.groupId)
+                    val currencyLocked = accountDao.hasOperations(account.id)
 
                     _state.update {
                         it.copy(
@@ -71,6 +73,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             accountName = account.name,
                             accountType = account.type,
                             currency = account.currency,
+                            currencyLocked = currencyLocked,
                             balance = account.balance.toString(),
                             creditLimit = account.creditLimit.toString(),
                             hidden = account.hidden,
@@ -102,7 +105,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             }
 
             is AddEditAccountEvent.SetCurrency -> {
-                _state.update { it.copy(currency = event.currency) }
+                _state.update { if (it.currencyLocked) it else it.copy(currency = event.currency) }
             }
 
             is AddEditAccountEvent.SetBalance -> {
@@ -149,8 +152,8 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             name = state.value.accountName.trim(),
                             currency = state.value.currency,
                             type = state.value.accountType,
-                            initialBalance = state.value.balance.toDoubleOrNull() ?: 0.0,
-                            creditLimit = state.value.creditLimit.toDoubleOrNull()?.absoluteValue ?: 0.0,
+                            initialBalance = state.value.balance.toMyDouble(),
+                            creditLimit = state.value.creditLimit.toMyDouble().absoluteValue,
                             openTime = LocalDateTime.now(),
                             hidden = state.value.hidden,
                             iconName = state.value.iconName,
@@ -167,7 +170,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                 name = state.value.accountName.trim(),
                                 currency = state.value.currency,
                                 type = state.value.accountType,
-                                creditLimit = state.value.creditLimit.toDoubleOrNull()?.absoluteValue ?: 0.0,
+                                creditLimit = state.value.creditLimit.toMyDouble().absoluteValue,
                                 hidden = state.value.hidden,
                                 iconName = state.value.iconName,
                                 groupId = state.value.accountGroup.id,

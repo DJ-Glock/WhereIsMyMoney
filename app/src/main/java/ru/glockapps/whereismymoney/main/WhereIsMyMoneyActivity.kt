@@ -18,7 +18,6 @@ class WhereIsMyMoneyActivity : ComponentActivity() {
     // a separate instance would leave the app's connection (and its WAL journal) open
     @Inject
     lateinit var appDatabase: AppDatabase
-    private var appViewModel: WhereIsMyMoneyViewModel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,18 +29,7 @@ class WhereIsMyMoneyActivity : ComponentActivity() {
             .maxFileCount(5)
 
         setContent {
-            appViewModel = whereIsMyMoneyApp(roomBackup, applicationContext)
-        }
-    }
-
-    override fun onStart() {
-        super.onStart()
-
-        appViewModel?.let { viewModel ->
-            viewModel.launchCatching {
-                viewModel.getLatestFxRates()
-                viewModel.removeOldFxRates()
-            }
+            whereIsMyMoneyApp(roomBackup, applicationContext)
         }
     }
 }

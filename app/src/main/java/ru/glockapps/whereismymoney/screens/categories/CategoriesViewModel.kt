@@ -36,7 +36,11 @@ class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
     val state = combine(
         _state,
         selectedMonth.flatMapLatest {
-            categoryDao.selectActiveParentCategoriesWithSummary(it.getStartOfMonth(), it.getEndOfMonth())
+            categoryDao.selectParentCategoriesWithSummary(
+                dateFrom = it.getStartOfMonth(),
+                dateTo = it.getEndOfMonth(),
+                includeArchived = false,
+            )
         },
         archivedCategories,
         settings

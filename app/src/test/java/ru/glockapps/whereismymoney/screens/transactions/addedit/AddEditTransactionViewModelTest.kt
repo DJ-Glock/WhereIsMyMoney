@@ -31,6 +31,7 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
 import java.util.Currency
+import java.util.Locale
 import ru.glockapps.whereismymoney.R.string as AppText
 
 class AddEditTransactionViewModelTest : DatabaseTest() {
@@ -426,6 +427,122 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
     }
 
     @Test
+    fun `editing transfer that swaps its accounts keeps both balances correct`() = dbTest {
+        // Balances already include the transfer of 30 from account 1 to account 2
+        insertAccount(id = 1, balance = 70.0)
+        insertAccount(id = 2, balance = 130.0)
+        insertTransaction(
+            Transaction(
+                id = 5,
+                accountId = 1,
+                targetAccountId = 2,
+                type = TransactionType.TRANSFER,
+                sourceAmount = 30.0,
+                targetAmount = 30.0,
+            )
+        )
+        createViewModel()
+        send(AddEditTransactionEvent.SetEditedTransactionId(5))
+        advanceUntilIdle()
+
+        send(SetSourceAccountId(2), SetTargetAccountId(1))
+        advanceUntilIdle()
+        save()
+        advanceUntilIdle()
+
+        assertEquals(130.0, balanceOf(1), 0.0)
+        assertEquals(70.0, balanceOf(2), 0.0)
+    }
+
+    @Test
+    fun `amount of edited transaction uses the decimal separator of the locale`() = dbTest {
+        val defaultLocale = Locale.getDefault()
+        Locale.setDefault(Locale.GERMANY)
+        try {
+            // Balance already includes the original expense of 12.5
+            insertAccount(id = 1, balance = 87.5)
+            insertCategory(id = 10)
+            insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = 12.5))
+            createViewModel()
+            send(AddEditTransactionEvent.SetEditedTransactionId(5))
+            advanceUntilIdle()
+            assertEquals("12,5", state.amount)
+
+            press(".")
+            press("<7")
+            advanceUntilIdle()
+            assertEquals("12,7", state.amount)
+            save()
+            advanceUntilIdle()
+
+            assertEquals(12.7, transactions().single().sourceAmount, 0.0)
+            assertEquals(87.3, balanceOf(1), 0.0)
+        } finally {
+            Locale.setDefault(defaultLocale)
+        }
+    }
+
+    @Test
+    fun `large amount of edited transaction has no exponent`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = 12345678.0))
+        createViewModel()
+
+        send(AddEditTransactionEvent.SetEditedTransactionId(5))
+        advanceUntilIdle()
+
+        assertEquals("12345678", state.amount)
+    }
+
+    @Test
+    fun `correction with only a minus sign is not saved`() = dbTest {
+        insertAccount(id = 1, balance = 100.0)
+        createViewModel()
+        send(SetEditTransactionType(TransactionType.CORRECTION), SetSourceAccountId(1), PressNegativeButton)
+        advanceUntilIdle()
+
+        save()
+        advanceUntilIdle()
+
+        assertEquals(AppText.enter_correct_amount, lastSnackbarResource())
+        assertEquals(100.0, balanceOf(1), 0.0)
+        assertTrue(transactions().isEmpty())
+    }
+
+    @Test
+    fun `changing type from the menu resets the category`() = dbTest {
+        insertAccount(id = 1, balance = 100.0)
+        insertCategory(id = 10)
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        advanceUntilIdle()
+
+        send(SetEditTransactionType(TransactionType.INCOME), ResetCalculator)
+        press("5")
+        advanceUntilIdle()
+        assertNull(state.parentCategory)
+        save()
+        advanceUntilIdle()
+
+        assertEquals(AppText.select_correct_category, lastSnackbarResource())
+        assertTrue(transactions().isEmpty())
+    }
+
+    @Test
+    fun `selecting the same type from the menu keeps the category`() = dbTest {
+        insertCategory(id = 10)
+        createViewModel()
+        send(SetParentCategoryId(10))
+        advanceUntilIdle()
+
+        send(SetEditTransactionType(TransactionType.EXPENSE))
+        advanceUntilIdle()
+
+        assertEquals(10, state.parentCategory?.id)
+    }
+
+    @Test
     fun `double tap on save stores the transaction only once`() = dbTest {
         insertAccount(id = 1, balance = 100.0)
         insertCategory(id = 10)
@@ -467,6 +584,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         assertEquals(saturday, scheduled.plannedNextDate)
         assertEquals(saturday.getNextWorkingDate(), scheduled.realNextDate)
         assertEquals(40.0, scheduled.sourceAmount, 0.0)
+        assertEquals(saturday.dayOfMonth, scheduled.plannedDayOfMonth)
         assertEquals(100.0, balanceOf(1), 0.0)
         assertTrue(transactions().isEmpty())
     }

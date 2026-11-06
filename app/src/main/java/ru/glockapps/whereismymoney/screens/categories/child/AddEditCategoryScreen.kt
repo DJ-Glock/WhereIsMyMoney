@@ -66,6 +66,7 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
 import ru.glockapps.whereismymoney.common.theme.Typography
+import ru.glockapps.whereismymoney.common.ext.swapped
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.main.navigateOnce
@@ -395,15 +396,13 @@ fun AddEditCategoryScreenContent(
                                                             .size(24.dp)
                                                             .clickable(
                                                                 onClick = {
-                                                                    if (childCategory.position > 1 && childCategories.size > 1) {
-                                                                        // Position starts from 1, not 0
-                                                                        val categoryDown =
-                                                                            childCategories[childCategory.position - 2]
+                                                                    val index = childCategories.indexOf(childCategory)
+                                                                    if (index > 0) {
+                                                                        val reordered =
+                                                                            childCategories.swapped(index, index - 1)
                                                                         onEvent(
-                                                                            AddEditCategoryEvent.MoveCategory(
-                                                                                categoryDown = categoryDown,
-                                                                                categoryUp = childCategory
-                                                                            )
+                                                                            AddEditCategoryEvent
+                                                                                .ReorderChildCategories(reordered)
                                                                         )
                                                                     }
                                                                 }
@@ -418,15 +417,13 @@ fun AddEditCategoryScreenContent(
                                                             .size(24.dp)
                                                             .clickable(
                                                                 onClick = {
-                                                                    if (childCategory.position < childCategories.size && childCategories.size > 1) {
-                                                                        // Position starts from 1, not 0
-                                                                        val categoryUp =
-                                                                            childCategories[childCategory.position]
+                                                                    val index = childCategories.indexOf(childCategory)
+                                                                    if (index < childCategories.lastIndex) {
+                                                                        val reordered =
+                                                                            childCategories.swapped(index, index + 1)
                                                                         onEvent(
-                                                                            AddEditCategoryEvent.MoveCategory(
-                                                                                categoryDown = childCategory,
-                                                                                categoryUp = categoryUp
-                                                                            )
+                                                                            AddEditCategoryEvent
+                                                                                .ReorderChildCategories(reordered)
                                                                         )
                                                                     }
                                                                 }

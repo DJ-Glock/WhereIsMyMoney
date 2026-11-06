@@ -49,6 +49,7 @@
     <string name="account_type_credit">Credit</string>
     <string name="account_type_debt">Debt</string>
     <string name="accounts_add_account_currency">Currency</string>
+    <string name="accounts_add_account_currency_locked">Currency can\'t be changed: the account has transactions</string>
     <string name="accounts_add_account_balance">Balance</string>
     <string name="accounts_add_account_credit_limit">Credit limit</string>
     <string name="accounts_add_account_hidden">Hidden account</string>
@@ -85,7 +86,7 @@
     <string name="income_add_category_title">New income category</string>
     <string name="edit_category_title">Edit</string>
     <string name="remove_category_title">Remove %1$s?</string>
-    <string name="remove_category_description">All related transactions will be removed! This action cannot be undone!\nFor hiding category, use archiving option.</string>
+    <string name="remove_category_description">All subcategories and related transactions will be removed! This action cannot be undone!\nFor hiding category, use archiving option.</string>
     <string name="archive_category_title">Archive %1$s?</string>
     <string name="archive_category_description">Category will be hidden. Transactions will remain in the history.</string>
     <string name="unarchive_category_title">Restore %1$s?</string>
@@ -146,6 +147,7 @@
     <string name="more">More</string>
     <string name="settings_default_currency">Default currency</string>
     <string name="settings_fx_rates_updated">Exchange rates updated</string>
+    <string name="settings_fx_rates_failed">Couldn\'t load exchange rates, default currency wasn\'t changed</string>
     <string name="settings_backup_database">Backup database</string>
     <string name="settings_restore_database">Restore database</string>
     <string name="statistics_no_expenses">No expenses</string>

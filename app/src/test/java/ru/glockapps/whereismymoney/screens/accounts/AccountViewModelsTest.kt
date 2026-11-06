@@ -6,6 +6,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
+import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountEvent
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountViewModel
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountEvent
@@ -56,6 +60,23 @@ class AccountViewModelsTest : DatabaseTest() {
     }
 
     @Test
+    fun `balance and credit limit with a comma are stored`() = dbTest {
+        val viewModel = AddEditAccountViewModel(db)
+        keepCollecting(viewModel.state)
+
+        viewModel.onEvent(AddEditAccountEvent.SetName("Wallet"))
+        viewModel.onEvent(AddEditAccountEvent.SetBalance("1,5"))
+        viewModel.onEvent(AddEditAccountEvent.SetCreditLimit("500,25"))
+        advanceUntilIdle()
+        viewModel.onEvent(AddEditAccountEvent.SaveAccount { true })
+        advanceUntilIdle()
+
+        val account = allAccounts().single()
+        assertEquals(1.5, account.balance, 0.0)
+        assertEquals(500.25, account.creditLimit, 0.0)
+    }
+
+    @Test
     fun `editing account doesn't change its balance`() = dbTest {
         insertAccount(id = 1, balance = 80.0)
         val viewModel = AddEditAccountViewModel(db)
@@ -72,6 +93,46 @@ class AccountViewModelsTest : DatabaseTest() {
         val account = db.accountDao().selectAccountByIdOnce(1)
         assertEquals("Renamed", account.name)
         assertEquals(80.0, account.balance, 0.0)
+    }
+
+    @Test
+    fun `currency of account with transactions can't be changed`() = dbTest {
+        insertAccount(id = 1)
+        insertAccount(id = 2)
+        insertAccount(id = 3)
+        insertTransaction(Transaction(id = 1, accountId = 3, targetAccountId = 1, type = TransactionType.TRANSFER))
+        insertScheduled(ScheduledTransaction(id = 1, accountId = 2))
+
+        listOf(1, 2, 3).forEach { accountId ->
+            val viewModel = AddEditAccountViewModel(db)
+            keepCollecting(viewModel.state)
+            viewModel.onEvent(AddEditAccountEvent.SetEditingAccount(accountId))
+            advanceUntilIdle()
+            assertTrue(viewModel.state.value.currencyLocked)
+
+            viewModel.onEvent(AddEditAccountEvent.SetCurrency(Currency.getInstance("USD")))
+            advanceUntilIdle()
+            viewModel.onEvent(AddEditAccountEvent.SaveAccount { true })
+            advanceUntilIdle()
+
+            assertEquals("EUR", db.accountDao().selectAccountByIdOnce(accountId).currency.currencyCode)
+        }
+    }
+
+    @Test
+    fun `currency of account without transactions can be changed`() = dbTest {
+        insertAccount(id = 1)
+        val viewModel = AddEditAccountViewModel(db)
+        keepCollecting(viewModel.state)
+        viewModel.onEvent(AddEditAccountEvent.SetEditingAccount(1))
+        advanceUntilIdle()
+
+        viewModel.onEvent(AddEditAccountEvent.SetCurrency(Currency.getInstance("USD")))
+        advanceUntilIdle()
+        viewModel.onEvent(AddEditAccountEvent.SaveAccount { true })
+        advanceUntilIdle()
+
+        assertEquals("USD", db.accountDao().selectAccountByIdOnce(1).currency.currencyCode)
     }
 
     @Test
@@ -93,17 +154,37 @@ class AccountViewModelsTest : DatabaseTest() {
     // region AccountsViewModel
 
     @Test
-    fun `moving account swaps positions`() = dbTest {
-        val first = insertAccount(id = 1, position = 1)
+    fun `reordering accounts renumbers them even with gaps and duplicates in positions`() = dbTest {
+        val first = insertAccount(id = 1, position = 2)
         val second = insertAccount(id = 2, position = 2)
+        val third = insertAccount(id = 3, position = 7)
         val viewModel = AccountsViewModel(db)
         keepCollecting(viewModel.state)
 
-        viewModel.onEvent(AccountEvent.MoveAccount(accountDown = first, accountUp = second))
+        viewModel.onEvent(AccountEvent.ReorderAccounts(listOf(third, first, second)))
         advanceUntilIdle()
 
         assertEquals(2, db.accountDao().selectAccountByIdOnce(1).position)
-        assertEquals(1, db.accountDao().selectAccountByIdOnce(2).position)
+        assertEquals(3, db.accountDao().selectAccountByIdOnce(2).position)
+        assertEquals(1, db.accountDao().selectAccountByIdOnce(3).position)
+    }
+
+    @Test
+    fun `default group keeps its position and state when the database is opened again`() = dbTest {
+        val group = db.accountGroupDao().selectGroupByIdOnce(0)
+        db.accountGroupDao().update(group.copy(position = 5, minimized = true))
+
+        DatabaseService.DefaultRowsCallback.onOpen(db.openHelper.writableDatabase)
+
+        val reopened = db.accountGroupDao().selectGroupByIdOnce(0)
+        assertEquals(5, reopened.position)
+        assertTrue(reopened.minimized)
+    }
+
+    @Test
+    fun `settings and default group exist on the very first read`() = dbTest {
+        assertEquals(1, db.settingsDao().selectSettings().first().id)
+        assertEquals(listOf(0), db.accountGroupDao().selectAccountGroupsOnce().map { it.id })
     }
 
     @Test

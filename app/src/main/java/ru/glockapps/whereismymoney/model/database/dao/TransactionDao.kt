@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
 
 @Dao
@@ -100,4 +101,23 @@ interface TransactionDao {
 
     @Delete
     suspend fun delete(transaction: Transaction)
+}
+
+/**
+ * Applies [transaction] to the account balances, [sign] = -1 reverts it.
+ * Call inside a database transaction together with the change of the transaction itself.
+ */
+suspend fun AccountDao.applyToBalances(transaction: Transaction, sign: Int = 1) {
+    val amount = transaction.sourceAmount * sign
+    when (transaction.type) {
+        TransactionType.INCOME, TransactionType.REFUND, TransactionType.CORRECTION ->
+            changeBalance(transaction.accountId, amount)
+
+        TransactionType.EXPENSE -> changeBalance(transaction.accountId, -amount)
+
+        TransactionType.TRANSFER -> {
+            changeBalance(transaction.accountId, -amount)
+            transaction.targetAccountId?.let { changeBalance(it, (transaction.targetAmount ?: 0.0) * sign) }
+        }
+    }
 }

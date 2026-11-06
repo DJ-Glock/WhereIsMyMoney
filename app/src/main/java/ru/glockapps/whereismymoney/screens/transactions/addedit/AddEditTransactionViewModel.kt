@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.screens.transactions.addedit
 
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +15,7 @@ import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
 import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
 import ru.glockapps.whereismymoney.common.ext.isWeekend
 import ru.glockapps.whereismymoney.common.ext.round
+import ru.glockapps.whereismymoney.common.ext.toAmountString
 import ru.glockapps.whereismymoney.common.ext.toMyDouble
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.MAX_DECIMAL_LENGTH
@@ -21,7 +23,7 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnackbar
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
-import ru.glockapps.whereismymoney.model.database.entities.Account
+import ru.glockapps.whereismymoney.model.database.dao.applyToBalances
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
@@ -36,7 +38,9 @@ import kotlin.math.abs
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
+class AddEditTransactionViewModel @Inject constructor(
+    private val appDatabase: AppDatabase,
+) : WhereIsMyMoneyViewModel(appDatabase) {
     private val categoryDao = appDatabase.categoryDao()
     private val accountDao = appDatabase.accountDao()
     private val fxRateDao = appDatabase.fxRateDao()
@@ -117,8 +121,8 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                         it.copy(
                             transactionType = transaction.type,
                             editedTransaction = transaction,
-                            amount = transaction.sourceAmount.toString(),
-                            targetAmount = transaction.targetAmount?.toString() ?: "",
+                            amount = transaction.sourceAmount.toAmountString(),
+                            targetAmount = transaction.targetAmount?.toAmountString() ?: "",
                             comment = transaction.comment,
                             dateTime = transaction.creationTime
                         )
@@ -138,7 +142,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                     _state.update {
                         it.copy(
                             transactionType = TransactionType.REFUND,
-                            amount = expense.sourceAmount.toString(),
+                            amount = expense.sourceAmount.toAmountString(),
                             comment = expense.comment,
                         )
                     }
@@ -157,8 +161,8 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                         it.copy(
                             transactionType = transaction.type,
                             editedScheduledTransaction = transaction,
-                            amount = transaction.sourceAmount.toString(),
-                            targetAmount = transaction.targetAmount?.toString() ?: "",
+                            amount = transaction.sourceAmount.toAmountString(),
+                            targetAmount = transaction.targetAmount?.toAmountString() ?: "",
                             comment = transaction.comment,
                             plannedDate = transaction.plannedNextDate,
                             repeatCount = transaction.count.toString(),
@@ -228,6 +232,10 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             }
 
             is AddEditTransactionEvent.SetEditTransactionType -> {
+                if (_state.value.transactionType != event.newType) {
+                    parentCategoryId.value = null
+                    _state.update { it.copy(parentCategory = null, childCategory = null) }
+                }
                 switchActiveAmount(target = false)
                 _state.update { it.copy(transactionType = event.newType, targetAmount = "") }
             }
@@ -415,6 +423,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                             sourceCurrency = sourceAccount.currency,
                                             comment = state.value.comment,
                                             plannedNextDate = plannedDate,
+                                            plannedDayOfMonth = plannedDate.dayOfMonth,
                                             realNextDate = realNextDate,
                                             interval = state.value.intervalCount.toIntOrNull() ?: 1,
                                             intervalType = state.value.intervalType,
@@ -442,6 +451,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                 targetCurrency = targetAccount.currency,
                                                 comment = state.value.comment,
                                                 plannedNextDate = plannedDate,
+                                                plannedDayOfMonth = plannedDate.dayOfMonth,
                                                 realNextDate = realNextDate,
                                                 interval = state.value.intervalCount.toIntOrNull() ?: 1,
                                                 intervalType = state.value.intervalType,
@@ -470,6 +480,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                             sourceCurrency = sourceAccount.currency,
                                             comment = state.value.comment,
                                             plannedNextDate = plannedDate,
+                                            plannedDayOfMonth = plannedDate.dayOfMonth,
                                             realNextDate = realNextDate,
                                             interval = state.value.intervalCount.toIntOrNull() ?: 1,
                                             intervalType = state.value.intervalType,
@@ -497,6 +508,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                 targetCurrency = targetAccount.currency,
                                                 comment = state.value.comment,
                                                 plannedNextDate = plannedDate,
+                                                plannedDayOfMonth = plannedDate.dayOfMonth,
                                                 realNextDate = realNextDate,
                                                 interval = state.value.intervalCount.toIntOrNull() ?: 1,
                                                 intervalType = state.value.intervalType,
@@ -517,25 +529,6 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                             state.value.sourceAccount?.let { sourceAccount ->
                                 var transaction = Transaction()
                                 val amount = _state.value.amount.replace(",", ".").toMyDouble().round(2)
-
-                                var newSourceAccount: Account
-                                when (state.value.transactionType) {
-                                    TransactionType.INCOME, TransactionType.REFUND -> {
-                                        val newBalance = (sourceAccount.balance + amount).round(2)
-                                        newSourceAccount = sourceAccount.copy(balance = newBalance)
-                                    }
-
-                                    TransactionType.CORRECTION -> {
-                                        newSourceAccount = sourceAccount.copy(balance = amount)
-                                    }
-
-                                    else -> {
-                                        val newBalance = (sourceAccount.balance - amount).round(2)
-                                        newSourceAccount = sourceAccount.copy(balance = newBalance)
-                                    }
-                                }
-
-                                launchCatching { accountDao.update(newSourceAccount) }
 
                                 when (state.value.transactionType) {
                                     TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
@@ -572,23 +565,13 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                                 creationTime = state.value.dateTime,
                                                 creationDate = state.value.dateTime.toLocalDate()
                                             )
-
-                                            val newBalance = (targetAccount.balance + targetAmount).round(2)
-                                            val newTargetAccount = targetAccount.copy(balance = newBalance.round(2))
-
-                                            launchCatching { accountDao.update(newTargetAccount) }
                                         }
                                     }
 
                                     TransactionType.CORRECTION -> {
-                                        val oldBalance = sourceAccount.balance
-                                        val newBalance = amount
-                                        val delta = newBalance - oldBalance
-
                                         transaction = transaction.copy(
                                             accountId = sourceAccount.id,
                                             type = state.value.transactionType,
-                                            sourceAmount = delta,
                                             sourceCurrency = sourceAccount.currency,
                                             comment = state.value.comment,
                                             creationTime = state.value.dateTime,
@@ -597,7 +580,22 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                     }
                                 }
 
-                                launchCatching { transactionDao.insert(transaction) }
+                                launchCatching {
+                                    appDatabase.withTransaction {
+                                        val newTransaction = when (transaction.type) {
+                                            // Correction stores the difference with the balance it replaces
+                                            TransactionType.CORRECTION -> {
+                                                val balance = accountDao.selectAccountByIdOnce(sourceAccount.id).balance
+                                                transaction.copy(sourceAmount = (amount - balance).round(2))
+                                            }
+
+                                            else -> transaction
+                                        }
+
+                                        transactionDao.insert(newTransaction)
+                                        accountDao.applyToBalances(newTransaction)
+                                    }
+                                }
                             }
                         } else {
                             // Edit transaction
@@ -626,154 +624,12 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
                                         creationTime = state.value.dateTime,
                                         creationDate = state.value.dateTime.toLocalDate()
                                     )
-                                    launchCatching { transactionDao.update(updatedTransaction) }
 
-                                    when (transaction.type) {
-                                        TransactionType.INCOME, TransactionType.REFUND, TransactionType.CORRECTION -> {
-                                            if (sourceAccount.id == transaction.accountId) {
-                                                launchCatching {
-                                                    // Debit source account with original amount (can be credit for Correction, when amount has sign for correction)
-                                                    // Then credit with new amount
-                                                    val newBalance = sourceAccount.balance
-                                                        .minus(transaction.sourceAmount)
-                                                        .plus(_state.value.amount.toMyDouble())
-                                                        .round(2)
-                                                    val updatedAccount = sourceAccount.copy(balance = newBalance)
-                                                    accountDao.update(updatedAccount)
-                                                }
-                                            } else {
-                                                launchCatching {
-                                                    // Debit source account with original amount
-                                                    val account =
-                                                        accountDao.selectAccountByIdOnce(transaction.accountId)
-                                                    val balance = account.balance
-                                                        .minus(transaction.sourceAmount)
-                                                        .round(2)
-                                                    val updatedAcc = account.copy(balance = balance)
-                                                    accountDao.update(updatedAcc)
-
-                                                    // Credit with new amount
-                                                    state.value.sourceAccount?.let { newAcc ->
-                                                        val newBalance = newAcc.balance
-                                                            .plus(_state.value.amount.toMyDouble())
-                                                            .round(2)
-                                                        val updatedNewAcc = newAcc.copy(balance = newBalance)
-                                                        accountDao.update(updatedNewAcc)
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        TransactionType.EXPENSE -> {
-                                            if (sourceAccount.id == transaction.accountId) {
-                                                launchCatching {
-                                                    // Credit source account with original amount, then debit with new amount
-                                                    val newBalance = sourceAccount.balance
-                                                        .plus(transaction.sourceAmount)
-                                                        .minus(_state.value.amount.toMyDouble())
-                                                        .round(2)
-                                                    val updatedAccount = sourceAccount.copy(balance = newBalance)
-
-                                                    accountDao.update(updatedAccount)
-                                                }
-                                            } else {
-                                                launchCatching {
-                                                    // Credit original source account with original amount
-                                                    val account =
-                                                        accountDao.selectAccountByIdOnce(transaction.accountId)
-                                                    val balance = account.balance
-                                                        .plus(transaction.sourceAmount)
-                                                        .round(2)
-                                                    val updatedAcc = account.copy(balance = balance)
-                                                    accountDao.update(updatedAcc)
-
-                                                    // Debit new source account with new amount
-                                                    state.value.sourceAccount?.let { newAcc ->
-                                                        val newBalance = newAcc.balance
-                                                            .minus(_state.value.amount.toMyDouble())
-                                                            .round(2)
-                                                        val updatedNewAcc = newAcc.copy(balance = newBalance)
-                                                        accountDao.update(updatedNewAcc)
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        TransactionType.TRANSFER -> {
-                                            if (sourceAccount.id == transaction.accountId) {
-                                                launchCatching {
-                                                    // Credit source account with original amount, then debit with new amount
-                                                    val newBalance = sourceAccount.balance
-                                                        .plus(transaction.sourceAmount)
-                                                        .minus(_state.value.amount.toMyDouble())
-                                                        .round(2)
-                                                    val updatedAccount = sourceAccount.copy(balance = newBalance)
-                                                    accountDao.update(updatedAccount)
-                                                }
-                                            } else {
-                                                launchCatching {
-                                                    // Credit old source account with original amount
-                                                    val account =
-                                                        accountDao.selectAccountByIdOnce(transaction.accountId)
-                                                    val balance = account.balance
-                                                        .plus(transaction.sourceAmount)
-                                                        .round(2)
-                                                    val updatedAccount = account.copy(balance = balance)
-                                                    accountDao.update(updatedAccount)
-
-                                                    // Debit new source account with new amount
-                                                    state.value.sourceAccount?.let { sourceAccount ->
-                                                        val newBalance = sourceAccount.balance
-                                                            .minus(_state.value.amount.toMyDouble())
-                                                            .round(2)
-                                                        val newSourceAcc = sourceAccount.copy(balance = newBalance)
-                                                        accountDao.update(newSourceAcc)
-                                                    }
-                                                }
-                                            }
-
-                                            state.value.targetAccount?.let { targetAccount ->
-                                                val newAmount =
-                                                    when (sourceAccount.currency == targetAccount.currency) {
-                                                        true -> _state.value.amount.toMyDouble()
-                                                        false -> _state.value.targetAmount.toMyDouble()
-                                                    }
-
-                                                if (transaction.targetAccountId == targetAccount.id) {
-                                                    launchCatching {
-                                                        // Debit account with original amount then credit with new amount
-                                                        val newBalance = targetAccount.balance
-                                                            .minus(transaction.targetAmount ?: 0.0)
-                                                            .plus(newAmount)
-                                                            .round(2)
-                                                        val updatedTarget = targetAccount.copy(balance = newBalance)
-                                                        accountDao.update(updatedTarget)
-                                                    }
-                                                } else {
-                                                    launchCatching {
-                                                        // Debit original target account with original amount
-                                                        transaction.targetAccountId?.let { targetAccountId ->
-                                                            val originalAccount =
-                                                                accountDao.selectAccountByIdOnce(targetAccountId)
-
-                                                            val updatedBalance = originalAccount.balance
-                                                                .minus(transaction.targetAmount ?: 0.0)
-                                                                .round(2)
-                                                            val updatedOriginalAcc = originalAccount.copy(
-                                                                balance = updatedBalance
-                                                            )
-                                                            accountDao.update(updatedOriginalAcc)
-                                                        }
-
-                                                        // Credit new target account with new amount
-                                                        val newBalance = targetAccount.balance
-                                                            .plus(newAmount)
-                                                            .round(2)
-                                                        val newAccount = targetAccount.copy(balance = newBalance)
-                                                        accountDao.update(newAccount)
-                                                    }
-                                                }
-                                            }
+                                    launchCatching {
+                                        appDatabase.withTransaction {
+                                            transactionDao.update(updatedTransaction)
+                                            accountDao.applyToBalances(transaction, sign = -1)
+                                            accountDao.applyToBalances(updatedTransaction)
                                         }
                                     }
                                 }
@@ -861,7 +717,7 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
     /** Only Correction can be negative. A calculation still pending here could not be finished (division by zero) */
     private fun hasValidAmounts(): Boolean {
         val current = _state.value
-        val amountIsValid = current.amount.isNotEmpty() &&
+        val amountIsValid = current.amount.any(Char::isDigit) &&
             current.calcOperand.isEmpty() &&
             (current.transactionType == TransactionType.CORRECTION || current.amount.toMyDouble() >= 0.0)
         return amountIsValid && (!needsTargetAmount() || current.targetAmount.toMyDouble() > 0.0)
@@ -952,6 +808,6 @@ class AddEditTransactionViewModel @Inject constructor(appDatabase: AppDatabase) 
             else -> {}
         }
 
-        _state.update { it.withActiveAmount(result.round(2).toString()).copy(calcOperand = "", calcOperation = "") }
+        _state.update { it.withActiveAmount(result.toAmountString()).copy(calcOperand = "", calcOperation = "") }
     }
 }

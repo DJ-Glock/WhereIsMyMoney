@@ -49,6 +49,7 @@
     <string name="account_type_credit">Кредитный</string>
     <string name="account_type_debt">Долговый</string>
     <string name="accounts_add_account_currency">Валюта</string>
+    <string name="accounts_add_account_currency_locked">Валюту нельзя изменить: по счёту есть операции</string>
     <string name="accounts_add_account_balance">Баланс</string>
     <string name="accounts_add_account_credit_limit">Кредитный лимит</string>
     <string name="accounts_add_account_hidden">Скрытый счет</string>
@@ -85,7 +86,7 @@
     <string name="income_add_category_title">Новая категория доходов</string>
     <string name="edit_category_title">Изменить</string>
     <string name="remove_category_title">Удалить %1$s?</string>
-    <string name="remove_category_description">Все связанные транзакции будут удалены! Действие необратимо!\nДля того, чтобы скрыть категорию, используйте функцию архивации.</string>
+    <string name="remove_category_description">Все подкатегории и связанные транзакции будут удалены! Действие необратимо!\nДля того, чтобы скрыть категорию, используйте функцию архивации.</string>
     <string name="archive_category_title">Архивировать %1$s?</string>
     <string name="archive_category_description">Категория будет скрыта, транзакции будут доступны в истории.</string>
     <string name="unarchive_category_title">Восстановить %1$s?</string>
@@ -146,6 +147,7 @@
     <string name="more">Ещё</string>
     <string name="settings_default_currency">Основная валюта</string>
     <string name="settings_fx_rates_updated">Курсы валют обновлены</string>
+    <string name="settings_fx_rates_failed">Не удалось загрузить курсы валют, валюта по умолчанию не изменена</string>
     <string name="settings_backup_database">Резервная копия базы данных</string>
     <string name="settings_restore_database">Восстановить базу данных</string>
     <string name="statistics_no_expenses">Нет расходов</string>

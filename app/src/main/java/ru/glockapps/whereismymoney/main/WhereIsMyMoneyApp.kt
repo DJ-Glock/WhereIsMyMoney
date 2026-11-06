@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
@@ -126,9 +127,9 @@ fun whereIsMyMoneyApp(
         mutableStateOf(RoutingNames.AccountsScreen)
     }
 
-    viewModel.launchCatching {
-        viewModel.getLatestFxRates()
-        viewModel.removeOldFxRates()
+    LifecycleStartEffect(Unit) {
+        viewModel.updateFxRates()
+        onStopOrDispose { }
     }
 
     // First tab shows accounts or categories

@@ -16,12 +16,10 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toSnackbarMessage
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
-import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
 import ru.glockapps.whereismymoney.model.rest_api.FXRatesAPIClient
 import ru.glockapps.whereismymoney.model.rest_api.FxRatesApi
@@ -63,8 +61,7 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
 
     /** Mode of the first tab, null until settings are loaded (avoids flashing the default screen) */
     val mainScreen = settingsDao.selectSettings()
-        // Settings row may not exist yet right after the very first start
-        .map { settings: Settings? -> settings?.mainScreen ?: MainScreen.ACCOUNTS }
+        .map { it.mainScreen }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     fun setMainScreen(mainScreen: MainScreen) {
@@ -103,6 +100,13 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
         }
     }
 
+    private val fxRatesApi by lazy { FXRatesAPIClient() }
+
+    fun updateFxRates() = launchOnce(UPDATE_FX_RATES_ACTION) {
+        getLatestFxRates()
+        removeOldFxRates()
+    }
+
     suspend fun getLatestFxRates() {
         val settings = settingsDao.selectSettingsOnce()
         val baseCurrency = settings.defaultCurrency
@@ -114,7 +118,7 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
             logger.info("FX rates for $previousDate are already in database.")
         } else {
             logger.info("No rates found for $previousDate, requesting data from FXRates API")
-            downloadFxRates(previousDate, baseCurrency, FXRatesAPIClient())
+            downloadFxRates(previousDate, baseCurrency, fxRatesApi)
         }
     }
 
@@ -135,8 +139,7 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
         }
 
         val fxRatesInverted = fxRates.map {
-            val invertedRate = (1 / it.rate).round(4)
-            it.copy(baseCcy = it.targetCcy, targetCcy = it.baseCcy, rate = invertedRate)
+            it.copy(baseCcy = it.targetCcy, targetCcy = it.baseCcy, rate = 1 / it.rate)
         }
 
         val allRates = fxRates.plus(fxRatesInverted)
@@ -159,5 +162,6 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
     companion object {
         private val logger = Logger.getLogger(this::class.java.name)
         private const val FX_RATES_MAX_STORE_DAYS = 90L
+        private const val UPDATE_FX_RATES_ACTION = "updateFxRates"
     }
 }

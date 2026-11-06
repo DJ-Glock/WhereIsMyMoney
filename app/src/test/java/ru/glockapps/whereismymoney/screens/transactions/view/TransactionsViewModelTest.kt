@@ -45,6 +45,24 @@ class TransactionsViewModelTest : DatabaseTest() {
     }
 
     @Test
+    fun `removing two transactions one right after the other reverts both`() = dbTest {
+        insertAccount(id = 1, balance = 50.0)
+        insertCategory(id = 10)
+        val first = insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        val second = insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 10, sourceAmount = 20.0))
+        createViewModel()
+
+        viewModel.onEvent(TransactionEvent.RemoveTransaction(first))
+        viewModel.onEvent(TransactionEvent.RemoveTransactionConfirmed(first))
+        viewModel.onEvent(TransactionEvent.RemoveTransaction(second))
+        viewModel.onEvent(TransactionEvent.RemoveTransactionConfirmed(second))
+        advanceUntilIdle()
+
+        assertEquals(100.0, balanceOf(1), 0.0)
+        assertTrue(transactions().isEmpty())
+    }
+
+    @Test
     fun `removing income takes the amount back from the account`() = dbTest {
         insertAccount(id = 1, balance = 70.0)
         insertCategory(id = 30, type = CategoryType.INCOME)

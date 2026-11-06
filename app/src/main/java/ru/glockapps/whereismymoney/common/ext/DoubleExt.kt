@@ -1,5 +1,7 @@
 package ru.glockapps.whereismymoney.common.ext
 
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
+import java.math.BigDecimal
 import kotlin.math.round
 
 fun Double.round(decimals: Int): Double {
@@ -7,3 +9,7 @@ fun Double.round(decimals: Int): Double {
     repeat(decimals) { multiplier *= 10 }
     return round(this * multiplier) / multiplier
 }
+
+/** Amount as the keypad enters it: locale decimal separator and no exponent, e.g. 1.0E7 -> 10000000 */
+fun Double.toAmountString(): String =
+    BigDecimal.valueOf(round(2)).toPlainString().replace(".", DECIMAL_SEPARATOR)

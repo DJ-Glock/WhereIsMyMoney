@@ -27,7 +27,7 @@ class CategoriesViewModelTest : DatabaseTest() {
     private fun amountOf(categoryId: Int): Double =
         state.categoriesAndAmounts.entries.single { it.key.id == categoryId }.value
 
-    // region Monthly summary (CategoryDao.selectActiveParentCategoriesWithSummary)
+    // region Monthly summary (CategoryDao.selectParentCategoriesWithSummary)
 
     @Test
     fun `summary adds child categories, subtracts refunds and converts currencies`() = dbTest {

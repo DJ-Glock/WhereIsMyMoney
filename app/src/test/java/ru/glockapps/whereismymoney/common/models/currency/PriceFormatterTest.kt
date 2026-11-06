@@ -3,10 +3,29 @@ package ru.glockapps.whereismymoney.common.models.currency
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 import java.util.Currency
 import java.util.Locale
 
+@RunWith(RobolectricTestRunner::class)
 class PriceFormatterTest {
+
+    @Test
+    fun `thousand separators keep the minus sign in front of the digits`() {
+        val defaultLocale = Locale.getDefault()
+        Locale.setDefault(Locale.US)
+        try {
+            assertEquals("-100", PriceFormatter.addThousandSeparators("-100"))
+            assertEquals("-1,000", PriceFormatter.addThousandSeparators("-1000"))
+            assertEquals("-123,456.5", PriceFormatter.addThousandSeparators("-123456.5"))
+            assertEquals("-", PriceFormatter.addThousandSeparators("-"))
+            assertEquals("1,000.", PriceFormatter.addThousandSeparators("1000."))
+            assertEquals("100", PriceFormatter.addThousandSeparators("100"))
+        } finally {
+            Locale.setDefault(defaultLocale)
+        }
+    }
 
     @Test
     fun `US format has symbol before the price and grouping`() {

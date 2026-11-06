@@ -12,8 +12,10 @@ import java.time.LocalDate
 interface FxRateDao {
     @Query(
         """
-        SELECT * FROM FX_RATE
-        WHERE DATE IN (SELECT DATE FROM FX_RATE GROUP BY DATE HAVING MAX(DATE))
+        SELECT R.* FROM FX_RATE R
+        INNER JOIN (
+            SELECT BASE_CCY, TARGET_CCY, MAX(DATE) AS DATE FROM FX_RATE GROUP BY BASE_CCY, TARGET_CCY
+        ) L ON R.BASE_CCY = L.BASE_CCY AND R.TARGET_CCY = L.TARGET_CCY AND R.DATE = L.DATE
     """
     )
     fun getLatestFxRates(): Flow<List<FxRate>>

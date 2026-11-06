@@ -55,6 +55,7 @@ import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.DarkRed
 import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.Typography
+import ru.glockapps.whereismymoney.common.ext.swapped
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.main.navigateOnce
@@ -129,7 +130,7 @@ fun AccountsScreenContent(
                     groups.forEach { group ->
                         val accounts = (state.accounts[group] ?: emptyList()).sortedBy { it.position }
                         val balance = accounts.sumUpBalance(state.settings.defaultCurrency, state.fxRates)
-                        val balanceText = PriceFormatter.formatPrice(balance, PriceFormatter.DEFAULT_CURRENCY.symbol)
+                        val balanceText = PriceFormatter.formatPrice(balance, state.settings.defaultCurrency.symbol)
                         val textColor = if (balance < 0) Color.Red else colorScheme.primary
 
                         Card(
@@ -159,13 +160,11 @@ fun AccountsScreenContent(
                                                 .size(24.dp)
                                                 .clickable(
                                                     onClick = {
-                                                        if (group.position > 1 && groups.size > 1) {
-                                                            // Position starts from 1, not 0
-                                                            val groupDown = groups[group.position - 2]
+                                                        val index = groups.indexOf(group)
+                                                        if (index > 0) {
                                                             onEvent(
-                                                                AccountEvent.MoveAccountGroup(
-                                                                    groupDown = groupDown,
-                                                                    groupUp = group,
+                                                                AccountEvent.ReorderAccountGroups(
+                                                                    groups.swapped(index, index - 1),
                                                                 ),
                                                             )
                                                         }
@@ -181,13 +180,11 @@ fun AccountsScreenContent(
                                                 .size(24.dp)
                                                 .clickable(
                                                     onClick = {
-                                                        if (group.position < groups.size && groups.size > 1) {
-                                                            // Position starts from 1, not 0
-                                                            val groupUp = groups[group.position]
+                                                        val index = groups.indexOf(group)
+                                                        if (index < groups.lastIndex) {
                                                             onEvent(
-                                                                AccountEvent.MoveAccountGroup(
-                                                                    groupDown = group,
-                                                                    groupUp = groupUp,
+                                                                AccountEvent.ReorderAccountGroups(
+                                                                    groups.swapped(index, index + 1),
                                                                 ),
                                                             )
                                                         }
@@ -454,15 +451,10 @@ fun AccountsInGroup(
                                         .size(24.dp)
                                         .clickable(
                                             onClick = {
-                                                if (account.position > 1 && accounts.size > 1) {
-                                                    // Position starts from 1, not 0
-                                                    val accountDown = accounts[account.position - 2]
-                                                    onEvent(
-                                                        AccountEvent.MoveAccount(
-                                                            accountDown = accountDown,
-                                                            accountUp = account,
-                                                        ),
-                                                    )
+                                                val index = accounts.indexOf(account)
+                                                if (index > 0) {
+                                                    val reordered = accounts.swapped(index, index - 1)
+                                                    onEvent(AccountEvent.ReorderAccounts(reordered))
                                                 }
                                             },
                                         ),
@@ -476,15 +468,10 @@ fun AccountsInGroup(
                                         .size(24.dp)
                                         .clickable(
                                             onClick = {
-                                                if (account.position < accounts.size && accounts.size > 1) {
-                                                    // Position starts from 1, not 0
-                                                    val accountUp = accounts[account.position]
-                                                    onEvent(
-                                                        AccountEvent.MoveAccount(
-                                                            accountDown = account,
-                                                            accountUp = accountUp,
-                                                        ),
-                                                    )
+                                                val index = accounts.indexOf(account)
+                                                if (index < accounts.lastIndex) {
+                                                    val reordered = accounts.swapped(index, index + 1)
+                                                    onEvent(AccountEvent.ReorderAccounts(reordered))
                                                 }
                                             },
                                         ),

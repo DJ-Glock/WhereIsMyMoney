@@ -160,24 +160,22 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
                 _state.update { it.copy(swipedAccount = null) }
             }
 
-            is AccountEvent.MoveAccount -> {
-                val accountDown = event.accountDown.copy(position = event.accountDown.position + 1)
-                val accountUp = event.accountUp.copy(position = event.accountUp.position - 1)
+            is AccountEvent.ReorderAccounts -> {
+                // Position starts from 1, not 0. Only changed accounts are saved
+                val reordered = event.accounts
+                    .mapIndexed { index, account -> account.copy(position = index + 1) }
+                    .filterIndexed { index, account -> event.accounts[index].position != account.position }
 
-                launchCatching {
-                    accountDao.update(accountDown)
-                    accountDao.update(accountUp)
-                }
+                launchCatching { accountDao.update(reordered) }
             }
 
-            is AccountEvent.MoveAccountGroup -> {
-                val groupDown = event.groupDown.copy(position = event.groupDown.position + 1)
-                val groupUp = event.groupUp.copy(position = event.groupUp.position - 1)
+            is AccountEvent.ReorderAccountGroups -> {
+                // Position starts from 1, not 0. Only changed groups are saved
+                val reordered = event.groups
+                    .mapIndexed { index, group -> group.copy(position = index + 1) }
+                    .filterIndexed { index, group -> event.groups[index].position != group.position }
 
-                launchCatching {
-                    accountGroupDao.update(groupDown)
-                    accountGroupDao.update(groupUp)
-                }
+                launchCatching { accountGroupDao.update(reordered) }
             }
         }
     }

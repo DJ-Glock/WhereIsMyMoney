@@ -34,7 +34,4 @@ interface AccountGroupDao {
 
     @Delete
     suspend fun delete(group: AccountGroup)
-
-    @Query("INSERT OR REPLACE INTO ACCOUNT_GROUP VALUES(0,'',0, 0)")
-    fun insertDefaultValue()
 }

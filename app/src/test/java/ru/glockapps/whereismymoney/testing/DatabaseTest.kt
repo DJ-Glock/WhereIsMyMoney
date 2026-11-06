@@ -22,6 +22,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.util.Currency
 
 /**
@@ -42,11 +43,9 @@ abstract class DatabaseTest {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
             .allowMainThreadQueries()
             .setQueryCoroutineContext(mainDispatcherRule.dispatcher)
+            .addCallback(DatabaseService.DefaultRowsCallback)
             .build()
 
-        // Same defaults the app creates on start (DatabaseService)
-        db.accountGroupDao().insertDefaultValue()
-        db.settingsDao().insertDefaultValue()
         SnackbarManager.clearSnackbarState()
     }
 
@@ -121,7 +120,7 @@ abstract class DatabaseTest {
         db.accountDao().selectAccountByIdOnce(accountId).balance
 
     protected suspend fun transactions(): List<Transaction> =
-        db.transactionDao().selectAllTransactions().first()
+        db.transactionDao().selectTransactions(null, null).first()
 
     protected suspend fun scheduledTransactions(): List<ScheduledTransaction> =
         db.scheduledTransactionDao().selectAllTransactions().first()

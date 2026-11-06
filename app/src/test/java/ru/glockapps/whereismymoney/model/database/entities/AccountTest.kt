@@ -13,7 +13,7 @@ class AccountTest {
     private val usd = Currency.getInstance("USD")
     private val gbp = Currency.getInstance("GBP")
 
-    @TestADAD
+    @Test
     fun `credit left depends on the balance`() {
         assertEquals(1000.0, Account(balance = 200.0, creditLimit = 1000.0).creditLeft, 0.0)
         assertEquals(1000.0, Account(balance = 0.0, creditLimit = 1000.0).creditLeft, 0.0)

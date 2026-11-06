@@ -22,6 +22,7 @@ data class AddEditAccountState(
     val accountName: String = "",
     val accountType: AccountType = AccountType.CURRENT,
     val currency: Currency = Currency.getInstance(PriceFormatter.DEFAULT_CURRENCY_CODE),
+    val currencyLocked: Boolean = false,
     val balance: String = "0.0",
     val creditLimit: String = "0.0",
     val accountGroup: AccountGroup = AccountGroup(),

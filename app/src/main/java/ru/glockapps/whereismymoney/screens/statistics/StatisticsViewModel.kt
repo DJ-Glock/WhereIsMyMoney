@@ -63,12 +63,13 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
         period,
         categoryFilter,
         period.flatMapLatest { period ->
-            categoryDao.selectActiveParentCategoriesWithSummary(period.start, period.end).map { categoriesAndAmounts ->
-                categoriesAndAmounts
-                    .filter { it.value > 0.0 }
-                    .toList()
-                    .sortedByDescending { it.second }
-            }
+            categoryDao.selectParentCategoriesWithSummary(period.start, period.end, includeArchived = true)
+                .map { categoriesAndAmounts ->
+                    categoriesAndAmounts
+                        .filter { it.value > 0.0 }
+                        .toList()
+                        .sortedByDescending { it.second }
+                }
         },
         settingsDao.selectSettings(),
     ) { period, filter, categoriesAndAmounts, settings: Settings ->
@@ -79,7 +80,10 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
             periodType = period.periodType,
             customPeriod = period.customPeriod,
             categoryType = filter.categoryType,
-            categories = filter.categories.sortedBy { it.position },
+            // Archived categories are offered in the filter only when they have amounts in this period
+            categories = (filter.categories + categoriesAndAmounts.map { it.first })
+                .distinctBy { it.id }
+                .sortedBy { it.position },
             excludedCategoryIds = filter.excludedCategoryIds,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StatisticsState())

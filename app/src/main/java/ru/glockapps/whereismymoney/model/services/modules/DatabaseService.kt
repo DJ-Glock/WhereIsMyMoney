@@ -2,14 +2,13 @@ package ru.glockapps.whereismymoney.model.services.modules
 
 import android.content.Context
 import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import java.io.File
 import javax.inject.Singleton
@@ -25,13 +24,17 @@ object DatabaseService {
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase = Room
         .databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME)
         .addMigrations()
+        .addCallback(DefaultRowsCallback)
         .build()
-        .also {
-            CoroutineScope(Dispatchers.Default).launch {
-                it.accountGroupDao().insertDefaultValue()
-                it.settingsDao().insertDefaultValue()
-            }
+
+    /** Default rows are created while the database opens, so that the very first query already finds them */
+    object DefaultRowsCallback : RoomDatabase.Callback() {
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            db.execSQL("INSERT OR IGNORE INTO ACCOUNT_GROUP VALUES(0,'',0, 0)")
+            // Other columns get their default values from the table definition
+            db.execSQL("INSERT OR IGNORE INTO SETTINGS (ID) VALUES (1)")
         }
+    }
 
     /**
      * Moves all changes from the WAL journal into the main database file.

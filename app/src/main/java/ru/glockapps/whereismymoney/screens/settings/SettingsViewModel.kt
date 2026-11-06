@@ -2,6 +2,7 @@ package ru.glockapps.whereismymoney.screens.settings
 
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
@@ -11,7 +12,6 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
-import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.rest_api.FxRatesApi
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.time.LocalDate
@@ -30,8 +30,7 @@ class SettingsViewModel @Inject constructor(
     private var defaultCurrencyJob: Job? = null
 
     val state = settingsDao.selectSettings()
-        // Settings row may not exist yet right after the very first start
-        .map { settings: Settings? -> SettingsState(settings = settings ?: Settings()) }
+        .map { SettingsState(settings = it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsState())
 
     fun onEvent(event: SettingsEvent) {
@@ -42,10 +41,23 @@ class SettingsViewModel @Inject constructor(
                     val settings = settingsDao.selectSettingsOnce()
                     if (settings.defaultCurrency == event.currency) return@launchCatching
 
-                    settingsDao.update(settings.copy(defaultCurrency = event.currency))
-                    // Totals are converted with rates of the default currency, so they are requested again
-                    downloadFxRates(LocalDate.now().minusDays(1), event.currency, fxRatesApi)
-                    SnackbarManager.showMessage(AppText.settings_fx_rates_updated)
+                    // Totals are converted with rates of the default currency, so the currency is changed
+                    // only when its rates are loaded
+                    val ratesLoaded = try {
+                        downloadFxRates(LocalDate.now().minusDays(1), event.currency, fxRatesApi)
+                        true
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Throwable) {
+                        false
+                    }
+
+                    if (ratesLoaded) {
+                        settingsDao.update(settings.copy(defaultCurrency = event.currency))
+                        SnackbarManager.showMessage(AppText.settings_fx_rates_updated)
+                    } else {
+                        SnackbarManager.showMessage(AppText.settings_fx_rates_failed)
+                    }
                 }
             }
 

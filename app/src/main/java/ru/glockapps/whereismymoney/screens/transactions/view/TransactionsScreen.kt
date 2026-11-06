@@ -544,8 +544,8 @@ fun CorrectionCard(transaction: Transaction, state: TransactionsState, onEvent: 
                 verticalArrangement = Arrangement.Center
             ) {
                 val color = if (transaction.sourceAmount < 0) Color.Red else DarkGreen
-                val price = "${transaction.sourceAmount}"
-                val priceFormatted = PriceFormatter.addSymbol(price, transaction.sourceCurrency.symbol)
+                val priceFormatted =
+                    PriceFormatter.formatPrice(transaction.sourceAmount, transaction.sourceCurrency.symbol)
                 Text(priceFormatted, color = color, maxLines = 2)
 
 
