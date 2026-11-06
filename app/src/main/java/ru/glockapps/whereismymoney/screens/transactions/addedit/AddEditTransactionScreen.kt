@@ -105,7 +105,6 @@ import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.screens.categories.CategoriesPopup
 import java.time.Instant
-import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
@@ -700,10 +699,9 @@ fun AddTransactionScreenContent(
                         onDismissRequest = { onEvent(AddEditTransactionEvent.CloseDatePicker) },
                         confirmButton = {
                             TextButton(onClick = {
-                                val instantDate = Instant.ofEpochMilli(
-                                    datePickerState.selectedDateMillis ?: Instant.now().toEpochMilli()
-                                )
-                                val date = LocalDate.ofInstant(instantDate, ZoneId.systemDefault())
+                                val date = datePickerState.selectedDateMillis
+                                    ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
+                                    ?: currentDate
                                 val time = state.dateTime.toLocalTime()
                                 val dateTime = LocalDateTime.of(date, time)
 

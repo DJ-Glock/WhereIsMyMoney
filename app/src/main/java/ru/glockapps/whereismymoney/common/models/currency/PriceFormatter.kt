@@ -41,7 +41,8 @@ object PriceFormatter {
     }
 
     fun addThousandSeparators(inputPrice: String): String {
-        val price = inputPrice.replace(".", DECIMAL_SEPARATOR)
+        val sign = if (inputPrice.startsWith("-")) "-" else ""
+        val price = inputPrice.removePrefix("-").replace(".", DECIMAL_SEPARATOR)
         var formattedPrice = price
             .substringBeforeLast(DECIMAL_SEPARATOR)
             .reversed()
@@ -58,7 +59,7 @@ object PriceFormatter {
             }
         }
 
-        return formattedPrice
+        return sign + formattedPrice
     }
 
     private val DEFAULT_CURRENCY_CODE_LIST =

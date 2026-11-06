@@ -16,7 +16,7 @@ data class StatisticsState(
     val periodType: StatisticsPeriodType = StatisticsPeriodType.MONTHLY,
     val customPeriod: Pair<LocalDate, LocalDate>? = null,
     val categoryType: CategoryType = CategoryType.EXPENSE,
-    /** All active parent categories (both types), for the filter */
+    /** Active parent categories and archived ones with amounts (both types), for the filter */
     val categories: List<Category> = emptyList(),
     /** Categories deselected in the filter */
     val excludedCategoryIds: Set<Int> = emptySet(),

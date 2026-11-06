@@ -29,6 +29,7 @@ fun DropdownSelector(
     selection: DropdownListItem,
     modifier: Modifier,
     colors: TextFieldColors = TextFieldDefaults.colors(),
+    enabled: Boolean = true,
     onNewValue: (DropdownListItem) -> Unit,
 ) {
     var isExpanded by remember { mutableStateOf(false) }
@@ -36,12 +37,13 @@ fun DropdownSelector(
     ExposedDropdownMenuBox(
         expanded = isExpanded,
         modifier = modifier,
-        onExpandedChange = { isExpanded = isExpanded.not() },
+        onExpandedChange = { if (enabled) isExpanded = isExpanded.not() },
     ) {
         TextField(
             modifier = Modifier
-                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true)
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, enabled)
                 .fillMaxWidth(),
+            enabled = enabled,
             readOnly = true,
             value = selection.key,
             onValueChange = {},

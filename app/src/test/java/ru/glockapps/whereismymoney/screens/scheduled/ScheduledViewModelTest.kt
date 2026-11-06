@@ -190,6 +190,49 @@ class ScheduledViewModelTest : DatabaseTest() {
     }
 
     @Test
+    fun `skipping the last occurrence removes the schedule`() = dbTest {
+        val scheduled = insertMonthlyExpense(count = 1)
+        createViewModel()
+
+        viewModel.onEvent(ScheduledEvent.SkipTransaction(scheduled))
+        advanceUntilIdle()
+
+        assertEquals(100.0, balanceOf(1), 0.0)
+        assertTrue(transactions().isEmpty())
+        assertTrue(scheduledTransactions().isEmpty())
+    }
+
+    @Test
+    fun `monthly schedule returns to its day after a shorter month`() = dbTest {
+        val scheduled = insertMonthlyExpense(date = LocalDate.of(2027, 1, 31))
+        createViewModel()
+
+        val dates = (1..3).map {
+            viewModel.onEvent(ScheduledEvent.SkipTransaction(db.scheduledTransactionDao().selectTransactionByIdOnce(1)))
+            advanceUntilIdle()
+            scheduledTransactions().single().plannedNextDate
+        }
+
+        assertEquals(LocalDate.of(2027, 1, 31), scheduled.plannedNextDate)
+        assertEquals(listOf(LocalDate.of(2027, 2, 28), LocalDate.of(2027, 3, 31), LocalDate.of(2027, 4, 30)), dates)
+    }
+
+    @Test
+    fun `yearly schedule on February 29 returns to it in a leap year`() = dbTest {
+        insertMonthlyExpense(date = LocalDate.of(2028, 2, 29), intervalType = IntervalType.YEAR)
+        createViewModel()
+
+        val dates = (1..4).map {
+            viewModel.onEvent(ScheduledEvent.SkipTransaction(db.scheduledTransactionDao().selectTransactionByIdOnce(1)))
+            advanceUntilIdle()
+            scheduledTransactions().single().plannedNextDate
+        }
+
+        assertEquals(LocalDate.of(2029, 2, 28), dates.first())
+        assertEquals(LocalDate.of(2032, 2, 29), dates.last())
+    }
+
+    @Test
     fun `next date respects interval type and count`() = dbTest {
         val scheduled = insertMonthlyExpense(intervalType = IntervalType.DAY, interval = 3)
         createViewModel()

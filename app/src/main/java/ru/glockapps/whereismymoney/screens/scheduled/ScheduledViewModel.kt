@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.screens.scheduled
 
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -10,24 +11,26 @@ import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
 import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
 import ru.glockapps.whereismymoney.common.ext.isWeekend
-import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
-import ru.glockapps.whereismymoney.model.database.entities.Account
+import ru.glockapps.whereismymoney.model.database.dao.applyToBalances
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
 import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
+class ScheduledViewModel @Inject constructor(
+    private val appDatabase: AppDatabase,
+) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()
@@ -93,9 +96,7 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
                 _state.update { it.copy(showingContextMenu = false) }
                 val scheduledTransaction = event.scheduledTransaction
 
-                launchOnce(scheduledTransaction.id) {
-                    scheduledTransactionDao.update(nextOccurrence(scheduledTransaction))
-                }
+                launchOnce(scheduledTransaction.id) { moveToNextOccurrence(scheduledTransaction) }
             }
 
             is ScheduledEvent.AddTransaction -> {
@@ -106,57 +107,38 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
 
                 // Same scheduled transaction can't be executed again until it is moved to its next date
                 launchOnce(scheduledTransaction.id) {
-                    val sourceAccount = accountDao.selectAccountByIdOnce(scheduledTransaction.accountId)
-                    var newSourceAccount: Account
-                    val amount = scheduledTransaction.sourceAmount
-                    when (scheduledTransaction.type) {
-                        TransactionType.INCOME -> {
-                            val newBalance = (sourceAccount.balance + amount).round(2)
-                            newSourceAccount = sourceAccount.copy(balance = newBalance)
-                        }
+                    appDatabase.withTransaction {
+                        val targetAmount = scheduledTransaction.targetAccountId
+                            ?.takeIf { scheduledTransaction.type == TransactionType.TRANSFER }
+                            ?.let { targetAccountId ->
+                                val sourceAccount = accountDao.selectAccountByIdOnce(scheduledTransaction.accountId)
+                                val targetAccount = accountDao.selectAccountByIdOnce(targetAccountId)
+                                when (sourceAccount.currency == targetAccount.currency) {
+                                    true -> scheduledTransaction.sourceAmount
+                                    false -> scheduledTransaction.targetAmount ?: 0.0
+                                }
+                            }
+                            ?: scheduledTransaction.targetAmount
 
-                        else -> {
-                            val newBalance = (sourceAccount.balance - amount).round(2)
-                            newSourceAccount = sourceAccount.copy(balance = newBalance)
-                        }
-                    }
+                        val transaction = Transaction(
+                            accountId = scheduledTransaction.accountId,
+                            categoryId = scheduledTransaction.categoryId,
+                            targetAccountId = scheduledTransaction.targetAccountId,
+                            type = scheduledTransaction.type,
+                            sourceAmount = scheduledTransaction.sourceAmount,
+                            sourceCurrency = scheduledTransaction.sourceCurrency,
+                            targetAmount = targetAmount,
+                            targetCurrency = scheduledTransaction.targetCurrency,
+                            fxRate = scheduledTransaction.fxRate,
+                            creationDate = scheduledTransaction.realNextDate,
+                            creationTime = creationTime,
+                            comment = scheduledTransaction.comment
+                        )
 
-                    accountDao.update(newSourceAccount)
+                        transactionDao.insert(transaction)
+                        accountDao.applyToBalances(transaction)
 
-                    if (scheduledTransaction.type == TransactionType.TRANSFER && scheduledTransaction.targetAccountId != null) {
-                        val targetAccount = accountDao.selectAccountByIdOnce(scheduledTransaction.targetAccountId)
-                        val targetAmount = when (sourceAccount.currency == targetAccount.currency) {
-                            true -> amount
-                            false -> scheduledTransaction.targetAmount ?: 0.0
-                        }
-
-                        val newBalance = (targetAccount.balance + targetAmount).round(2)
-                        val newTargetAccount = targetAccount.copy(balance = newBalance.round(2))
-                        accountDao.update(newTargetAccount)
-                    }
-
-                    val transaction = Transaction(
-                        accountId = scheduledTransaction.accountId,
-                        categoryId = scheduledTransaction.categoryId,
-                        targetAccountId = scheduledTransaction.targetAccountId,
-                        type = scheduledTransaction.type,
-                        sourceAmount = scheduledTransaction.sourceAmount,
-                        sourceCurrency = scheduledTransaction.sourceCurrency,
-                        targetAmount = scheduledTransaction.targetAmount,
-                        targetCurrency = scheduledTransaction.targetCurrency,
-                        fxRate = scheduledTransaction.fxRate,
-                        creationDate = scheduledTransaction.realNextDate,
-                        creationTime = creationTime,
-                        comment = scheduledTransaction.comment
-                    )
-
-                    transactionDao.insert(transaction)
-
-                    if (scheduledTransaction.count == 1) {
-                        // Remove last occurrence
-                        scheduledTransactionDao.delete(scheduledTransaction)
-                    } else {
-                        scheduledTransactionDao.update(nextOccurrence(scheduledTransaction))
+                        moveToNextOccurrence(scheduledTransaction)
                     }
 
                     SnackbarManager.showMessage(AppText.scheduled_transaction_added)
@@ -165,14 +147,24 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
         }
     }
 
+    private suspend fun moveToNextOccurrence(scheduledTransaction: ScheduledTransaction) {
+        if (scheduledTransaction.count == 1) {
+            // Remove last occurrence
+            scheduledTransactionDao.delete(scheduledTransaction)
+        } else {
+            scheduledTransactionDao.update(nextOccurrence(scheduledTransaction))
+        }
+    }
+
     /** The same scheduled transaction moved to its next date */
     private fun nextOccurrence(scheduledTransaction: ScheduledTransaction): ScheduledTransaction {
         val timeToAdd = scheduledTransaction.interval.toLong()
+        val plannedDay = scheduledTransaction.plannedDayOfMonth ?: scheduledTransaction.plannedNextDate.dayOfMonth
         val plannedNextDate = when (scheduledTransaction.intervalType) {
             IntervalType.DAY -> scheduledTransaction.plannedNextDate.plusDays(timeToAdd)
             IntervalType.WEEK -> scheduledTransaction.plannedNextDate.plusWeeks(timeToAdd)
-            IntervalType.MONTH -> scheduledTransaction.plannedNextDate.plusMonths(timeToAdd)
-            IntervalType.YEAR -> scheduledTransaction.plannedNextDate.plusYears(timeToAdd)
+            IntervalType.MONTH -> scheduledTransaction.plannedNextDate.plusMonths(timeToAdd).withPlannedDay(plannedDay)
+            IntervalType.YEAR -> scheduledTransaction.plannedNextDate.plusYears(timeToAdd).withPlannedDay(plannedDay)
         }
 
         val realNextDate = when (plannedNextDate.isWeekend()) {
@@ -189,7 +181,11 @@ class ScheduledViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIs
         return scheduledTransaction.copy(
             plannedNextDate = plannedNextDate,
             realNextDate = realNextDate,
-            count = newCount
+            count = newCount,
+            plannedDayOfMonth = plannedDay,
         )
     }
+
+    /** Same month, but the planned day; the last day when the month is shorter */
+    private fun LocalDate.withPlannedDay(day: Int): LocalDate = withDayOfMonth(minOf(day, lengthOfMonth()))
 }

@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.screens.transactions.view
 
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -13,18 +14,19 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.dao.applyToBalances
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
-import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
-class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
+class TransactionsViewModel @Inject constructor(
+    private val appDatabase: AppDatabase,
+) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()
@@ -193,52 +195,11 @@ class TransactionsViewModel @Inject constructor(appDatabase: AppDatabase) : Wher
                 _state.update { it.copy(removingTransaction = false, selectedTransaction = null) }
 
                 val transaction = event.transaction
-                val sourceAccount = state.value.getAccount(transaction.accountId)
 
-                launchCatching { transactionDao.delete(transaction) }
-
-                when (transaction.type) {
-                    TransactionType.INCOME, TransactionType.REFUND, TransactionType.CORRECTION -> {
-                        // Debit source account (can be credit for Correction, when amount has sign for correction)
-                        val newBalance = sourceAccount.balance
-                            .minus(transaction.sourceAmount)
-                            .round(2)
-                        val updatedAccount = sourceAccount.copy(balance = newBalance)
-
-                        launchCatching { accountDao.update(updatedAccount) }
-                    }
-
-                    TransactionType.EXPENSE -> {
-                        // Credit source account
-                        val sourceAccount = state.value.getAccount(transaction.accountId)
-                        val newBalance = sourceAccount.balance
-                            .plus(transaction.sourceAmount)
-                            .round(2)
-                        val updatedAccount = sourceAccount.copy(balance = newBalance)
-
-                        launchCatching { accountDao.update(updatedAccount) }
-                    }
-
-                    TransactionType.TRANSFER -> {
-                        // Credit source account
-                        val sourceAccount = state.value.getAccount(transaction.accountId)
-                        val newBalance = sourceAccount.balance
-                            .plus(transaction.sourceAmount)
-                            .round(2)
-                        val updatedAccount = sourceAccount.copy(balance = newBalance)
-
-                        launchCatching { accountDao.update(updatedAccount) }
-
-                        // Debit target account
-                        transaction.targetAccountId?.let { targetAccountId ->
-                            val targetAccount = state.value.getAccount(targetAccountId)
-                            val newBalance = targetAccount.balance
-                                .minus((transaction.targetAmount ?: 0.0))
-                                .round(2)
-                            val updatedTargetAccount = targetAccount.copy(balance = newBalance)
-
-                            launchCatching { accountDao.update(updatedTargetAccount) }
-                        }
+                launchCatching {
+                    appDatabase.withTransaction {
+                        transactionDao.delete(transaction)
+                        accountDao.applyToBalances(transaction, sign = -1)
                     }
                 }
             }

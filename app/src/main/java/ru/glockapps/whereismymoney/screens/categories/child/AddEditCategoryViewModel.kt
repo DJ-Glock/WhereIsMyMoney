@@ -2,6 +2,7 @@ package ru.glockapps.whereismymoney.screens.categories.child
 
 import androidx.compose.ui.graphics.toColorLong
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,9 @@ import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
+class AddEditCategoryViewModel @Inject constructor(
+    private val appDatabase: AppDatabase,
+) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val categoryDao = appDatabase.categoryDao()
     private val editedCategoryId = MutableStateFlow<Int?>(null)
@@ -245,11 +248,15 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
 
             is AddEditCategoryEvent.RemoveCategoryConfirmationReceived -> {
                 val category = event.selectedCategory.copy(position = 0)
-                launchCatching { categoryDao.delete(category) }
+                launchCatching {
+                    appDatabase.withTransaction {
+                        categoryDao.deleteChildCategories(category.id)
+                        categoryDao.delete(category)
+                    }
+                    updateAllPositions()
+                }
 
                 _state.update { it.copy(removingCategory = false) }
-
-                updateAllPositions()
 
                 event.navigateUp?.let { navigateUp ->
                     navigateUp()
@@ -286,14 +293,13 @@ class AddEditCategoryViewModel @Inject constructor(appDatabase: AppDatabase) : W
                 _state.update { it.copy(unarchivingCategory = false) }
             }
 
-            is AddEditCategoryEvent.MoveCategory -> {
-                val categoryDown = event.categoryDown.copy(position = event.categoryDown.position + 1)
-                val categoryUp = event.categoryUp.copy(position = event.categoryUp.position - 1)
+            is AddEditCategoryEvent.ReorderChildCategories -> {
+                // Position starts from 1, not 0. Only changed categories are saved
+                val reordered = event.categories
+                    .mapIndexed { index, category -> category.copy(position = index + 1) }
+                    .filterIndexed { index, category -> event.categories[index].position != category.position }
 
-                launchCatching {
-                    categoryDao.update(categoryDown)
-                    categoryDao.update(categoryUp)
-                }
+                launchCatching { categoryDao.update(reordered) }
             }
         }
     }

@@ -279,8 +279,17 @@ fun AddEditAccountScreenContent(
                             options = options,
                             selection = CurrencyDropdownListItem(state.currency),
                             modifier = Modifier.fillMaxWidth(),
+                            enabled = !state.currencyLocked,
                             onNewValue = { onEvent(AddEditAccountEvent.SetCurrency(it.value as Currency)) },
                         )
+
+                        if (state.currencyLocked) {
+                            Text(
+                                text = stringResource(AppText.accounts_add_account_currency_locked),
+                                style = Typography.bodySmall,
+                                modifier = Modifier.padding(8.dp),
+                            )
+                        }
                     }
 
                     Card(

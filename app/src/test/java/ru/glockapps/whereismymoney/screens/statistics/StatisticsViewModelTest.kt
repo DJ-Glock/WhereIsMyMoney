@@ -54,6 +54,30 @@ class StatisticsViewModelTest : DatabaseTest() {
     }
 
     @Test
+    fun `archived categories with amounts are shown and can be filtered`() = dbTest {
+        insertAccount(id = 1)
+        val archivedParent = insertCategory(id = 10)
+        insertCategory(id = 20)
+        val archivedChild = insertCategory(id = 21, parentCategoryId = 20)
+        val archivedEmpty = insertCategory(id = 30)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 21, sourceAmount = 70.0))
+        listOf(archivedParent, archivedChild, archivedEmpty).forEach {
+            db.categoryDao().update(it.copy(archived = true))
+        }
+        createViewModel()
+
+        assertEquals(listOf(20, 10), state.shownCategoriesAndAmounts.map { it.first.id })
+        assertEquals(100.0, state.total, 0.001)
+        assertEquals(setOf(10, 20), state.filterCategories.map { it.id }.toSet())
+
+        send(StatisticsEvent.ApplyCategoryFilter(setOf(20)))
+        advanceUntilIdle()
+
+        assertEquals(70.0, state.total, 0.001)
+    }
+
+    @Test
     fun `switching type shows incomes`() = dbTest {
         insertData()
         createViewModel()

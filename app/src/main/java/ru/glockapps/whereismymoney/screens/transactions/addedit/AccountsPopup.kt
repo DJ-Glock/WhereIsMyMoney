@@ -98,7 +98,7 @@ fun AccountsPopup(
                     groups.forEach { group ->
                         val accounts = accounts[group] ?: emptyList()
                         val balance = accounts.sumUpBalance(settings.defaultCurrency, fxRates)
-                        val balanceText = PriceFormatter.formatPrice(balance, PriceFormatter.DEFAULT_CURRENCY.symbol)
+                        val balanceText = PriceFormatter.formatPrice(balance, settings.defaultCurrency.symbol)
                         val textColor = if (balance < 0) Color.Red else colorScheme.primary
 
                         Card(modifier = Modifier.fillMaxWidth()) {

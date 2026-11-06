@@ -61,4 +61,5 @@ data class ScheduledTransaction(
     @ColumnInfo("INTERVAL_TYPE") val intervalType: IntervalType = IntervalType.MONTH,
     @ColumnInfo("HOLIDAY_STRATEGY") val holidayStrategy: HolidayStrategy = HolidayStrategy.SAME_DAY,
     @ColumnInfo("COUNT") val count: Int = 0,
+    @ColumnInfo("PLANNED_DAY_OF_MONTH") val plannedDayOfMonth: Int? = null,
 )

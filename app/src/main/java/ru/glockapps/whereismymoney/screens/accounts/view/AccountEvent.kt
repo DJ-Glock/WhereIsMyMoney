@@ -31,6 +31,6 @@ sealed interface AccountEvent {
     data class ReceivedRemoveAccountConfirmation(val account: Account) : AccountEvent
     data object CloseRemoveAccountConfirmation : AccountEvent
 
-    data class MoveAccount(val accountDown: Account, val accountUp: Account) : AccountEvent
-    data class MoveAccountGroup(val groupDown: AccountGroup, val groupUp: AccountGroup) : AccountEvent
+    data class ReorderAccounts(val accounts: List<Account>) : AccountEvent
+    data class ReorderAccountGroups(val groups: List<AccountGroup>) : AccountEvent
 }

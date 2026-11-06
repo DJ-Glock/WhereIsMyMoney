@@ -54,5 +54,5 @@ sealed interface AddEditCategoryEvent {
     data object CloseChildContextMenu : AddEditCategoryEvent
     data object HideShowArchived : AddEditCategoryEvent
 
-    data class MoveCategory(val categoryDown: Category, val categoryUp: Category) : AddEditCategoryEvent
+    data class ReorderChildCategories(val categories: List<Category>) : AddEditCategoryEvent
 }

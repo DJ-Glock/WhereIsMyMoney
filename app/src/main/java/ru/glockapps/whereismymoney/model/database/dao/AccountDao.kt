@@ -47,6 +47,17 @@ interface AccountDao {
     @Query("SELECT * FROM ACCOUNT WHERE CLOSE_TIME IS NULL AND GROUP_ID = :groupId")
     suspend fun selectActiveAccountsByGroupIdOnce(groupId: Int): List<Account>
 
+    @Query(
+        """
+            SELECT EXISTS(SELECT 1 FROM TRANSACTIONS WHERE ACCOUNT_ID = :id OR TARGET_ACCOUNT_ID = :id)
+            OR EXISTS(SELECT 1 FROM SCHEDULED_TRANSACTIONS WHERE ACCOUNT_ID = :id OR TARGET_ACCOUNT_ID = :id)
+        """
+    )
+    suspend fun hasOperations(id: Int): Boolean
+
+    @Query("UPDATE ACCOUNT SET BALANCE = ROUND(BALANCE + :delta, 2) WHERE ID = :id")
+    suspend fun changeBalance(id: Int, delta: Double)
+
     @Insert
     suspend fun insert(account: Account)
 

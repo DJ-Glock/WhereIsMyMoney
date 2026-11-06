@@ -44,7 +44,7 @@ interface CategoryDao {
                           AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
                     WHERE 1=1
                       AND PARENT_CATEGORY_ID IS NULL
-                      AND C.ARCHIVED = 0
+                      AND (C.ARCHIVED = 0 OR :includeArchived)
                 )
                 GROUP BY ID
             )
@@ -67,7 +67,7 @@ interface CategoryDao {
                           AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
                     WHERE 1=1
                       AND PARENT_CATEGORY_ID IS NOT NULL
-                      AND C.ARCHIVED = 0
+                      AND (C.ARCHIVED = 0 OR :includeArchived)
                 )
                 GROUP BY PARENT_CATEGORY_ID
             )
@@ -95,12 +95,13 @@ interface CategoryDao {
         ON C.ID = S.ID
         WHERE 1=1
         AND PARENT_CATEGORY_ID IS NULL
-        AND C.ARCHIVED = 0
+        AND (C.ARCHIVED = 0 OR :includeArchived)
     """
     )
-    fun selectActiveParentCategoriesWithSummary(
+    fun selectParentCategoriesWithSummary(
         dateFrom: LocalDate,
-        dateTo: LocalDate
+        dateTo: LocalDate,
+        includeArchived: Boolean,
     ): Flow<Map<Category, @MapColumn("SUM") Double>>
 
     @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 0 AND PARENT_CATEGORY_ID IS NULL")
@@ -147,4 +148,7 @@ interface CategoryDao {
 
     @Delete
     suspend fun delete(category: Category)
+
+    @Query("DELETE FROM CATEGORY WHERE PARENT_CATEGORY_ID = :parentCategoryId")
+    suspend fun deleteChildCategories(parentCategoryId: Int)
 }

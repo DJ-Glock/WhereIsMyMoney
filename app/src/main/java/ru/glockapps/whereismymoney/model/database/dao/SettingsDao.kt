@@ -20,8 +20,4 @@ interface SettingsDao {
 
     @Query("UPDATE SETTINGS SET MAIN_SCREEN = :mainScreen WHERE ID = 1")
     suspend fun updateMainScreen(mainScreen: MainScreen)
-
-    // Other columns get their default values from the table definition
-    @Query("INSERT OR IGNORE INTO SETTINGS (ID) VALUES (1)")
-    fun insertDefaultValue()
 }
