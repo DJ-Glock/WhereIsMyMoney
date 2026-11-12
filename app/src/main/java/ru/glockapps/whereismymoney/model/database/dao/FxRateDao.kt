@@ -10,12 +10,19 @@ import java.time.LocalDate
 
 @Dao
 interface FxRateDao {
+    /** Manual rates from FX_RATE_OVERRIDE replace the downloaded ones of the same currency pair */
     @Query(
         """
-        SELECT R.* FROM FX_RATE R
+        SELECT -O.ID AS ID, CAST(julianday('now') - 2440587.5 AS INTEGER) AS DATE, O.BASE_CCY, O.TARGET_CCY, O.RATE
+        FROM FX_RATE_OVERRIDE O
+        UNION ALL
+        SELECT R.ID, R.DATE, R.BASE_CCY, R.TARGET_CCY, R.RATE FROM FX_RATE R
         INNER JOIN (
             SELECT BASE_CCY, TARGET_CCY, MAX(DATE) AS DATE FROM FX_RATE GROUP BY BASE_CCY, TARGET_CCY
         ) L ON R.BASE_CCY = L.BASE_CCY AND R.TARGET_CCY = L.TARGET_CCY AND R.DATE = L.DATE
+        WHERE NOT EXISTS (
+            SELECT 1 FROM FX_RATE_OVERRIDE O WHERE O.BASE_CCY = R.BASE_CCY AND O.TARGET_CCY = R.TARGET_CCY
+        )
     """
     )
     fun getLatestFxRates(): Flow<List<FxRate>>

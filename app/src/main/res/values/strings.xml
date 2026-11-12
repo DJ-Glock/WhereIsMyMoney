@@ -148,6 +148,16 @@
     <string name="settings_default_currency">Default currency</string>
     <string name="settings_fx_rates_updated">Exchange rates updated</string>
     <string name="settings_fx_rates_failed">Couldn\'t load exchange rates, default currency wasn\'t changed</string>
+    <string name="settings_fx_rates_overrides_used">Couldn\'t load exchange rates, manual rates are used</string>
+    <string name="settings_fx_overrides_title">Manual exchange rates</string>
+    <string name="settings_fx_overrides_hint">Rate: how many units of CCY2 one unit of CCY1 costs. The inverse rate is added automatically. Manual rates are used instead of downloaded ones.</string>
+    <string name="settings_fx_override_currency_1" translatable="false">CCY1</string>
+    <string name="settings_fx_override_currency_2" translatable="false">CCY2</string>
+    <string name="settings_fx_override_rate">Rate</string>
+    <string name="settings_fx_override_add">Add rate</string>
+    <string name="settings_fx_override_same_currency">Choose two different currencies</string>
+    <string name="settings_fx_override_invalid_rate">Enter a rate greater than zero</string>
+    <string name="settings_fx_override_duplicate">A rate for these currencies already exists</string>
     <string name="settings_backup_database">Backup database</string>
     <string name="settings_restore_database">Restore database</string>
     <string name="statistics_no_expenses">No expenses</string>

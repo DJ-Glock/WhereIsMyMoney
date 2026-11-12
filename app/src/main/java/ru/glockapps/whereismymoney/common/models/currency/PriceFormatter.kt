@@ -2,12 +2,14 @@ package ru.glockapps.whereismymoney.common.models.currency
 
 import android.icu.text.DecimalFormatSymbols
 import ru.glockapps.whereismymoney.common.models.impl.CurrencyDropdownListItem
+import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
 import java.util.Currency
 import java.util.Locale
 
 object PriceFormatter {
     const val DEFAULT_CURRENCY_CODE = "EUR"
     const val MAX_DECIMAL_LENGTH: Int = 2
+    const val FX_RATE_MAX_DECIMALS: Int = 8
 
     val DEFAULT_CURRENCY: Currency = Currency.getInstance(DEFAULT_CURRENCY_CODE)
     val DECIMAL_SEPARATOR: String
@@ -19,6 +21,9 @@ object PriceFormatter {
         .map { Currency.getInstance(it) }
         .sortedBy { it.displayName }
         .map { CurrencyDropdownListItem(it) }
+
+    fun currencyCodeDropdownList() = DEFAULT_CURRENCY_CODE_LIST
+        .map { GenericDropdownListItem(it, Currency.getInstance(it)) }
 
     fun getCurrencyDropdownListItem(currencyCode: String): CurrencyDropdownListItem =
         dropdownCountryList().first { (it.value as Currency).currencyCode == currencyCode }

@@ -4,17 +4,28 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import androidx.room.withTransaction
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import ru.glockapps.whereismymoney.common.ext.fractionLength
 import ru.glockapps.whereismymoney.common.ext.restartApplication
+import ru.glockapps.whereismymoney.common.ext.round
+import ru.glockapps.whereismymoney.common.ext.toFxRateString
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.FX_RATE_MAX_DECIMALS
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
 import ru.glockapps.whereismymoney.model.rest_api.FxRatesApi
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.time.LocalDate
+import java.util.Currency
 import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
@@ -25,13 +36,20 @@ class SettingsViewModel @Inject constructor(
 ) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val settingsDao = appDatabase.settingsDao()
+    private val fxRateOverrideDao = appDatabase.fxRateOverrideDao()
 
     /** Changing the currency again cancels the previous change, so the last selected one wins */
     private var defaultCurrencyJob: Job? = null
 
-    val state = settingsDao.selectSettings()
-        .map { SettingsState(settings = it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsState())
+    private val fxRateOverrideDraft = MutableStateFlow<FxRateOverrideDraft?>(null)
+
+    val state = combine(
+        settingsDao.selectSettings(),
+        fxRateOverrideDao.selectAll(),
+        fxRateOverrideDraft,
+    ) { settings, overrides, draft ->
+        SettingsState(settings = settings, fxRateOverrides = overrides, fxRateOverrideDraft = draft)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), SettingsState())
 
     fun onEvent(event: SettingsEvent) {
         when (event) {
@@ -52,11 +70,18 @@ class SettingsViewModel @Inject constructor(
                         false
                     }
 
-                    if (ratesLoaded) {
-                        settingsDao.update(settings.copy(defaultCurrency = event.currency))
-                        SnackbarManager.showMessage(AppText.settings_fx_rates_updated)
-                    } else {
-                        SnackbarManager.showMessage(AppText.settings_fx_rates_failed)
+                    when {
+                        ratesLoaded -> {
+                            settingsDao.update(settings.copy(defaultCurrency = event.currency))
+                            SnackbarManager.showMessage(AppText.settings_fx_rates_updated)
+                        }
+
+                        overridesCoverAccounts(event.currency) -> {
+                            settingsDao.update(settings.copy(defaultCurrency = event.currency))
+                            SnackbarManager.showMessage(AppText.settings_fx_rates_overrides_used)
+                        }
+
+                        else -> SnackbarManager.showMessage(AppText.settings_fx_rates_failed)
                     }
                 }
             }
@@ -95,6 +120,101 @@ class SettingsViewModel @Inject constructor(
                     }
                 }.restore()
             }
+
+            SettingsEvent.AddFxRateOverride -> {
+                val targetCcy = state.value.settings.defaultCurrency
+                val baseCcy = PriceFormatter.currencyCodeDropdownList()
+                    .map { it.value as Currency }
+                    .first { it != targetCcy }
+                fxRateOverrideDraft.value = FxRateOverrideDraft(baseCcy = baseCcy, targetCcy = targetCcy)
+            }
+
+            is SettingsEvent.EditFxRateOverride -> {
+                val override = event.override
+                fxRateOverrideDraft.value = FxRateOverrideDraft(
+                    id = override.id,
+                    baseCcy = override.baseCcy,
+                    targetCcy = override.targetCcy,
+                    rate = override.rate.toFxRateString(),
+                    rateOnly = event.rateOnly,
+                )
+            }
+
+            is SettingsEvent.SetFxRateOverrideBase -> fxRateOverrideDraft.update { it?.copy(baseCcy = event.currency) }
+
+            is SettingsEvent.SetFxRateOverrideTarget ->
+                fxRateOverrideDraft.update { it?.copy(targetCcy = event.currency) }
+
+            is SettingsEvent.SetFxRateOverrideRate -> {
+                if (event.rate.fractionLength() <= FX_RATE_MAX_DECIMALS) {
+                    fxRateOverrideDraft.update { it?.copy(rate = event.rate) }
+                }
+            }
+
+            SettingsEvent.CancelFxRateOverride -> fxRateOverrideDraft.value = null
+
+            SettingsEvent.SaveFxRateOverride -> fxRateOverrideDraft.value?.let(::saveFxRateOverride)
+
+            is SettingsEvent.DeleteFxRateOverride -> {
+                val override = event.override
+                if (fxRateOverrideDraft.value?.id == override.id) fxRateOverrideDraft.value = null
+                launchCatching { fxRateOverrideDao.deletePair(override.baseCcy, override.targetCcy) }
+            }
         }
+    }
+
+    private fun saveFxRateOverride(draft: FxRateOverrideDraft) {
+        val rate = draft.rate.replace(",", ".").toDoubleOrNull()?.round(FX_RATE_MAX_DECIMALS)
+        when {
+            draft.baseCcy == draft.targetCcy -> SnackbarManager.showMessage(AppText.settings_fx_override_same_currency)
+
+            rate == null || rate <= 0.0 || rate.isInfinite() ->
+                SnackbarManager.showMessage(AppText.settings_fx_override_invalid_rate)
+
+            else -> launchOnce(SAVE_FX_RATE_OVERRIDE_ACTION) {
+                val original = draft.id?.let { fxRateOverrideDao.selectByIdOnce(it) }
+                val replacedPairs = original
+                    ?.let { setOf(it.baseCcy to it.targetCcy, it.targetCcy to it.baseCcy) }
+                    .orEmpty()
+                val duplicate = (draft.baseCcy to draft.targetCcy) !in replacedPairs && (
+                    fxRateOverrideDao.exists(draft.baseCcy, draft.targetCcy) ||
+                        fxRateOverrideDao.exists(draft.targetCcy, draft.baseCcy)
+                    )
+
+                if (duplicate) {
+                    SnackbarManager.showMessage(AppText.settings_fx_override_duplicate)
+                    return@launchOnce
+                }
+
+                appDatabase.withTransaction {
+                    original?.let { fxRateOverrideDao.deletePair(it.baseCcy, it.targetCcy) }
+                    fxRateOverrideDao.insert(
+                        listOf(
+                            FxRateOverride(baseCcy = draft.baseCcy, targetCcy = draft.targetCcy, rate = rate),
+                            FxRateOverride(
+                                baseCcy = draft.targetCcy,
+                                targetCcy = draft.baseCcy,
+                                rate = (1 / rate).round(FX_RATE_MAX_DECIMALS),
+                            ),
+                        )
+                    )
+                }
+                fxRateOverrideDraft.value = null
+            }
+        }
+    }
+
+    /** Every account currency has a manual rate to [currency], so totals don't need downloaded rates */
+    private suspend fun overridesCoverAccounts(currency: Currency): Boolean {
+        val overrides = fxRateOverrideDao.selectAllOnce()
+        return appDatabase.accountDao().selectAllAccounts().first()
+            .map { it.currency }
+            .filter { it != currency }
+            .distinct()
+            .all { accountCcy -> overrides.any { it.baseCcy == accountCcy && it.targetCcy == currency } }
+    }
+
+    private companion object {
+        const val SAVE_FX_RATE_OVERRIDE_ACTION = "saveFxRateOverride"
     }
 }
