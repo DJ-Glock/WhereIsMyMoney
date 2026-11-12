@@ -49,7 +49,7 @@ import ir.ehsannarmani.compose_charts.PieChart
 import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
 import ir.ehsannarmani.compose_charts.models.Pie
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
-import ru.glockapps.whereismymoney.common.composable.CategoryFilterMenu
+import ru.glockapps.whereismymoney.common.composable.FilterMenu
 import ru.glockapps.whereismymoney.common.composable.DateRangePickerDialog
 import ru.glockapps.whereismymoney.common.composable.iconNameOrDefault
 import ru.glockapps.whereismymoney.common.composable.PeriodSelector
@@ -112,11 +112,15 @@ fun StatisticsScreenContent(
             BasicToolbar(
                 title = "$typeName: ${PriceFormatter.formatPrice(total, currencySymbol)}",
                 actions = {
-                    CategoryFilterMenu(
+                    FilterMenu(
                         categories = state.filterCategories,
                         selectedCategoryIds = state.selectedFilterCategoryIds,
                         filterActive = state.filterActive,
-                        onApply = { onEvent(StatisticsEvent.ApplyCategoryFilter(it)) },
+                        onApply = { categoryIds, accountIds ->
+                            onEvent(StatisticsEvent.ApplyFilter(categoryIds, accountIds))
+                        },
+                        accounts = state.accounts,
+                        selectedAccountIds = state.selectedFilterAccountIds,
                     )
                     PeriodTypeMenu(
                         periodType = state.periodType,
@@ -235,6 +239,11 @@ fun StatisticsScreenContent(
                                     categoryId = category.id,
                                     dateFromEpochDay = state.periodStart.toEpochDay(),
                                     dateToEpochDay = state.periodEnd.toEpochDay(),
+                                    accountIds = if (state.excludedAccountIds.isEmpty()) {
+                                        emptyList()
+                                    } else {
+                                        state.selectedFilterAccountIds.toList()
+                                    },
                                 ),
                             )
                         },

@@ -11,6 +11,7 @@ import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
 import java.time.LocalDate
+import java.time.LocalDateTime
 
 class StatisticsViewModelTest : DatabaseTest() {
 
@@ -71,10 +72,88 @@ class StatisticsViewModelTest : DatabaseTest() {
         assertEquals(100.0, state.total, 0.001)
         assertEquals(setOf(10, 20), state.filterCategories.map { it.id }.toSet())
 
-        send(StatisticsEvent.ApplyCategoryFilter(setOf(20)))
+        send(StatisticsEvent.ApplyFilter(setOf(20)))
         advanceUntilIdle()
 
         assertEquals(70.0, state.total, 0.001)
+    }
+
+    @Test
+    fun `account filter counts only transactions of selected accounts`() = dbTest {
+        insertAccount(id = 1)
+        insertAccount(id = 2)
+        insertAccount(id = 3, hidden = true)
+        insertCategory(id = 10)
+        insertCategory(id = 20)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        insertTransaction(Transaction(id = 2, accountId = 2, categoryId = 10, sourceAmount = 70.0))
+        insertTransaction(Transaction(id = 3, accountId = 2, categoryId = 20, sourceAmount = 5.0))
+        createViewModel()
+        // Hidden accounts are never counted, so they are not in the filter
+        assertEquals(listOf(1, 2), state.accounts.map { it.id })
+
+        send(StatisticsEvent.ApplyFilter(setOf(10, 20), selectedAccountIds = setOf(1)))
+        advanceUntilIdle()
+
+        assertTrue(state.filterActive)
+        assertEquals(setOf(1), state.selectedFilterAccountIds)
+        assertEquals(listOf(10), state.shownCategoriesAndAmounts.map { it.first.id })
+        assertEquals(30.0, state.total, 0.001)
+
+        send(StatisticsEvent.SwitchCategoryType, StatisticsEvent.SwitchCategoryType)
+        advanceUntilIdle()
+        assertEquals(30.0, state.total, 0.001)
+    }
+
+    @Test
+    fun `account filter doesn't count accounts missing in the filter`() = dbTest {
+        insertAccount(id = 1)
+        val archived = insertAccount(id = 2)
+        db.accountDao().update(archived.copy(closeTime = LocalDateTime.now()))
+        insertCategory(id = 10)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        insertTransaction(Transaction(id = 2, accountId = 2, categoryId = 10, sourceAmount = 70.0))
+        insertAccount(id = 3)
+        createViewModel()
+        assertEquals(100.0, state.total, 0.001)
+
+        send(StatisticsEvent.ApplyFilter(setOf(10), selectedAccountIds = setOf(1)))
+        advanceUntilIdle()
+
+        assertEquals(30.0, state.total, 0.001)
+    }
+
+    @Test
+    fun `account filter applies to subcategories, other periods and both types`() = dbTest {
+        insertAccount(id = 1)
+        insertAccount(id = 2)
+        insertCategory(id = 10)
+        insertCategory(id = 11, parentCategoryId = 10)
+        insertCategory(id = 30, type = CategoryType.INCOME)
+        val lastMonth = LocalDate.now().minusMonths(1)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 11, sourceAmount = 10.0))
+        insertTransaction(Transaction(id = 2, accountId = 2, categoryId = 11, sourceAmount = 20.0))
+        insertTransaction(Transaction(id = 3, accountId = 2, categoryId = 10, sourceAmount = 40.0))
+        insertTransaction(
+            Transaction(id = 4, accountId = 2, categoryId = 10, sourceAmount = 80.0, creationDate = lastMonth)
+        )
+        insertTransaction(
+            Transaction(id = 5, accountId = 2, categoryId = 30, type = TransactionType.INCOME, sourceAmount = 500.0)
+        )
+        createViewModel()
+        assertEquals(70.0, state.total, 0.001)
+
+        send(StatisticsEvent.ApplyFilter(setOf(10), selectedAccountIds = setOf(1)))
+        advanceUntilIdle()
+        assertEquals(10.0, state.total, 0.001)
+
+        send(StatisticsEvent.PreviousPeriod)
+        advanceUntilIdle()
+        assertEquals(0.0, state.total, 0.001)
+
+        send(StatisticsEvent.NextPeriod, StatisticsEvent.SwitchCategoryType)
+        advanceUntilIdle()
+        assertEquals(0.0, state.total, 0.001)
     }
 
     @Test
@@ -94,7 +173,7 @@ class StatisticsViewModelTest : DatabaseTest() {
         insertData()
         createViewModel()
 
-        send(StatisticsEvent.ApplyCategoryFilter(setOf(10, 25)))
+        send(StatisticsEvent.ApplyFilter(setOf(10, 25)))
         advanceUntilIdle()
         assertTrue(state.filterActive)
         assertEquals(30.0, state.total, 0.001)
@@ -102,7 +181,7 @@ class StatisticsViewModelTest : DatabaseTest() {
         send(StatisticsEvent.SwitchCategoryType)
         advanceUntilIdle()
         assertFalse(state.filterActive)
-        send(StatisticsEvent.ApplyCategoryFilter(setOf(30)))
+        send(StatisticsEvent.ApplyFilter(setOf(30)))
         advanceUntilIdle()
         assertEquals(1000.0, state.total, 0.001)
 

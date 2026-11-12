@@ -22,6 +22,13 @@ data class TransactionsState(
     /** Filter makes no sense when screen is opened for a single category */
     val categoryFilterAvailable: Boolean = true,
 
+    /** Active accounts offered in the filter dropdown */
+    val filterAccounts: List<Account> = emptyList(),
+    /** Accounts deselected in the filter */
+    val excludedAccountIds: Set<Int> = emptySet(),
+    /** Filter makes no sense when screen is opened for a single account */
+    val accountFilterAvailable: Boolean = true,
+
     val selectedTransaction: Transaction? = null,
     val showingContextMenu: Boolean = false,
     val removingTransaction: Boolean = false,
@@ -36,9 +43,14 @@ data class TransactionsState(
     val selectedFilterCategoryIds: Set<Int>
         get() = filterCategories.map { it.id }.filter { it !in excludedCategoryIds }.toSet()
 
-    /** True when some categories are hidden by the filter */
+    /** Ids of [filterAccounts] currently selected in the filter */
+    val selectedFilterAccountIds: Set<Int>
+        get() = filterAccounts.map { it.id }.filter { it !in excludedAccountIds }.toSet()
+
+    /** True when some categories or accounts are hidden by the filter */
     val filterActive: Boolean
-        get() = filterCategories.any { it.id in excludedCategoryIds }
+        get() = filterCategories.any { it.id in excludedCategoryIds } ||
+            filterAccounts.any { it.id in excludedAccountIds }
 
     val groupedTransactions: Map<LocalDate, List<Transaction>> =
         transactions.sortedByDescending { it.creationTime }.groupBy { it.creationDate.withDayOfMonth(1) }

@@ -164,7 +164,8 @@
     <string name="statistics_yearly">По годам</string>
     <string name="statistics_custom">За период</string>
     <string name="statistics_filter_clear">Очистить</string>
-    <string name="statistics_filter_all">Все</string>
+    <string name="filter_all_categories">Все категории</string>
+    <string name="filter_all_accounts">Все счета</string>
     <string name="statistics_filter_apply">Применить</string>
 
     <string name="scheduled_transactions_full">Запланированные операции</string>

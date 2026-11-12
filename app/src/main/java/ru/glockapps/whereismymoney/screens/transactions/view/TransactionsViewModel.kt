@@ -10,6 +10,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -17,8 +18,10 @@ import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.dao.applyToBalances
+import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.database.entities.sortedAccounts
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import java.time.LocalDate
 import javax.inject.Inject
@@ -46,6 +49,28 @@ class TransactionsViewModel @Inject constructor(
     /** Categories user deselected in the filter. Empty = all transactions are shown. */
     private val excludedCategoryIds = MutableStateFlow<Set<Int>>(emptySet())
 
+    /** Accounts user deselected in the filter. Empty = all transactions are shown. */
+    private val excludedAccountIds = MutableStateFlow<Set<Int>>(emptySet())
+
+    private data class AccountFilter(
+        val accounts: List<Account>,
+        val excludedAccountIds: Set<Int>,
+        val available: Boolean,
+    )
+
+    private val filterAccounts = accountDao.selectActiveAccountsWithGroups().map { it.sortedAccounts() }
+
+    private val accountFilter = combine(
+        filterAccounts,
+        excludedAccountIds,
+        sourceAccountId,
+    ) { accounts, excluded, accountId -> AccountFilter(accounts, excluded, available = accountId == null) }
+
+    /** Accounts left in the filter, null = filter is off. Accounts missing in the filter (archived) are not shown */
+    private val selectedAccountIds = combine(filterAccounts, excludedAccountIds) { accounts, excluded ->
+        if (excluded.isEmpty()) null else accounts.map { it.id }.filter { it !in excluded }
+    }
+
     private data class CategoryFilter(
         val categories: List<Category>,
         val excludedCategoryIds: Set<Int>,
@@ -69,6 +94,7 @@ class TransactionsViewModel @Inject constructor(
         val categoryId: Int?,
         val period: Pair<LocalDate, LocalDate>?,
         val query: String,
+        val selectedAccountIds: List<Int>?,
     )
 
     /**
@@ -87,19 +113,36 @@ class TransactionsViewModel @Inject constructor(
             // Debounce only real searches, so initial load and clearing the field are instant
             .debounce { if (it.length >= MIN_SEARCH_QUERY_LENGTH) SEARCH_DEBOUNCE_MS else 0L }
             .distinctUntilChanged(),
-    ) { accountId, categoryId, period, query -> Filter(accountId, categoryId, period, query) }
-        .flatMapLatest { (accountId, categoryId, period, query) ->
+        selectedAccountIds,
+    ) { accountId, categoryId, period, query, selected -> Filter(accountId, categoryId, period, query, selected) }
+        .flatMapLatest { (accountId, categoryId, period, query, selectedAccountIds) ->
             val dateFrom = period?.first
             val dateTo = period?.second
+            // Screen of a single account has no account filter
+            val accountIds = selectedAccountIds.takeIf { accountId == null }
+            val filterByAccounts = accountIds != null
             when {
-                query.length >= MIN_SEARCH_QUERY_LENGTH ->
-                    transactionDao.searchTransactions(query.toLikePattern(), accountId, categoryId, dateFrom, dateTo)
+                query.length >= MIN_SEARCH_QUERY_LENGTH -> transactionDao.searchTransactions(
+                    query.toLikePattern(),
+                    accountId,
+                    categoryId,
+                    dateFrom,
+                    dateTo,
+                    filterByAccounts,
+                    accountIds.orEmpty(),
+                )
 
-                categoryId != null -> transactionDao.selectCategoryTransactions(categoryId, dateFrom, dateTo)
+                categoryId != null -> transactionDao.selectCategoryTransactions(
+                    categoryId,
+                    dateFrom,
+                    dateTo,
+                    filterByAccounts,
+                    accountIds.orEmpty(),
+                )
 
                 accountId != null -> transactionDao.selectAccountTransactions(accountId, dateFrom, dateTo)
 
-                else -> transactionDao.selectTransactions(dateFrom, dateTo)
+                else -> transactionDao.selectTransactions(dateFrom, dateTo, filterByAccounts, accountIds.orEmpty())
             }
         }
 
@@ -108,8 +151,8 @@ class TransactionsViewModel @Inject constructor(
         accounts,
         categories,
         transactions,
-        categoryFilter,
-    ) { state, accounts, categories, transactions, filter ->
+        combine(categoryFilter, accountFilter, ::Pair),
+    ) { state, accounts, categories, transactions, (filter, accountFilter) ->
         state.copy(
             accounts = accounts,
             categories = categories,
@@ -117,6 +160,9 @@ class TransactionsViewModel @Inject constructor(
             filterCategories = filter.categories,
             excludedCategoryIds = filter.excludedCategoryIds,
             categoryFilterAvailable = filter.available,
+            filterAccounts = accountFilter.accounts,
+            excludedAccountIds = accountFilter.excludedAccountIds,
+            accountFilterAvailable = accountFilter.available,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TransactionsState())
 
@@ -157,6 +203,11 @@ class TransactionsViewModel @Inject constructor(
                 _state.update { it.copy(period = newPeriod) }
             }
 
+            is TransactionEvent.SetSelectedAccounts -> launchCatching {
+                val filterAccountIds = filterAccounts.first().map { it.id }.toSet()
+                excludedAccountIds.value = filterAccountIds - event.accountIds
+            }
+
             is TransactionEvent.ClearPeriod -> {
                 period.value = null
                 _state.update { it.copy(period = null) }
@@ -167,9 +218,12 @@ class TransactionsViewModel @Inject constructor(
                 searchQuery.value = event.query
             }
 
-            is TransactionEvent.ApplyCategoryFilter -> {
+            is TransactionEvent.ApplyFilter -> {
                 val filterCategoryIds = state.value.filterCategories.map { it.id }.toSet()
                 excludedCategoryIds.value = filterCategoryIds - event.selectedCategoryIds
+                event.selectedAccountIds?.let { selected ->
+                    excludedAccountIds.value = state.value.filterAccounts.map { it.id }.toSet() - selected
+                }
             }
 
             is TransactionEvent.CloseTransactionContextMenu -> {

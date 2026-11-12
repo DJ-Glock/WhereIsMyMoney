@@ -59,6 +59,10 @@ data class Account(
         get() = Color.fromColorLong(colorLong)
 }
 
+/** Accounts in the order of the accounts screen: by group position, then by position in the group */
+fun Map<AccountGroup, List<Account>>.sortedAccounts(): List<Account> =
+    entries.sortedBy { it.key.position }.flatMap { (_, accounts) -> accounts.sortedBy { it.position } }
+
 fun List<Account>.sumUpBalance(baseCurrency: Currency, fxRates: List<FxRate>): Double =
     this.filterNot { it.hidden }.sumOf { account ->
         when {

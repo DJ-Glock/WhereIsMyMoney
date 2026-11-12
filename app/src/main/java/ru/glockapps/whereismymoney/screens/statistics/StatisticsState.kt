@@ -4,6 +4,7 @@ import ru.glockapps.whereismymoney.common.ext.getEndOfMonth
 import ru.glockapps.whereismymoney.common.ext.getStartOfMonth
 import ru.glockapps.whereismymoney.common.ext.getStartOfYear
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
@@ -20,6 +21,10 @@ data class StatisticsState(
     val categories: List<Category> = emptyList(),
     /** Categories deselected in the filter */
     val excludedCategoryIds: Set<Int> = emptySet(),
+    /** Active accounts that are not hidden, for the filter */
+    val accounts: List<Account> = emptyList(),
+    /** Accounts deselected in the filter, their transactions are not counted */
+    val excludedAccountIds: Set<Int> = emptySet(),
 ) {
     /** Categories of the currently selected [categoryType] that are not filtered out */
     val shownCategoriesAndAmounts: List<Pair<Category, Double>>
@@ -33,9 +38,13 @@ data class StatisticsState(
     val selectedFilterCategoryIds: Set<Int>
         get() = filterCategories.map { it.id }.filter { it !in excludedCategoryIds }.toSet()
 
-    /** True when some categories of the current type are hidden by the filter */
+    /** Ids of [accounts] currently selected in the filter */
+    val selectedFilterAccountIds: Set<Int>
+        get() = accounts.map { it.id }.filter { it !in excludedAccountIds }.toSet()
+
+    /** True when some categories of the current type or some accounts are hidden by the filter */
     val filterActive: Boolean
-        get() = filterCategories.any { it.id in excludedCategoryIds }
+        get() = filterCategories.any { it.id in excludedCategoryIds } || accounts.any { it.id in excludedAccountIds }
 
     val total: Double
         get() = shownCategoriesAndAmounts.sumOf { it.second }

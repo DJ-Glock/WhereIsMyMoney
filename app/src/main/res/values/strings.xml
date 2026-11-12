@@ -166,7 +166,8 @@
     <string name="statistics_yearly">Yearly</string>
     <string name="statistics_custom">Custom</string>
     <string name="statistics_filter_clear">Clear</string>
-    <string name="statistics_filter_all">All</string>
+    <string name="filter_all_categories">All categories</string>
+    <string name="filter_all_accounts">All accounts</string>
     <string name="statistics_filter_apply">Apply</string>
 
     <string name="scheduled_transactions_full">Scheduled transactions</string>
