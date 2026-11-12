@@ -148,6 +148,14 @@
     <string name="settings_default_currency">Основная валюта</string>
     <string name="settings_fx_rates_updated">Курсы валют обновлены</string>
     <string name="settings_fx_rates_failed">Не удалось загрузить курсы валют, валюта по умолчанию не изменена</string>
+    <string name="settings_fx_rates_overrides_used">Не удалось загрузить курсы валют, используются ручные курсы</string>
+    <string name="settings_fx_overrides_title">Свои курсы валют</string>
+    <string name="settings_fx_overrides_hint">Курс — сколько единиц CCY2 стоит одна единица CCY1. Обратный курс добавляется автоматически. Ручные курсы используются вместо загруженных.</string>
+    <string name="settings_fx_override_rate">Курс</string>
+    <string name="settings_fx_override_add">Добавить курс</string>
+    <string name="settings_fx_override_same_currency">Выберите две разные валюты</string>
+    <string name="settings_fx_override_invalid_rate">Введите курс больше нуля</string>
+    <string name="settings_fx_override_duplicate">Курс для этих валют уже есть</string>
     <string name="settings_backup_database">Резервная копия базы данных</string>
     <string name="settings_restore_database">Восстановить базу данных</string>
     <string name="statistics_no_expenses">Нет расходов</string>

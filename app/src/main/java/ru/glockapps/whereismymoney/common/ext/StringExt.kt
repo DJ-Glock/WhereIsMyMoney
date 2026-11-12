@@ -19,3 +19,9 @@ fun String.idFromParameter(): String = this.substring(1, this.length - 1)
 
 fun String.toMyDouble(): Double =
     (this.replace(",", ".").toDoubleOrNull() ?: 0.0).round(2)
+
+/** Number of digits after the decimal separator, either a dot or a comma */
+fun String.fractionLength(): Int {
+    val separatorIndex = indexOfAny(charArrayOf('.', ','))
+    return if (separatorIndex < 0) 0 else length - separatorIndex - 1
+}

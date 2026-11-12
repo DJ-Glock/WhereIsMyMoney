@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import ru.glockapps.whereismymoney.common.ext.round
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.FX_RATE_MAX_DECIMALS
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toSnackbarMessage
 import ru.glockapps.whereismymoney.model.database.AppDatabase
@@ -128,18 +130,13 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
      */
     suspend fun downloadFxRates(date: LocalDate, baseCurrency: Currency, fxRatesApi: FxRatesApi) {
         val fxRatesData = fxRatesApi.getRates(date, baseCurrency.currencyCode).toMutableMap()
-        // Workaround for RUB
-        if (baseCurrency.currencyCode == "EUR") {
-            fxRatesData["RUB"] = 90.0
-        }
-
         val fxRates = fxRatesData.map {
             val targetCcy = Currency.getInstance(it.key)
             FxRate(date = date, baseCcy = baseCurrency, targetCcy = targetCcy, rate = it.value)
         }
 
         val fxRatesInverted = fxRates.map {
-            it.copy(baseCcy = it.targetCcy, targetCcy = it.baseCcy, rate = 1 / it.rate)
+            it.copy(baseCcy = it.targetCcy, targetCcy = it.baseCcy, rate = (1 / it.rate).round(FX_RATE_MAX_DECIMALS))
         }
 
         val allRates = fxRates.plus(fxRatesInverted)
