@@ -15,6 +15,7 @@ import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Settings
+import ru.glockapps.whereismymoney.model.database.entities.sortedAccounts
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
@@ -23,6 +24,7 @@ import javax.inject.Inject
 @HiltViewModel
 class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
+    private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()
     private val settingsDao = appDatabase.settingsDao()
 
@@ -32,6 +34,20 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
 
     /** Categories user deselected in the filter. Empty = all categories are shown. */
     private val excludedCategoryIds = MutableStateFlow<Set<Int>>(emptySet())
+
+    /** Accounts user deselected in the filter. Empty = transactions of all accounts are counted. */
+    private val excludedAccountIds = MutableStateFlow<Set<Int>>(emptySet())
+
+    // Hidden accounts are never counted in statistics, so they are not offered in the filter
+    private val filterAccounts = accountDao.selectActiveAccountsWithGroups()
+        .map { groups -> groups.sortedAccounts().filterNot { it.hidden } }
+
+    private val accountFilter = combine(filterAccounts, excludedAccountIds, ::Pair)
+
+    /** Accounts left in the filter, null = filter is off. Accounts missing in the filter (archived) are not counted */
+    private val selectedAccountIds = combine(filterAccounts, excludedAccountIds) { accounts, excluded ->
+        if (excluded.isEmpty()) null else accounts.map { it.id }.filter { it !in excluded }
+    }
 
     private val customPeriod = MutableStateFlow<Pair<LocalDate, LocalDate>?>(null)
 
@@ -62,8 +78,14 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
     val state = combine(
         period,
         categoryFilter,
-        period.flatMapLatest { period ->
-            categoryDao.selectParentCategoriesWithSummary(period.start, period.end, includeArchived = true)
+        combine(period, selectedAccountIds, ::Pair).flatMapLatest { (period, selectedAccountIds) ->
+            categoryDao.selectParentCategoriesWithSummary(
+                dateFrom = period.start,
+                dateTo = period.end,
+                includeArchived = true,
+                filterByAccounts = selectedAccountIds != null,
+                accountIds = selectedAccountIds.orEmpty(),
+            )
                 .map { categoriesAndAmounts ->
                     categoriesAndAmounts
                         .filter { it.value > 0.0 }
@@ -72,7 +94,8 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
                 }
         },
         settingsDao.selectSettings(),
-    ) { period, filter, categoriesAndAmounts, settings: Settings ->
+        accountFilter,
+    ) { period, filter, categoriesAndAmounts, settings: Settings, (accounts, excludedAccountIds) ->
         StatisticsState(
             categoriesAndAmounts = categoriesAndAmounts,
             settings = settings,
@@ -85,6 +108,8 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
                 .distinctBy { it.id }
                 .sortedBy { it.position },
             excludedCategoryIds = filter.excludedCategoryIds,
+            accounts = accounts,
+            excludedAccountIds = excludedAccountIds,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), StatisticsState())
 
@@ -101,10 +126,15 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
                 periodType.value = StatisticsPeriodType.CUSTOM
             }
 
-            is StatisticsEvent.ApplyCategoryFilter -> excludedCategoryIds.update { excluded ->
-                // keep exclusions of the other category type untouched
-                val ofCurrentType = state.value.filterCategories.map { it.id }.toSet()
-                (excluded - ofCurrentType) + (ofCurrentType - event.selectedCategoryIds)
+            is StatisticsEvent.ApplyFilter -> {
+                excludedCategoryIds.update { excluded ->
+                    // keep exclusions of the other category type untouched
+                    val ofCurrentType = state.value.filterCategories.map { it.id }.toSet()
+                    (excluded - ofCurrentType) + (ofCurrentType - event.selectedCategoryIds)
+                }
+                event.selectedAccountIds?.let { selected ->
+                    excludedAccountIds.value = state.value.accounts.map { it.id }.toSet() - selected
+                }
             }
 
             is StatisticsEvent.SwitchCategoryType -> categoryType.update {

@@ -12,16 +12,23 @@ import java.time.LocalDate
 
 @Dao
 interface TransactionDao {
-    // Period boundaries are inclusive; null boundary means no limit (null period = all time)
+    // Period boundaries are inclusive; null boundary means no limit (null period = all time).
+    // With filterByAccounts only transactions of accountIds are returned (transfers: either of the accounts).
 
     @Query(
         """
         SELECT * FROM TRANSACTIONS
         WHERE (:dateFrom IS NULL OR CREATION_DATE >= :dateFrom)
         AND (:dateTo IS NULL OR CREATION_DATE <= :dateTo)
+        AND (:filterByAccounts = 0 OR ACCOUNT_ID IN (:accountIds) OR TARGET_ACCOUNT_ID IN (:accountIds))
     """,
     )
-    fun selectTransactions(dateFrom: LocalDate?, dateTo: LocalDate?): Flow<List<Transaction>>
+    fun selectTransactions(
+        dateFrom: LocalDate?,
+        dateTo: LocalDate?,
+        filterByAccounts: Boolean = false,
+        accountIds: List<Int> = emptyList(),
+    ): Flow<List<Transaction>>
 
     @Query(
         """
@@ -47,12 +54,15 @@ interface TransactionDao {
             UNION
             SELECT :categoryId
         )
+        AND (:filterByAccounts = 0 OR ACCOUNT_ID IN (:accountIds) OR TARGET_ACCOUNT_ID IN (:accountIds))
     """,
     )
     fun selectCategoryTransactions(
         categoryId: Int,
         dateFrom: LocalDate?,
         dateTo: LocalDate?,
+        filterByAccounts: Boolean = false,
+        accountIds: List<Int> = emptyList(),
     ): Flow<List<Transaction>>
 
     @Query(
@@ -77,6 +87,7 @@ interface TransactionDao {
         ))
         AND (:dateFrom IS NULL OR T.CREATION_DATE >= :dateFrom)
         AND (:dateTo IS NULL OR T.CREATION_DATE <= :dateTo)
+        AND (:filterByAccounts = 0 OR T.ACCOUNT_ID IN (:accountIds) OR T.TARGET_ACCOUNT_ID IN (:accountIds))
     """,
     )
     fun searchTransactions(
@@ -85,6 +96,8 @@ interface TransactionDao {
         categoryId: Int?,
         dateFrom: LocalDate? = null,
         dateTo: LocalDate? = null,
+        filterByAccounts: Boolean = false,
+        accountIds: List<Int> = emptyList(),
     ): Flow<List<Transaction>>
 
     @Query("SELECT * FROM TRANSACTIONS WHERE id = :id")

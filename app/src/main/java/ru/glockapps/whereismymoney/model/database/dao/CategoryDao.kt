@@ -47,6 +47,7 @@ interface CategoryDao {
                           ON C.ID = T.CATEGORY_ID
                           AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
                           AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
+                          AND (:filterByAccounts = 0 OR T.ACCOUNT_ID IN (:accountIds))
                     WHERE 1=1
                       AND PARENT_CATEGORY_ID IS NULL
                       AND (C.ARCHIVED = 0 OR :includeArchived)
@@ -70,6 +71,7 @@ interface CategoryDao {
                           ON C.ID = T.CATEGORY_ID
                           AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
                           AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
+                          AND (:filterByAccounts = 0 OR T.ACCOUNT_ID IN (:accountIds))
                     WHERE 1=1
                       AND PARENT_CATEGORY_ID IS NOT NULL
                       AND (C.ARCHIVED = 0 OR :includeArchived)
@@ -107,6 +109,8 @@ interface CategoryDao {
         dateFrom: LocalDate,
         dateTo: LocalDate,
         includeArchived: Boolean,
+        filterByAccounts: Boolean = false,
+        accountIds: List<Int> = emptyList(),
     ): Flow<Map<Category, @MapColumn("SUM") Double>>
 
     @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 0 AND PARENT_CATEGORY_ID IS NULL")

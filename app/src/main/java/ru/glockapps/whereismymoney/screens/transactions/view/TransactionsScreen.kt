@@ -60,7 +60,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
-import ru.glockapps.whereismymoney.common.composable.CategoryFilterMenu
+import ru.glockapps.whereismymoney.common.composable.FilterMenu
 import ru.glockapps.whereismymoney.common.composable.DateRangePickerDialog
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
@@ -97,6 +97,7 @@ fun TransactionsScreen(
     categoryId: Int? = null,
     dateFrom: LocalDate? = null,
     dateTo: LocalDate? = null,
+    accountIds: Set<Int> = emptySet(),
     viewModel: TransactionsViewModel = hiltViewModel()
 ) {
     val state: TransactionsState by viewModel.state.collectAsState()
@@ -113,6 +114,9 @@ fun TransactionsScreen(
             }
             if (dateFrom != null && dateTo != null) {
                 viewModel.onEvent(TransactionEvent.SetPeriod(dateFrom, dateTo))
+            }
+            if (accountIds.isNotEmpty()) {
+                viewModel.onEvent(TransactionEvent.SetSelectedAccounts(accountIds))
             }
 
             viewLoaded = true
@@ -166,12 +170,22 @@ fun TransactionsScreenContent(
             BasicToolbar(
                 title = AppText.transactions,
                 actions = {
-                    if (state.categoryFilterAvailable) {
-                        CategoryFilterMenu(
-                            categories = state.filterCategories,
+                    if (state.categoryFilterAvailable || state.accountFilterAvailable) {
+                        FilterMenu(
+                            categories = if (state.categoryFilterAvailable) state.filterCategories else emptyList(),
                             selectedCategoryIds = state.selectedFilterCategoryIds,
                             filterActive = state.filterActive,
-                            onApply = { onEvent(TransactionEvent.ApplyCategoryFilter(it)) },
+                            onApply = { categoryIds, accountIds ->
+                                onEvent(
+                                    TransactionEvent.ApplyFilter(
+                                        selectedCategoryIds = categoryIds.takeIf { state.categoryFilterAvailable }
+                                            ?: state.selectedFilterCategoryIds,
+                                        selectedAccountIds = accountIds.takeIf { state.accountFilterAvailable },
+                                    ),
+                                )
+                            },
+                            accounts = if (state.accountFilterAvailable) state.filterAccounts else emptyList(),
+                            selectedAccountIds = state.selectedFilterAccountIds,
                         )
                     }
                     IconButton(onClick = { choosingPeriod = true }) {

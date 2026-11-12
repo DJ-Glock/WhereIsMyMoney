@@ -10,6 +10,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import java.time.LocalDateTime
 
 class TransactionsViewModelTest : DatabaseTest() {
 
@@ -169,7 +170,7 @@ class TransactionsViewModelTest : DatabaseTest() {
         insertFilterData()
         createViewModel()
 
-        viewModel.onEvent(TransactionEvent.ApplyCategoryFilter(setOf(10)))
+        viewModel.onEvent(TransactionEvent.ApplyFilter(setOf(10)))
         advanceUntilIdle()
 
         assertTrue(state.filterActive)
@@ -182,10 +183,10 @@ class TransactionsViewModelTest : DatabaseTest() {
     fun `selecting all categories turns the filter off`() = dbTest {
         insertFilterData()
         createViewModel()
-        viewModel.onEvent(TransactionEvent.ApplyCategoryFilter(setOf(10)))
+        viewModel.onEvent(TransactionEvent.ApplyFilter(setOf(10)))
         advanceUntilIdle()
 
-        viewModel.onEvent(TransactionEvent.ApplyCategoryFilter(setOf(10, 20, 30)))
+        viewModel.onEvent(TransactionEvent.ApplyFilter(setOf(10, 20, 30)))
         advanceUntilIdle()
 
         assertFalse(state.filterActive)
@@ -202,6 +203,81 @@ class TransactionsViewModelTest : DatabaseTest() {
 
         assertFalse(state.categoryFilterAvailable)
         assertEquals(setOf(1, 2), state.transactions.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `account filter keeps transactions of selected accounts including transfers to them`() = dbTest {
+        insertAccount(id = 1)
+        insertAccount(id = 2)
+        insertAccount(id = 3)
+        insertCategory(id = 10)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10))
+        insertTransaction(Transaction(id = 2, accountId = 2, categoryId = 10))
+        insertTransaction(Transaction(id = 3, accountId = 1, targetAccountId = 2, type = TransactionType.TRANSFER))
+        insertTransaction(Transaction(id = 4, accountId = 1, targetAccountId = 3, type = TransactionType.TRANSFER))
+        createViewModel()
+        assertEquals(listOf(1, 2, 3), state.filterAccounts.map { it.id })
+
+        viewModel.onEvent(TransactionEvent.ApplyFilter(setOf(10), selectedAccountIds = setOf(2)))
+        advanceUntilIdle()
+
+        assertTrue(state.filterActive)
+        assertEquals(setOf(2), state.selectedFilterAccountIds)
+        assertEquals(setOf(2, 3), state.transactions.map { it.id }.toSet())
+
+        viewModel.onEvent(TransactionEvent.SetSearchQuery("Account"))
+        advanceUntilIdle()
+        assertEquals(setOf(2, 3), state.transactions.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `account filter shows only the selected account even when all categories are selected`() = dbTest {
+        insertAccount(id = 1)
+        val archived = insertAccount(id = 2)
+        insertAccount(id = 3)
+        db.accountDao().update(archived.copy(closeTime = LocalDateTime.now()))
+        insertCategory(id = 10)
+        insertCategory(id = 20)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10))
+        insertTransaction(Transaction(id = 2, accountId = 2, categoryId = 10))
+        insertTransaction(Transaction(id = 3, accountId = 3, categoryId = 20))
+        createViewModel()
+        assertEquals(listOf(1, 3), state.filterAccounts.map { it.id })
+
+        viewModel.onEvent(TransactionEvent.ApplyFilter(setOf(10, 20), selectedAccountIds = setOf(1)))
+        advanceUntilIdle()
+
+        assertEquals(listOf(1), state.transactions.map { it.id })
+    }
+
+    @Test
+    fun `category screen opened from statistics keeps its account filter`() = dbTest {
+        insertAccount(id = 1)
+        insertAccount(id = 2)
+        insertCategory(id = 10)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10))
+        insertTransaction(Transaction(id = 2, accountId = 2, categoryId = 10))
+        createViewModel()
+
+        viewModel.onEvent(TransactionEvent.SetCategoryId(10))
+        viewModel.onEvent(TransactionEvent.SetSelectedAccounts(setOf(1)))
+        advanceUntilIdle()
+
+        assertTrue(state.filterActive)
+        assertEquals(setOf(1), state.selectedFilterAccountIds)
+        assertEquals(listOf(1), state.transactions.map { it.id })
+    }
+
+    @Test
+    fun `account filter is not available when screen is opened for an account`() = dbTest {
+        insertFilterData()
+        createViewModel()
+
+        viewModel.onEvent(TransactionEvent.SetAccountId(2))
+        advanceUntilIdle()
+
+        assertFalse(state.accountFilterAvailable)
+        assertTrue(state.categoryFilterAvailable)
     }
 
     // endregion

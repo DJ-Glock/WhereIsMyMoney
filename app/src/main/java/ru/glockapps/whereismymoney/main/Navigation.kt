@@ -128,6 +128,7 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
                 categoryId = args.categoryId,
                 dateFrom = LocalDate.ofEpochDay(args.dateFromEpochDay),
                 dateTo = LocalDate.ofEpochDay(args.dateToEpochDay),
+                accountIds = args.accountIds.toSet(),
             )
         }
 

@@ -28,6 +28,8 @@ sealed class RoutingNames {
         val categoryId: Int,
         val dateFromEpochDay: Long,
         val dateToEpochDay: Long,
+        /** Accounts selected in the statistics filter, empty = all accounts */
+        val accountIds: List<Int> = emptyList(),
     ) : RoutingNames()
 
     @Serializable

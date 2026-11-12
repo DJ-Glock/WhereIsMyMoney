@@ -1,6 +1,8 @@
 package ru.glockapps.whereismymoney.common.composable
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -26,14 +29,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.fromColorLong
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.main.getResourceId
+import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
@@ -41,22 +50,26 @@ import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
 /**
- * Filter button in the toolbar with a dropdown to choose which categories are shown.
+ * Filter button in the toolbar with a dropdown to choose which categories and accounts are shown.
  * Selection is a draft until user presses Apply; dismissing the dropdown discards it.
  */
 @Composable
-fun CategoryFilterMenu(
+fun FilterMenu(
     categories: List<Category>,
     selectedCategoryIds: Set<Int>,
     filterActive: Boolean,
-    onApply: (Set<Int>) -> Unit,
+    onApply: (categoryIds: Set<Int>, accountIds: Set<Int>) -> Unit,
+    accounts: List<Account> = emptyList(),
+    selectedAccountIds: Set<Int> = emptySet(),
 ) {
     var expanded by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(emptySet<Int>()) }
+    var accountsDraft by remember { mutableStateOf(emptySet<Int>()) }
 
     Box {
         IconButton(onClick = {
             draft = selectedCategoryIds
+            accountsDraft = selectedAccountIds
             expanded = true
         }) {
             Icon(
@@ -80,35 +93,20 @@ fun CategoryFilterMenu(
             ) {
                 categories.forEach { category ->
                     val selected = category.id in draft
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = category.name,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        },
-                        leadingIcon = {
-                            Image(
-                                painter = painterResource(getResourceId(category.iconNameOrDefault())),
-                                contentDescription = "",
-                                modifier = Modifier.size(28.dp),
-                            )
-                        },
-                        trailingIcon = {
-                            if (selected) {
-                                Icon(
-                                    painter = painterResource(AppIcon.ic_btn_check),
-                                    contentDescription = "",
-                                    modifier = Modifier.size(20.dp),
-                                    tint = colorScheme.primary,
-                                )
-                            } else {
-                                Spacer(Modifier.size(20.dp))
-                            }
-                        },
-                        onClick = { draft = if (selected) draft - category.id else draft + category.id },
-                    )
+                    FilterMenuItem(category.name, category.iconNameOrDefault(), category.colorLong, selected) {
+                        draft = if (selected) draft - category.id else draft + category.id
+                    }
+                }
+
+                if (categories.isNotEmpty() && accounts.isNotEmpty()) {
+                    HorizontalDivider()
+                }
+                accounts.forEach { account ->
+                    val selected = account.id in accountsDraft
+                    val iconName = account.iconName.ifEmpty { DEFAULT_ACCOUNT_ICON_NAME }
+                    FilterMenuItem(account.name, iconName, account.colorLong, selected) {
+                        accountsDraft = if (selected) accountsDraft - account.id else accountsDraft + account.id
+                    }
                 }
             }
 
@@ -120,17 +118,28 @@ fun CategoryFilterMenu(
                     .padding(horizontal = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                TextButton(onClick = { draft = emptySet() }) {
+                SelectAllButton(AppText.filter_all_accounts) { accountsDraft = accounts.map { it.id }.toSet() }
+                SelectAllButton(AppText.filter_all_categories) { draft = categories.map { it.id }.toSet() }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextButton(onClick = {
+                    draft = emptySet()
+                    accountsDraft = emptySet()
+                }) {
                     Text(stringResource(AppText.statistics_filter_clear))
-                }
-                TextButton(onClick = { draft = categories.map { it.id }.toSet() }) {
-                    Text(stringResource(AppText.statistics_filter_all))
                 }
                 TextButton(
                     // nothing to show with an empty selection
-                    enabled = draft.isNotEmpty(),
+                    enabled = (categories.isEmpty() || draft.isNotEmpty()) &&
+                        (accounts.isEmpty() || accountsDraft.isNotEmpty()),
                     onClick = {
-                        onApply(draft)
+                        onApply(draft, accountsDraft)
                         expanded = false
                     },
                 ) {
@@ -139,6 +148,55 @@ fun CategoryFilterMenu(
             }
         }
     }
+}
+
+@Composable
+private fun SelectAllButton(@StringRes text: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text(stringResource(text))
+    }
+}
+
+@Composable
+private fun FilterMenuItem(name: String, iconName: String, colorLong: Long, selected: Boolean, onClick: () -> Unit) {
+    DropdownMenuItem(
+        text = {
+            Text(
+                text = name,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        },
+        leadingIcon = {
+            // Colored circle like on the categories screen, so dark icons are visible in the dark theme
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(if (colorLong == 0L) colorScheme.primary else Color.fromColorLong(colorLong)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(getResourceId(iconName)),
+                    contentDescription = "",
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+        },
+        trailingIcon = {
+            if (selected) {
+                Icon(
+                    painter = painterResource(AppIcon.ic_btn_check),
+                    contentDescription = "",
+                    modifier = Modifier.size(20.dp),
+                    tint = colorScheme.primary,
+                )
+            } else {
+                Spacer(Modifier.size(20.dp))
+            }
+        },
+        onClick = onClick,
+    )
 }
 
 fun Category.iconNameOrDefault(): String = iconName.ifEmpty {
