@@ -70,6 +70,7 @@ import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortT
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Gold
+import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.common.ui.Constants.DEFAULT_MAX_TEXT_FIELD_LENGTH
@@ -297,7 +298,7 @@ fun TransactionsScreenContent(
 fun TransactionsSearchField(query: String, onQueryChange: (String) -> Unit) {
     OutlinedTextField(
         value = query,
-        onValueChange = { onQueryChange(it.take(DEFAULT_MAX_TEXT_FIELD_LENGTH)) },
+        onValueChange = { onQueryChange(it.withoutForbiddenChars().take(DEFAULT_MAX_TEXT_FIELD_LENGTH)) },
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 4.dp, vertical = 4.dp),

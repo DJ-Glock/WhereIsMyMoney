@@ -1,0 +1,97 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Three steps -->
+    <path
+        android:fillColor="#26A69A"
+        android:pathData="M6,50H22V59H6Q4,59 4,57V52Q4,50 6,50Z" />
+    <path
+        android:fillColor="#29B6F6"
+        android:pathData="M24,39H41V59H22V41Q22,39 24,39Z" />
+    <path
+        android:fillColor="#5C6BC0"
+        android:pathData="M43,28H58Q60,28 60,30V57Q60,59 58,59H41V30Q41,28 43,28Z" />
+    <path
+        android:fillColor="#00897B"
+        android:pathData="M18,52H22V59H18Z" />
+    <path
+        android:fillColor="#039BE5"
+        android:pathData="M37,41H41V59H37Z" />
+    <path
+        android:fillColor="#3949AB"
+        android:pathData="M56,30H60V57Q60,59 58,59H56Z" />
+    <path
+        android:fillColor="#80CBC4"
+        android:pathData="M6,50H22V52.5H4V52Q4,50 6,50Z" />
+    <path
+        android:fillColor="#81D4FA"
+        android:pathData="M24,39H41V41.5H22V41Q22,39 24,39Z" />
+    <path
+        android:fillColor="#9FA8DA"
+        android:pathData="M43,28H58Q60,28 60,30V30.5H41V30Q41,28 43,28Z" />
+
+    <!-- Star -->
+    <path
+        android:fillColor="#FFA000"
+        android:pathData="M51,4L53.9,10.2L60.7,11L55.8,15.7L57.1,22.4L51,19L44.9,22.4L46.2,15.7L41.3,11L48.1,10.2Z" />
+    <path
+        android:fillColor="#FFD54F"
+        android:pathData="M51,4L53.9,10.2L60.7,11L51,13.8L44.9,22.4L46.2,15.7L41.3,11L48.1,10.2Z" />
+
+    <!-- Legs and shoes -->
+    <path
+        android:strokeColor="#283593"
+        android:strokeWidth="5.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M23.6,35L20.9,41.1L16.5,47" />
+    <path
+        android:strokeColor="#3949AB"
+        android:strokeWidth="5.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24.9,35.6L32.1,31.9L35.8,36.4" />
+    <path
+        android:fillColor="#263238"
+        android:pathData="M14.4,46H17.7Q19.1,46 20.2,47.1L21,48Q21.7,50 19.8,50H13.6Q12,50 12.4,48.5L12.8,47Q13.2,46 14.4,46ZM34.1,35H37.7Q39.1,35 40,36.1L40.7,37Q41.6,39 39.4,39H33.6Q32,39 32.4,37.5L32.8,36Q33.1,35 34.1,35Z" />
+
+    <!-- Far arm and shirt -->
+    <path
+        android:strokeColor="#E64A19"
+        android:strokeWidth="3.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M24.7,25L19.2,29.3L14.2,29.4" />
+    <path
+        android:fillColor="#FFCC80"
+        android:pathData="M13.6,27.5A1.9,1.9 0,1 1,13.6 31.3A1.9,1.9 0,1 1,13.6 27.5Z" />
+    <path
+        android:fillColor="#FFCC80"
+        android:pathData="M27.2,19.5L31,21L28.9,25L25.4,23.2Z" />
+    <path
+        android:fillColor="#FF7043"
+        android:pathData="M25.4,22Q29,21 31.2,24.4L27.4,35.7Q26.1,38.2 23.6,37.4L20.4,36.2Q19.2,35.6 19.8,34.2L22.5,25.9Q23.2,23.1 25.4,22Z" />
+    <path
+        android:fillColor="#F4511E"
+        android:pathData="M21.2,30.1Q23,34.7 27.4,35.7Q26.1,38.2 23.6,37.4L20.4,36.2Q19.2,35.6 19.8,34.2Z" />
+
+    <!-- Reaching arm and head -->
+    <path
+        android:strokeColor="#FF7043"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M28.7,25.2L34.7,23.3L38.4,17.4" />
+    <path
+        android:fillColor="#FFCC80"
+        android:pathData="M39,14.4A2.1,2.1 0,1 1,39 18.6A2.1,2.1 0,1 1,39 14.4Z" />
+    <path
+        android:fillColor="#FFCC80"
+        android:pathData="M28.7,11.2C31.5,10.5 34.7,12.4 35,15.2L35.1,16.3L36,17.6L34.9,18.1Q34.4,21.8 31,21.8C27.3,21.8 24.9,19.5 24.9,16.4Q24.9,12.2 28.7,11.2Z" />
+    <path
+        android:fillColor="#5D4037"
+        android:pathData="M24.9,17.1C23.8,14.1 25.7,11.2 28.3,10.7C31.8,10 34.8,11.9 35,14.7Q32.5,14.5 30.9,13.6Q29.4,16.2 24.9,17.1Z" />
+</vector>

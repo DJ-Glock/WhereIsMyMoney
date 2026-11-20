@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -81,6 +82,7 @@ import ru.glockapps.whereismymoney.common.models.date.DateConverter.IS_24_HOURS_
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortTime
 import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
+import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.getResourceId
@@ -401,14 +403,14 @@ fun AddTransactionScreenContent(
 
                 Row(
                     modifier = Modifier
-                        .height(50.dp)
+                        .heightIn(min = TextFieldDefaults.MinHeight)
                         .fillMaxWidth()
                         .background(colorScheme.inversePrimary),
                     horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextField(
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxWidth(),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = colorScheme.background,
                             unfocusedContainerColor = colorScheme.background,
@@ -433,7 +435,7 @@ fun AddTransactionScreenContent(
                             fontStyle = FontStyle.Italic
                         ),
                         onValueChange = { value ->
-                            onEvent(AddEditTransactionEvent.SetNote(value))
+                            onEvent(AddEditTransactionEvent.SetNote(value.withoutForbiddenChars()))
                         },
                         keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences)
                     )
@@ -534,7 +536,7 @@ fun AddTransactionScreenContent(
                             placeholder = {},
                             textStyle = Typography.titleMedium.copy(textAlign = TextAlign.Center),
                             onValueChange = { value ->
-                                onEvent(AddEditTransactionEvent.SetIntervalCount(value))
+                                onEvent(AddEditTransactionEvent.SetIntervalCount(value.withoutForbiddenChars()))
                             },
                             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number)
                         )
@@ -600,7 +602,7 @@ fun AddTransactionScreenContent(
                             placeholder = {},
                             textStyle = Typography.titleMedium.copy(textAlign = TextAlign.Center),
                             onValueChange = { value ->
-                                onEvent(AddEditTransactionEvent.SetRepeatCount(value))
+                                onEvent(AddEditTransactionEvent.SetRepeatCount(value.withoutForbiddenChars()))
                             },
                             keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
                         )

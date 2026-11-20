@@ -52,6 +52,7 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelector
 import ru.glockapps.whereismymoney.common.composable.NumericTextField
 import ru.glockapps.whereismymoney.common.ext.fractionLength
+import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.ext.toFxRateString
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.FX_RATE_MAX_DECIMALS
@@ -261,8 +262,9 @@ private fun FxRateOverrideRateEditor(draft: FxRateOverrideDraft, onEvent: (Setti
             TextField(
                 value = rateValue,
                 onValueChange = {
-                    if (it.text.fractionLength() <= FX_RATE_MAX_DECIMALS) {
-                        rateValue = it.copy(text = it.text.take(DEFAULT_MAX_NUMERIC_TEXT_FIELD_LENGTH))
+                    val text = it.text.withoutForbiddenChars()
+                    if (text.fractionLength() <= FX_RATE_MAX_DECIMALS) {
+                        rateValue = it.copy(text = text.take(DEFAULT_MAX_NUMERIC_TEXT_FIELD_LENGTH))
                         onEvent(SettingsEvent.SetFxRateOverrideRate(rateValue.text))
                     }
                 },
