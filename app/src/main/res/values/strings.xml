@@ -171,6 +171,9 @@
     <string name="statistics_filter_apply">Apply</string>
 
     <string name="scheduled_transactions_full">Scheduled transactions</string>
+    <string name="scheduled_show_calendar">Show calendar</string>
+    <string name="scheduled_show_list">Show list</string>
+    <string name="scheduled_forecast_balance">Forecast balance</string>
     <string name="scheduled_transactions">Scheduled</string>
     <string name="scheduled_confirm">Confirm</string>
     <string name="scheduled_skip">Skip</string>

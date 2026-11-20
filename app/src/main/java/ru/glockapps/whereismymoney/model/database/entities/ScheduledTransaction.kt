@@ -6,6 +6,9 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
+import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
+import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
+import ru.glockapps.whereismymoney.common.ext.isWeekend
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
@@ -63,3 +66,48 @@ data class ScheduledTransaction(
     @ColumnInfo("COUNT") val count: Int = 0,
     @ColumnInfo("PLANNED_DAY_OF_MONTH") val plannedDayOfMonth: Int? = null,
 )
+
+/** The same scheduled transaction moved to its next date */
+fun ScheduledTransaction.nextOccurrence(): ScheduledTransaction {
+    val timeToAdd = interval.toLong()
+    val plannedDay = plannedDayOfMonth ?: plannedNextDate.dayOfMonth
+    val nextPlannedDate = when (intervalType) {
+        IntervalType.DAY -> plannedNextDate.plusDays(timeToAdd)
+        IntervalType.WEEK -> plannedNextDate.plusWeeks(timeToAdd)
+        IntervalType.MONTH -> plannedNextDate.plusMonths(timeToAdd).withPlannedDay(plannedDay)
+        IntervalType.YEAR -> plannedNextDate.plusYears(timeToAdd).withPlannedDay(plannedDay)
+    }
+
+    val nextRealDate = when (nextPlannedDate.isWeekend()) {
+        true -> when (holidayStrategy) {
+            HolidayStrategy.PREVIOUS_WORKING_DAY -> nextPlannedDate.getPreviousWorkingDate()
+            HolidayStrategy.NEXT_WORKING_DAY -> nextPlannedDate.getNextWorkingDate()
+            else -> nextPlannedDate
+        }
+
+        else -> nextPlannedDate
+    }
+
+    return copy(
+        plannedNextDate = nextPlannedDate,
+        realNextDate = nextRealDate,
+        count = if (count > 1) count - 1 else 0,
+        plannedDayOfMonth = plannedDay,
+    )
+}
+
+/**
+ * This occurrence and the following ones while the count allows (count = 0 means no limit),
+ * up to the planned date [until]. Stops when the date doesn't move forward (e.g. interval 0).
+ */
+fun ScheduledTransaction.occurrences(until: LocalDate): Sequence<ScheduledTransaction> =
+    generateSequence(this) { current ->
+        if (current.count == 1) {
+            null
+        } else {
+            current.nextOccurrence().takeIf { it.plannedNextDate > current.plannedNextDate }
+        }
+    }.takeWhile { it.plannedNextDate <= until }
+
+/** Same month, but the planned day; the last day when the month is shorter */
+private fun LocalDate.withPlannedDay(day: Int): LocalDate = withDayOfMonth(minOf(day, lengthOfMonth()))

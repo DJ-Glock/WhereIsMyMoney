@@ -8,11 +8,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.YearMonth
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.string as AppText
 
@@ -293,6 +296,128 @@ class ScheduledViewModelTest : DatabaseTest() {
         assertTrue(scheduledTransactions().isEmpty())
         assertEquals(100.0, balanceOf(1), 0.0)
     }
+
+    // region Calendar
+
+    @Test
+    fun `view mode is switched and saved in settings`() = dbTest {
+        createViewModel()
+        assertEquals(ScheduledViewMode.LIST, viewModel.state.value.viewMode)
+
+        viewModel.onEvent(ScheduledEvent.SwitchViewMode)
+        advanceUntilIdle()
+        assertEquals(ScheduledViewMode.CALENDAR, viewModel.state.value.viewMode)
+        assertEquals(ScheduledViewMode.CALENDAR, db.settingsDao().selectSettingsOnce().scheduledViewMode)
+
+        viewModel.onEvent(ScheduledEvent.SwitchViewMode)
+        advanceUntilIdle()
+        assertEquals(ScheduledViewMode.LIST, db.settingsDao().selectSettingsOnce().scheduledViewMode)
+    }
+
+    @Test
+    fun `calendar can't go before the current month`() = dbTest {
+        createViewModel()
+        val currentMonth = YearMonth.now()
+
+        viewModel.onEvent(ScheduledEvent.PreviousMonth)
+        advanceUntilIdle()
+        assertEquals(currentMonth, viewModel.state.value.calendarMonth)
+        assertFalse(viewModel.state.value.canShowPreviousMonth)
+
+        viewModel.onEvent(ScheduledEvent.NextMonth)
+        viewModel.onEvent(ScheduledEvent.NextMonth)
+        viewModel.onEvent(ScheduledEvent.PreviousMonth)
+        advanceUntilIdle()
+        assertEquals(currentMonth.plusMonths(1), viewModel.state.value.calendarMonth)
+        assertEquals(currentMonth.plusMonths(1), viewModel.state.value.calendar.month)
+        assertTrue(viewModel.state.value.canShowPreviousMonth)
+    }
+
+    @Test
+    fun `forecast starts from the balance of active accounts that are not hidden`() = dbTest {
+        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 2, balance = 1000.0, hidden = true)
+        val archived = insertAccount(id = 3, balance = 50.0)
+        db.accountDao().update(archived.copy(closeTime = LocalDateTime.now()))
+        insertCategory(id = 10)
+        val firstDay = YearMonth.now().atDay(1)
+        insertScheduled(
+            ScheduledTransaction(
+                id = 1,
+                accountId = 1,
+                categoryId = 10,
+                sourceAmount = 40.0,
+                plannedNextDate = firstDay,
+                realNextDate = firstDay,
+                intervalType = IntervalType.MONTH,
+            )
+        )
+        createViewModel()
+
+        val currentMonth = viewModel.state.value.calendar
+        assertEquals(40.0, currentMonth.expense, 0.0)
+        assertEquals(60.0, currentMonth.forecastBalance, 0.0)
+        assertEquals(mapOf(firstDay to -40.0), currentMonth.dayTotals)
+
+        viewModel.onEvent(ScheduledEvent.NextMonth)
+        advanceUntilIdle()
+        assertEquals(20.0, viewModel.state.value.calendar.forecastBalance, 0.0)
+    }
+
+    @Test
+    fun `calendar and forecast count only visible accounts, transfers by their visible side`() = dbTest {
+        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 2, balance = 1000.0, hidden = true)
+        insertCategory(id = 10, type = CategoryType.INCOME)
+        val firstDay = YearMonth.now().atDay(1)
+        // Income of the hidden account is not counted
+        insertScheduled(
+            ScheduledTransaction(
+                id = 1,
+                accountId = 2,
+                categoryId = 10,
+                type = TransactionType.INCOME,
+                sourceAmount = 500.0,
+                plannedNextDate = firstDay,
+                realNextDate = firstDay,
+                count = 1,
+            )
+        )
+        // Transfer to the hidden account lowers the visible balance
+        insertScheduled(
+            ScheduledTransaction(
+                id = 2,
+                accountId = 1,
+                targetAccountId = 2,
+                type = TransactionType.TRANSFER,
+                sourceAmount = 30.0,
+                targetAmount = 30.0,
+                plannedNextDate = firstDay,
+                realNextDate = firstDay,
+                count = 1,
+            )
+        )
+        createViewModel()
+
+        val calendar = viewModel.state.value.calendar
+        assertEquals(0.0, calendar.income, 0.0)
+        assertTrue(calendar.dayTotals.isEmpty())
+        assertEquals(70.0, calendar.forecastBalance, 0.0)
+    }
+
+    @Test
+    fun `refreshing the date keeps a later month`() = dbTest {
+        createViewModel()
+        viewModel.onEvent(ScheduledEvent.NextMonth)
+
+        viewModel.onEvent(ScheduledEvent.RefreshDate)
+        advanceUntilIdle()
+
+        assertEquals(YearMonth.now().plusMonths(1), viewModel.state.value.calendarMonth)
+        assertEquals(LocalDate.now(), viewModel.state.value.today)
+    }
+
+    // endregion
 
     private companion object {
         val MONDAY: LocalDate = LocalDate.of(2025, 7, 14)

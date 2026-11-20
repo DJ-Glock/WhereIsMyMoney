@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
+import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
 import java.util.Currency
 
 @Entity("SETTINGS")
@@ -16,4 +17,6 @@ data class Settings(
     val defaultCurrency: Currency = PriceFormatter.DEFAULT_CURRENCY,
     @ColumnInfo("MAIN_SCREEN", defaultValue = "ACCOUNTS")
     val mainScreen: MainScreen = MainScreen.ACCOUNTS,
+    @ColumnInfo("SCHEDULED_VIEW_MODE", defaultValue = "LIST")
+    val scheduledViewMode: ScheduledViewMode = ScheduledViewMode.LIST,
 )

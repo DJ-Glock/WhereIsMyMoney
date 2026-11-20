@@ -6,11 +6,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
-import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
-import ru.glockapps.whereismymoney.common.ext.isWeekend
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
@@ -18,12 +16,14 @@ import ru.glockapps.whereismymoney.model.database.dao.applyToBalances
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
-import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
-import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
+import ru.glockapps.whereismymoney.model.database.entities.nextOccurrence
+import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
+import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
+import java.time.YearMonth
 import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
@@ -51,6 +51,8 @@ class ScheduledViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val settings = settingsDao.selectSettings()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings())
+    private val activeAccounts = accountDao.selectActiveAccountsWithGroups()
+        .map { it.values.flatten() }
 
     private val _state = MutableStateFlow(ScheduledState())
     private val stateOne = combine(
@@ -63,12 +65,43 @@ class ScheduledViewModel @Inject constructor(
         state.copy(accounts = accounts, categories = categories, transactions = transactions, fxRates = fxRates)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScheduledState())
 
-    val state = combine(stateOne, settings) { state, settings ->
-        state.copy(settings = settings)
+    val state = combine(stateOne, settings, activeAccounts) { state, settings, activeAccounts ->
+        val withSettings = state.copy(settings = settings)
+        // Calendar and forecast count only active accounts that are not hidden
+        val balance = activeAccounts.sumUpBalance(settings.defaultCurrency, withSettings.fxRates)
+        val visibleAccountIds = activeAccounts.filterNot { it.hidden }.map { it.id }.toSet()
+        withSettings.copy(
+            calendar = scheduledMonth(
+                transactions = withSettings.transactions,
+                month = withSettings.calendarMonth,
+                balance = balance,
+                signedAmount = { withSettings.visibleSignedAmount(it, visibleAccountIds) },
+                balanceChange = { withSettings.visibleBalanceChange(it, visibleAccountIds) },
+            ),
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScheduledState())
 
     fun onEvent(event: ScheduledEvent) {
         when (event) {
+            ScheduledEvent.SwitchViewMode -> {
+                val newMode = when (state.value.viewMode) {
+                    ScheduledViewMode.LIST -> ScheduledViewMode.CALENDAR
+                    ScheduledViewMode.CALENDAR -> ScheduledViewMode.LIST
+                }
+                launchCatching { settingsDao.updateScheduledViewMode(newMode) }
+            }
+
+            ScheduledEvent.RefreshDate -> _state.update {
+                val today = LocalDate.now()
+                it.copy(today = today, calendarMonth = maxOf(it.calendarMonth, YearMonth.from(today)))
+            }
+
+            ScheduledEvent.PreviousMonth -> _state.update {
+                if (it.canShowPreviousMonth) it.copy(calendarMonth = it.calendarMonth.minusMonths(1)) else it
+            }
+
+            ScheduledEvent.NextMonth -> _state.update { it.copy(calendarMonth = it.calendarMonth.plusMonths(1)) }
+
             is ScheduledEvent.CloseTransactionContextMenu -> {
                 _state.update { it.copy(showingContextMenu = false) }
             }
@@ -152,40 +185,7 @@ class ScheduledViewModel @Inject constructor(
             // Remove last occurrence
             scheduledTransactionDao.delete(scheduledTransaction)
         } else {
-            scheduledTransactionDao.update(nextOccurrence(scheduledTransaction))
+            scheduledTransactionDao.update(scheduledTransaction.nextOccurrence())
         }
     }
-
-    /** The same scheduled transaction moved to its next date */
-    private fun nextOccurrence(scheduledTransaction: ScheduledTransaction): ScheduledTransaction {
-        val timeToAdd = scheduledTransaction.interval.toLong()
-        val plannedDay = scheduledTransaction.plannedDayOfMonth ?: scheduledTransaction.plannedNextDate.dayOfMonth
-        val plannedNextDate = when (scheduledTransaction.intervalType) {
-            IntervalType.DAY -> scheduledTransaction.plannedNextDate.plusDays(timeToAdd)
-            IntervalType.WEEK -> scheduledTransaction.plannedNextDate.plusWeeks(timeToAdd)
-            IntervalType.MONTH -> scheduledTransaction.plannedNextDate.plusMonths(timeToAdd).withPlannedDay(plannedDay)
-            IntervalType.YEAR -> scheduledTransaction.plannedNextDate.plusYears(timeToAdd).withPlannedDay(plannedDay)
-        }
-
-        val realNextDate = when (plannedNextDate.isWeekend()) {
-            true -> when (scheduledTransaction.holidayStrategy) {
-                HolidayStrategy.PREVIOUS_WORKING_DAY -> plannedNextDate.getPreviousWorkingDate()
-                HolidayStrategy.NEXT_WORKING_DAY -> plannedNextDate.getNextWorkingDate()
-                else -> plannedNextDate
-            }
-
-            else -> plannedNextDate
-        }
-
-        val newCount = if (scheduledTransaction.count > 1) scheduledTransaction.count - 1 else 0
-        return scheduledTransaction.copy(
-            plannedNextDate = plannedNextDate,
-            realNextDate = realNextDate,
-            count = newCount,
-            plannedDayOfMonth = plannedDay,
-        )
-    }
-
-    /** Same month, but the planned day; the last day when the month is shorter */
-    private fun LocalDate.withPlannedDay(day: Int): LocalDate = withDayOfMonth(minOf(day, lengthOfMonth()))
 }

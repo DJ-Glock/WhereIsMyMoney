@@ -38,6 +38,7 @@ fun PeriodSelector(
     title: String,
     onPrevious: () -> Unit,
     onNext: () -> Unit,
+    previousEnabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier
@@ -46,12 +47,12 @@ fun PeriodSelector(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        IconButton(onClick = onPrevious) {
+        IconButton(onClick = onPrevious, enabled = previousEnabled) {
             Icon(
                 painterResource(AppIcon.ic_btn_left),
                 contentDescription = "",
                 modifier = Modifier.size(30.dp),
-                tint = colorScheme.primary
+                tint = if (previousEnabled) colorScheme.primary else colorScheme.primary.copy(alpha = 0.3f),
             )
         }
 

@@ -6,6 +6,7 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
+import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
 
 @Dao
 interface SettingsDao {
@@ -20,4 +21,7 @@ interface SettingsDao {
 
     @Query("UPDATE SETTINGS SET MAIN_SCREEN = :mainScreen WHERE ID = 1")
     suspend fun updateMainScreen(mainScreen: MainScreen)
+
+    @Query("UPDATE SETTINGS SET SCHEDULED_VIEW_MODE = :viewMode WHERE ID = 1")
+    suspend fun updateScheduledViewMode(viewMode: ScheduledViewMode)
 }
