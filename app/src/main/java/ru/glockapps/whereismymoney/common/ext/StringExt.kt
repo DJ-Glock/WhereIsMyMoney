@@ -17,6 +17,9 @@ fun String.passwordMatches(repeated: String): Boolean = this == repeated
 
 fun String.idFromParameter(): String = this.substring(1, this.length - 1)
 
+/** User input without the characters that are not allowed in text fields */
+fun String.withoutForbiddenChars(): String = replace(";", "")
+
 fun String.toMyDouble(): Double =
     (this.replace(",", ".").toDoubleOrNull() ?: 0.0).round(2)
 

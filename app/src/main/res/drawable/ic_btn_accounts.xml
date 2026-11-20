@@ -3,7 +3,19 @@
     android:height="512dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
+  <!-- Bank statement: a page with a bank sign and rows of amounts -->
   <path
-      android:fillColor="#FF000000"
-      android:pathData="m0,22h24v2h-24zM24,7.909v2.091h-3v8h2v2h-22v-2h2v-8h-3v-2.091a3,3 0,0 1,1.563 -2.634l9,-4.909a2.993,2.993 0,0 1,2.874 0l9,4.909a3,3 0,0 1,1.563 2.634zM5,18h3v-8h-3zM10,10v8h4v-8zM19,10h-3v8h3zM22,7.909a1,1 0,0 0,-0.521 -0.878l-9,-4.909a1,1 0,0 0,-0.958 0l-9,4.909a1,1 0,0 0,-0.521 0.878v0.091h20z"/>
+      android:pathData="M14,2H6a2,2 0,0 0,-2 2V20a2,2 0,0 0,2 2H18a2,2 0,0 0,2 -2V8ZM14,2V8H20"
+      android:strokeWidth="2"
+      android:strokeColor="#FF000000"
+      android:strokeLineCap="round"
+      android:strokeLineJoin="round"/>
+  <path
+      android:pathData="M9,4.4L12,6.4V7.6H6V6.4ZM6.5,8.2h1.1v2h-1.1zM8.45,8.2h1.1v2h-1.1zM10.4,8.2h1.1v2h-1.1zM6,10.8h6v1.1h-6z"
+      android:fillColor="#FF000000"/>
+  <path
+      android:pathData="M7.5,15H12M15.5,15H16.5M7.5,18.5H12M15.5,18.5H16.5"
+      android:strokeWidth="1.6"
+      android:strokeColor="#FF000000"
+      android:strokeLineCap="round"/>
 </vector>

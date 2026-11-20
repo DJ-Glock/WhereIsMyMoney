@@ -1,0 +1,30 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Circular station sign -->
+    <path
+        android:fillColor="#283593"
+        android:pathData="M32,4A28,28 0,1 1,32 60A28,28 0,1 1,32 4Z" />
+    <path
+        android:fillColor="#ECEFF1"
+        android:pathData="M32,9A23,23 0,1 1,32 55A23,23 0,1 1,32 9Z" />
+    <path
+        android:fillColor="#FAFAFA"
+        android:pathData="M9,32A23,23 0,1 1,53.7 39.6C41,48.2 23,48.2 10.3,39.6Q9,35.9 9,32Z" />
+    <path
+        android:strokeColor="#7986CB"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5"
+        android:pathData="M7.5,26.8A25,25 0,0 1,27.1 7.5" />
+
+    <!-- Geometric metro monogram -->
+    <path
+        android:fillColor="#E53935"
+        android:pathData="M16.4,44.5V20.4Q16.4,19.3 17.5,19.3H22.3L32,31.9L41.7,19.3H46.5Q47.6,19.3 47.6,20.4V44.5Q47.6,45.6 46.5,45.6H41.4V29.7L32.9,40.5Q32,41.7 31.1,40.5L22.6,29.7V45.6H17.5Q16.4,45.6 16.4,44.5Z" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M16.4,42.7H22.6V45.6H17.5Q16.4,45.6 16.4,44.5ZM41.4,42.7H47.6V44.5Q47.6,45.6 46.5,45.6H41.4Z" />
+</vector>

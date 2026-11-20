@@ -12,6 +12,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
+import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.ui.Constants.DEFAULT_MAX_NUMERIC_TEXT_FIELD_LENGTH
 import ru.glockapps.whereismymoney.common.ui.Constants.DEFAULT_MAX_TEXT_FIELD_LENGTH
@@ -32,7 +33,7 @@ fun BasicTextField(
         singleLine = singleLine,
         modifier = modifier,
         value = TextFieldValue(value.text.take(maximumLength), TextRange(value.text.length)),
-        onValueChange = { onNewValue(it.text.take(maximumLength)) },
+        onValueChange = { onNewValue(it.text.withoutForbiddenChars().take(maximumLength)) },
         placeholder = { Text(text, style = Typography.bodyLarge) },
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         minLines = minLines,
@@ -58,7 +59,7 @@ fun NumericTextField(
         singleLine = true,
         modifier = modifier,
         value = value,
-        onValueChange = { onNewValue(it.take(maximumLength)) },
+        onValueChange = { onNewValue(it.withoutForbiddenChars().take(maximumLength)) },
         placeholder = { Text(text, style = Typography.bodyLarge) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
         enabled = enabled,

@@ -1,39 +1,58 @@
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="64dp"
-    android:height="64dp"
+    android:width="512dp"
+    android:height="512dp"
     android:viewportWidth="64"
     android:viewportHeight="64">
-  <path
-      android:pathData="M55.3,15.5m-8,0a8,8 0,1 1,16 0a8,8 0,1 1,-16 0"
-      android:fillColor="#34444c"/>
-  <path
-      android:pathData="M55.3,15.5m-4,0a4,4 0,1 1,8 0a4,4 0,1 1,-8 0"
-      android:fillColor="#cfd8dc"/>
-  <path
-      android:pathData="m23.4,43.5h-7.3c-6.5,0 -12.1,-4.9 -12.9,-11.4l-2.4,-19.2c-0.5,-3.7 1.8,-7.3 5.4,-8.5l2.1,-0.7c1.6,-0.5 3.3,0.3 3.8,1.9s-0.3,3.3 -1.9,3.8l-2.1,0.6c-0.9,0.3 -1.5,1.2 -1.4,2.1l2.4,19.2c0.4,3.5 3.4,6.1 6.9,6.1h7.3c3.5,0 6.5,-2.6 6.9,-6.1l2.4,-19.2c0.1,-0.9 -0.5,-1.8 -1.4,-2.1l-2.1,-0.7c-1.6,-0.5 -2.4,-2.2 -1.9,-3.8s2.2,-2.4 3.8,-1.9l2.1,0.7c3.6,1.2 5.9,4.8 5.4,8.6l-2.4,19.2c-0.6,6.5 -6.1,11.4 -12.7,11.4z"
-      android:fillColor="#cfd8dc"/>
-  <path
-      android:pathData="m10.1,5.6c0.5,1.6 -0.3,3.3 -1.9,3.8l-2.1,0.6c-0.9,0.3 -1.5,1.2 -1.4,2.1l2.4,19.2c0.4,3.5 3.4,6.1 6.9,6.1h2c-3.5,0 -6.5,-2.6 -6.9,-6.1l-2.4,-19.1c-0.1,-0.9 0.5,-1.8 1.4,-2.1l2.1,-0.7c1.6,-0.5 2.4,-2.2 1.9,-3.8s-2.2,-2.5 -3.8,-1.9h-0.1c0.9,0.3 1.6,0.9 1.9,1.9z"
-      android:fillColor="#b0bec5"/>
-  <path
-      android:pathData="m33.3,4.4 l-2.1,-0.7c-0.7,-0.2 -1.3,-0.2 -1.9,0l2,0.7c3.6,1.2 5.9,4.8 5.4,8.6l-2.4,19.2c-0.8,6.5 -6.4,11.4 -12.9,11.4h2c6.5,0 12.1,-4.9 12.9,-11.4l2.4,-19.2c0.5,-3.8 -1.8,-7.4 -5.4,-8.6z"
-      android:fillColor="#b0bec5"/>
-  <path
-      android:pathData="m40.3,63.5h-5.5c-9.9,0 -18,-8.1 -18,-18v-5c0,-1.7 1.3,-3 3,-3s3,1.3 3,3v5c0,6.6 5.4,12 12,12h5.5c6.6,0 12,-5.4 12,-12v-23c0,-1.7 1.3,-3 3,-3s3,1.3 3,3v23c0,9.9 -8.1,18 -18,18z"
-      android:fillColor="#29b6f6"/>
-  <path
-      android:pathData="m55.3,19.5c-0.4,0 -0.7,0.1 -1,0.2 1.2,0.4 2,1.5 2,2.8v23c0,9.9 -8.1,18 -18,18h2c9.9,0 18,-8.1 18,-18v-23c0,-1.7 -1.4,-3 -3,-3z"
-      android:fillColor="#29b6f6"/>
-  <path
-      android:pathData="m29.2,34.5c-1.3,1.8 -3.4,3 -5.7,3h-7.3c-2.4,0 -4.5,-1.2 -5.7,-3h-6.8c1.7,5.3 6.7,9 12.4,9h7.3c5.7,0 10.7,-3.7 12.4,-9z"
-      android:fillColor="#29b6f6"/>
-  <path
-      android:pathData="m33.8,34.5c-1.7,5.3 -6.7,9 -12.4,9h2c5.7,0 10.7,-3.7 12.4,-9z"
-      android:fillColor="#29b6f6"/>
-  <path
-      android:pathData="m10.8,12.5h1c0.8,0 1.5,-0.7 1.5,-1.5v-9c0,-0.8 -0.7,-1.5 -1.5,-1.5h-1c-0.9,0 -1.5,0.7 -1.5,1.5v9c0,0.8 0.6,1.5 1.5,1.5z"
-      android:fillColor="#34444c"/>
-  <path
-      android:pathData="m27.8,12.5h1c0.8,0 1.5,-0.7 1.5,-1.5v-9c0,-0.8 -0.7,-1.5 -1.5,-1.5h-1c-0.8,0 -1.5,0.7 -1.5,1.5v9c0,0.8 0.6,1.5 1.5,1.5z"
-      android:fillColor="#34444c"/>
+
+    <!-- Flexible tubing -->
+    <path
+        android:strokeColor="#00897B"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.6"
+        android:pathData="M21.2,37.2V41.9C21.2,51.2 27.1,56.5 36.2,56.5C45.5,56.5 51.1,50.9 51.1,42.1V30.8" />
+    <path
+        android:strokeColor="#4DB6AC"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.7"
+        android:pathData="M20.2,40.5V42C20.2,49.8 25.8,56.4 34.1,57.4M44.7,53.8Q50,49.5 50,42.3V34" />
+
+    <!-- Metal ear tubes -->
+    <path
+        android:strokeColor="#78909C"
+        android:strokeLineCap="round"
+        android:strokeWidth="4.3"
+        android:pathData="M13.2,8.4L10.1,9.3Q6.5,10.4 7,14.4L8.7,24.3C9.7,30.2 14.2,34.7 21.2,34.7S32.7,30.2 33.7,24.3L35.4,14.4Q35.9,10.4 32.3,9.3L29.2,8.4" />
+    <path
+        android:strokeColor="#CFD8DC"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5"
+        android:pathData="M11,10.2Q7.8,11.1 8.1,14.6L9.7,23.1M32.1,10.2Q35,11.3 34.3,14.6L32.7,23.1" />
+
+    <!-- Binaural junction and soft eartips -->
+    <path
+        android:strokeColor="#00695C"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.1"
+        android:pathData="M12.1,30.7Q15.4,34.8 21.2,34.8Q27,34.8 30.3,30.7" />
+    <path
+        android:strokeColor="#37474F"
+        android:strokeLineCap="round"
+        android:strokeWidth="5.2"
+        android:pathData="M12.8,8.5L15.4,7.3M29.6,8.5L27,7.3" />
+
+    <!-- Chestpiece and diaphragm -->
+    <path
+        android:fillColor="#455A64"
+        android:pathData="M51.1,15.2A9.9,9.9 0,1 1,51.1 35A9.9,9.9 0,1 1,51.1 15.2Z" />
+    <path
+        android:fillColor="#90A4AE"
+        android:pathData="M51.1,16.9A8.2,8.2 0,1 1,51.1 33.3A8.2,8.2 0,1 1,51.1 16.9Z" />
+    <path
+        android:fillColor="#CFD8DC"
+        android:pathData="M51.1,19.1A6,6 0,1 1,51.1 31.1A6,6 0,1 1,51.1 19.1Z" />
+    <path
+        android:strokeColor="#ECEFF1"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.7"
+        android:pathData="M47.7,24.2Q48.3,22.3 50.3,21.8" />
 </vector>

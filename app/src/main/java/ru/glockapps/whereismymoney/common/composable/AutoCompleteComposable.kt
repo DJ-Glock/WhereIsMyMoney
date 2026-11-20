@@ -37,6 +37,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
+import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.common.ui.Constants
@@ -92,7 +93,7 @@ fun AutoCompleteTextField(
                         },
                     value = category,
                     onValueChange = {
-                        val value = it.take(maximumLength)
+                        val value = it.withoutForbiddenChars().take(maximumLength)
                         category = value
                         expanded = true
                         onNewValue(value)

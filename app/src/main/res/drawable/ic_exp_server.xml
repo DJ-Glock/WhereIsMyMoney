@@ -1,0 +1,52 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="512dp"
+    android:height="512dp"
+    android:viewportWidth="64"
+    android:viewportHeight="64">
+
+    <!-- Cabinet feet, top and right side -->
+    <path
+        android:fillColor="#37474F"
+        android:pathData="M12,56H18V60H12ZM36,56H42V60H36ZM50,52L55,50V54L50,57Z" />
+    <path
+        android:fillColor="#607D8B"
+        android:pathData="M8.8,11L19.2,5.6Q20.2,5 22,5H53.7Q56.3,5 56.3,7.6L46.2,14H9Z" />
+    <path
+        android:fillColor="#37474F"
+        android:pathData="M44.7,12.4L54.9,5.5Q57,6.1 57,8.5V50Q57,52 55.1,53.1L45.6,58.4Q44.9,58.8 43.5,58.8Z" />
+    <path
+        android:strokeColor="#90A4AE"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5"
+        android:pathData="M49.2,20.5L53.9,17.8M49.2,24.5L53.9,21.8M49.2,28.5L53.9,25.8M49.2,43.8L53.9,41.1M49.2,47.8L53.9,45.1" />
+
+    <!-- Front frame and mounting rails -->
+    <path
+        android:fillColor="#78909C"
+        android:pathData="M11,9.5H43.5Q47,9.5 47,13V55.3Q47,58.8 43.5,58.8H11Q7.5,58.8 7.5,55.3V13Q7.5,9.5 11,9.5Z" />
+    <path
+        android:fillColor="#263238"
+        android:pathData="M12,12H42.5Q44.3,12 44.3,13.8V54.8Q44.3,56.5 42.5,56.5H12Q10.2,56.5 10.2,54.8V13.8Q10.2,12 12,12Z" />
+
+    <!-- Four server trays and their drive bays -->
+    <path
+        android:fillColor="#CFD8DC"
+        android:pathData="M15,14H40Q42,14 42,16V20Q42,22 40,22H15Q13,22 13,20V16Q13,14 15,14ZM15,25H40Q42,25 42,27V31Q42,33 40,33H15Q13,33 13,31V27Q13,25 15,25ZM15,36H40Q42,36 42,38V42Q42,44 40,44H15Q13,44 13,42V38Q13,36 15,36ZM15,47H40Q42,47 42,49V53Q42,55 40,55H15Q13,55 13,53V49Q13,47 15,47Z" />
+    <path
+        android:fillColor="#B0BEC5"
+        android:pathData="M13,19.8H42V20Q42,22 40,22H15Q13,22 13,20ZM13,30.8H42V31Q42,33 40,33H15Q13,33 13,31ZM13,41.8H42V42Q42,44 40,44H15Q13,44 13,42ZM13,52.8H42V53Q42,55 40,55H15Q13,55 13,53Z" />
+    <path
+        android:fillColor="#455A64"
+        android:pathData="M28,16H30.6V20H28ZM32,16H34.6V20H32ZM36,16H38.6V20H36ZM28,27H30.6V31H28ZM32,27H34.6V31H32ZM36,27H38.6V31H36ZM28,38H30.6V42H28ZM32,38H34.6V42H32ZM36,38H38.6V42H36ZM28,49H30.6V53H28ZM32,49H34.6V53H32ZM36,49H38.6V53H36Z" />
+
+    <!-- Power and activity indicators -->
+    <path
+        android:fillColor="#2E7D32"
+        android:pathData="M17.5,16.35A1.65,1.65 0,1 1,17.5 19.65A1.65,1.65 0,1 1,17.5 16.35ZM17.5,27.35A1.65,1.65 0,1 1,17.5 30.65A1.65,1.65 0,1 1,17.5 27.35ZM17.5,38.35A1.65,1.65 0,1 1,17.5 41.65A1.65,1.65 0,1 1,17.5 38.35ZM17.5,49.35A1.65,1.65 0,1 1,17.5 52.65A1.65,1.65 0,1 1,17.5 49.35Z" />
+    <path
+        android:fillColor="#0277BD"
+        android:pathData="M22.8,16.35A1.65,1.65 0,1 1,22.8 19.65A1.65,1.65 0,1 1,22.8 16.35ZM22.8,38.35A1.65,1.65 0,1 1,22.8 41.65A1.65,1.65 0,1 1,22.8 38.35ZM22.8,49.35A1.65,1.65 0,1 1,22.8 52.65A1.65,1.65 0,1 1,22.8 49.35Z" />
+    <path
+        android:fillColor="#EF6C00"
+        android:pathData="M22.8,27.35A1.65,1.65 0,1 1,22.8 30.65A1.65,1.65 0,1 1,22.8 27.35Z" />
+</vector>
