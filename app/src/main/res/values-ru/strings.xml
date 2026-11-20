@@ -169,6 +169,9 @@
     <string name="statistics_filter_apply">Применить</string>
 
     <string name="scheduled_transactions_full">Запланированные операции</string>
+    <string name="scheduled_show_calendar">Показать календарь</string>
+    <string name="scheduled_show_list">Показать список</string>
+    <string name="scheduled_forecast_balance">Прогнозируемый баланс</string>
     <string name="scheduled_transactions">Планы</string>
     <string name="scheduled_confirm">Подтвердить</string>
     <string name="scheduled_skip">Пропустить</string>

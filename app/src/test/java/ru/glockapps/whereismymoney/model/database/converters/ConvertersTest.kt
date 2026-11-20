@@ -6,6 +6,7 @@ import org.junit.Test
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
+import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
@@ -64,8 +65,12 @@ class ConvertersTest {
         MainScreen.entries.forEach {
             assertEquals(it, MainScreenConverter().run { toMainScreen(fromMainScreen(it)) })
         }
+        ScheduledViewMode.entries.forEach {
+            assertEquals(it, ScheduledViewModeConverter().run { toScheduledViewMode(fromScheduledViewMode(it)) })
+        }
         // Stored values must not change: they are persisted in the database
         assertEquals("REFUND", TransactionTypeConverter().fromTransactionType(TransactionType.REFUND))
         assertEquals("ACCOUNTS", MainScreenConverter().fromMainScreen(MainScreen.ACCOUNTS))
+        assertEquals("LIST", ScheduledViewModeConverter().fromScheduledViewMode(ScheduledViewMode.LIST))
     }
 }

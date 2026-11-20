@@ -21,6 +21,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,6 +37,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
@@ -55,8 +58,10 @@ import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_I
 import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
+import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
@@ -64,6 +69,11 @@ import ru.glockapps.whereismymoney.R.string as AppText
 fun ScheduledScreen(navController: NavController, viewModel: ScheduledViewModel = hiltViewModel()) {
     val state: ScheduledState by viewModel.state.collectAsState()
     val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
+
+    LifecycleResumeEffect(Unit) {
+        viewModel.onEvent(ScheduledEvent.RefreshDate)
+        onPauseOrDispose { }
+    }
 
     ScheduledScreenContent(state, viewModel::onEvent, navigateTo)
 }
@@ -78,58 +88,26 @@ fun ScheduledScreenContent(
 ) {
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
-            BasicToolbar(title = AppText.scheduled_transactions_full)
-
-            LazyColumn(verticalArrangement = Arrangement.SpaceBetween) {
-                val groupedTransactions = state.transactionsGrouped.toList()
-                groupedTransactions.forEach { (groupName, transactions) ->
-                    item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(getStringResourceId(groupName.name)),
-                                style = Typography.titleMedium
-                            )
-
-                            val total = state.sumUp(transactions)
-                            Text(
-                                text = PriceFormatter.formatPrice(total, state.settings.defaultCurrency.symbol),
-                                style = Typography.titleMedium,
-                                color = if (total < 0) Color.Red else DarkGreen
-                            )
+            BasicToolbar(
+                title = AppText.scheduled_transactions_full,
+                actions = {
+                    IconButton(onClick = { onEvent(ScheduledEvent.SwitchViewMode) }) {
+                        val (icon, description) = when (state.viewMode) {
+                            ScheduledViewMode.LIST -> AppIcon.ic_btn_scheduled to AppText.scheduled_show_calendar
+                            ScheduledViewMode.CALENDAR -> AppIcon.ic_btn_list to AppText.scheduled_show_list
                         }
+                        Icon(
+                            painter = painterResource(icon),
+                            contentDescription = stringResource(description),
+                            modifier = Modifier.size(28.dp),
+                        )
                     }
+                },
+            )
 
-                    items(items = transactions) { transaction ->
-                        Row(modifier = Modifier.padding(4.dp)) {
-                            when (transaction.type) {
-                                TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
-                                    TransactionWithCategoryCard(transaction, state, onEvent)
-                                }
-
-                                TransactionType.TRANSFER -> {
-                                    TransferCard(transaction, state, onEvent)
-                                }
-
-                                else -> {}
-                            }
-
-                            if (state.showingContextMenu && state.selectedTransaction == transaction) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.End
-                                ) {
-                                    TransactionContextMenu(state, onEvent, navigateTo)
-                                }
-                            }
-                        }
-                    }
-                }
+            when (state.viewMode) {
+                ScheduledViewMode.LIST -> ScheduledList(state, onEvent, navigateTo)
+                ScheduledViewMode.CALENDAR -> ScheduledCalendar(state, onEvent)
             }
         }
     }
@@ -148,6 +126,65 @@ fun ScheduledScreenContent(
             },
             timer = 0
         )
+    }
+}
+
+@Composable
+private fun ScheduledList(
+    state: ScheduledState,
+    onEvent: (ScheduledEvent) -> Unit,
+    navigateTo: (RoutingNames) -> Unit,
+) {
+    LazyColumn(verticalArrangement = Arrangement.SpaceBetween) {
+        val groupedTransactions = state.transactionsGrouped.toList()
+        groupedTransactions.forEach { (groupName, transactions) ->
+            item {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(getStringResourceId(groupName.name)),
+                        style = Typography.titleMedium
+                    )
+
+                    val total = state.sumUp(transactions)
+                    Text(
+                        text = PriceFormatter.formatPrice(total, state.settings.defaultCurrency.symbol),
+                        style = Typography.titleMedium,
+                        color = if (total < 0) Color.Red else DarkGreen
+                    )
+                }
+            }
+
+            items(items = transactions) { transaction ->
+                Row(modifier = Modifier.padding(4.dp)) {
+                    when (transaction.type) {
+                        TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
+                            TransactionWithCategoryCard(transaction, state, onEvent)
+                        }
+
+                        TransactionType.TRANSFER -> {
+                            TransferCard(transaction, state, onEvent)
+                        }
+
+                        else -> {}
+                    }
+
+                    if (state.showingContextMenu && state.selectedTransaction == transaction) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            TransactionContextMenu(state, onEvent, navigateTo)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
