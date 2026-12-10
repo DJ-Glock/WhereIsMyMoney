@@ -20,6 +20,8 @@ Icons are Android VectorDrawable files in `app/src/main/res/drawable`.
 Names: account icons are `ic_acc_<name>.xml`, numbered variants `ic_acc_<name>1`, `ic_acc_<name>2`...
 A new account icon appears in the icon picker only after its name is added to `ACCOUNT_ICON_NAMES`
 in `model/defaults/AccountIcons.kt`.
+Category icons are `ic_exp_<name>.xml`; a new one goes into `EXPENSE_ICON_NAMES` in `model/defaults/ExpenseIcons.kt`.
+That list is grouped by theme, each group starts with a `// <Theme>` comment: add the icon to the group it fits.
 
 ## Drawing techniques
 

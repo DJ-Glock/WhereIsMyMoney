@@ -23,6 +23,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.database.entities.sortedAccounts
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -34,6 +35,7 @@ class TransactionsViewModel @Inject constructor(
     private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()
     private val transactionDao = appDatabase.transactionDao()
+    private var initialized = false
 
     private val accounts = accountDao.selectAllAccounts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -166,6 +168,37 @@ class TransactionsViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), TransactionsState())
 
+    internal fun stateWithSubcategoryBreakdown(parentId: Int) = combine(
+        state,
+        appDatabase.settingsDao().selectSettings(),
+        appDatabase.fxRateDao().getLatestFxRates(),
+    ) { state, settings, rates ->
+        val parent = state.categories.firstOrNull { it.id == parentId } ?: return@combine state
+        val children = state.categories.filter { it.parentCategoryId == parentId }.associateBy { it.id }
+        if (children.isEmpty()) return@combine state
+        val visibleAccountIds = state.accounts.filterNot { it.hidden }.map { it.id }.toSet()
+        val currency = settings.defaultCurrency
+        val ratesToDefault = rates.filter { it.targetCcy == currency }.associateBy { it.baseCcy }
+        val amounts = mutableMapOf<Category, Double>()
+
+        for (transaction in state.transactions) {
+            val child = children[transaction.categoryId] ?: continue
+            if (transaction.accountId !in visibleAccountIds) continue
+
+            val rate = if (transaction.sourceCurrency == currency) {
+                1.0
+            } else {
+                ratesToDefault[transaction.sourceCurrency]?.rate ?: continue
+            }
+            val amount = transaction.sourceAmount * rate
+            val signedAmount = if (transaction.type == TransactionType.REFUND) -amount else amount
+            amounts[child] = amounts.getOrDefault(child, 0.0) + signedAmount
+        }
+
+        val positiveAmounts = amounts.toList().filter { it.second > 0.0 }.sortedByDescending { it.second }
+        state.copy(subcategoryBreakdown = SubcategoryBreakdown(parent, positiveAmounts, currency))
+    }
+
     /**
      * When filter is active, only transactions of the selected categories are kept
      * (transactions without category, e.g. transfers, are hidden).
@@ -185,6 +218,23 @@ class TransactionsViewModel @Inject constructor(
             val parentId = categoriesById[categoryId]?.parentCategoryId ?: categoryId
             parentId in selectedIds
         }
+    }
+
+    internal fun initialize(
+        accountId: Int?,
+        categoryId: Int?,
+        dateFrom: LocalDate?,
+        dateTo: LocalDate?,
+        accountIds: Set<Int>,
+    ) {
+        // The same ViewModel can outlive the destination's composition.
+        if (initialized) return
+        initialized = true
+
+        categoryId?.let { onEvent(TransactionEvent.SetCategoryId(it)) }
+        accountId?.let { onEvent(TransactionEvent.SetAccountId(it)) }
+        if (dateFrom != null && dateTo != null) onEvent(TransactionEvent.SetPeriod(dateFrom, dateTo))
+        if (accountIds.isNotEmpty()) onEvent(TransactionEvent.SetSelectedAccounts(accountIds))
     }
 
     fun onEvent(event: TransactionEvent) {
