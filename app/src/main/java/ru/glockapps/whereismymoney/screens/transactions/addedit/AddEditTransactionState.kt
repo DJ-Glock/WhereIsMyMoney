@@ -46,6 +46,7 @@ data class AddEditTransactionState(
     val choosingPlannedDate: Boolean = false,
     val showingContextMenu: Boolean = false,
     val showingCategoriesPopup: Boolean = false,
+    val showingSubcategoryRequiredDialog: Boolean = false,
     val showingDatePicker: Boolean = false,
     val showingTimePicker: Boolean = false,
     val choosingSourceAccount: Boolean = false,

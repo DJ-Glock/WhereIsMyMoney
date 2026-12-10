@@ -109,6 +109,8 @@
     <string name="note">Note</string>
     <string name="enter_correct_amount">Please enter correct amount</string>
     <string name="select_correct_category">Please select category</string>
+    <string name="select_subcategory">Select a subcategory</string>
+    <string name="subcategory_required_message">Choose a subcategory before saving this transaction.</string>
     <string name="select_correct_account">Please select account</string>
     <string name="select_correct_target_account">Please select target account</string>
     <string name="planned_date">Planned date</string>

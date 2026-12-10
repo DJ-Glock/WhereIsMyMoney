@@ -56,5 +56,6 @@ sealed interface AddEditTransactionEvent {
     object PressDivideButton : AddEditTransactionEvent
     object PressEqualsButton : AddEditTransactionEvent
     object ResetCalculator : AddEditTransactionEvent
+    object DismissSubcategoryRequiredDialog : AddEditTransactionEvent
     class SaveTransaction(val navigateUp: () -> Boolean) : AddEditTransactionEvent
 }
