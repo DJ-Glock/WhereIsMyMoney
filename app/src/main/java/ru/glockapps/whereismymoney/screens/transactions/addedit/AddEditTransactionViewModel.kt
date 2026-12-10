@@ -59,20 +59,21 @@ class AddEditTransactionViewModel @Inject constructor(
     @OptIn(ExperimentalCoroutinesApi::class)
     private val _state1 = combine(
         flow = _state,
-        flow2 = parentCategoryId.flatMapLatest {
-            it?.let(categoryDao::selectCategoryById) ?: flowOf(null)
+        flow2 = parentCategoryId.flatMapLatest { id ->
+            if (id == null) {
+                flowOf(null)
+            } else {
+                combine(categoryDao.selectCategoryById(id), categoryDao.selectActiveChildCategories(id), ::Pair)
+            }
         },
-        flow3 = parentCategoryId.flatMapLatest {
-            it?.let(categoryDao::selectActiveChildCategories) ?: flowOf(null)
-        },
-        flow4 = settingsDao.selectSettings()
+        flow3 = settingsDao.selectSettings()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings()),
-        flow5 = fxRateDao.getLatestFxRates()
+        flow4 = fxRateDao.getLatestFxRates()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()),
-    ) { state, parentCategory, childCategories, settings, fxRates ->
+    ) { state, categoryAndChildren, settings, fxRates ->
         state.copy(
-            parentCategory = parentCategory,
-            childCategories = childCategories?.sortedBy { it.position } ?: emptyList(),
+            parentCategory = categoryAndChildren?.first,
+            childCategories = categoryAndChildren?.second.orEmpty().sortedBy { it.position },
             settings = settings,
             fxRates = fxRates
         )
@@ -363,12 +364,25 @@ class AddEditTransactionViewModel @Inject constructor(
                 _state.update { it.copy(scheduledTransaction = newState) }
             }
 
+            AddEditTransactionEvent.DismissSubcategoryRequiredDialog -> {
+                _state.update { it.copy(showingSubcategoryRequiredDialog = false) }
+            }
+
             is AddEditTransactionEvent.SaveTransaction -> {
-                if (saved) return
+                if (saved || _state.value.showingSubcategoryRequiredDialog) return
 
                 calculateAmount()
 
-                if (state.value.sourceAccount == null) {
+                val editorState = state.value
+                val requiresCategory = when (_state.value.transactionType) {
+                    TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> true
+                    TransactionType.TRANSFER, TransactionType.CORRECTION -> false
+                }
+                val parent = editorState.parentCategory?.takeIf { it.id == parentCategoryId.value }
+                val child = _state.value.childCategory?.takeIf { parent != null && it.parentCategoryId == parent.id }
+                val categoryId = child?.id ?: parent?.id
+
+                if (editorState.sourceAccount == null) {
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.select_correct_account),
                     )
@@ -380,14 +394,14 @@ class AddEditTransactionViewModel @Inject constructor(
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.select_correct_target_account),
                     )
-                } else if ((state.value.transactionType == TransactionType.INCOME ||
-                        state.value.transactionType == TransactionType.EXPENSE ||
-                        state.value.transactionType == TransactionType.REFUND) &&
-                    !(state.value.childCategory != null || state.value.parentCategory != null)
-                ) {
+                } else if (requiresCategory && categoryId == null) {
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.select_correct_category),
                     )
+                } else if (requiresCategory && !editorState.editingTransaction &&
+                    child == null && editorState.childCategories.isNotEmpty()
+                ) {
+                    _state.update { it.copy(showingSubcategoryRequiredDialog = true) }
                 } else {
                     saved = true
 
@@ -413,8 +427,6 @@ class AddEditTransactionViewModel @Inject constructor(
 
                                 when (state.value.transactionType) {
                                     TransactionType.INCOME, TransactionType.EXPENSE -> {
-                                        val categoryId =
-                                            state.value.childCategory?.id ?: state.value.parentCategory!!.id
                                         scheduledTransaction = scheduledTransaction.copy(
                                             accountId = sourceAccount.id,
                                             categoryId = categoryId,
@@ -470,8 +482,6 @@ class AddEditTransactionViewModel @Inject constructor(
                             state.value.sourceAccount?.let { sourceAccount ->
                                 when (state.value.transactionType) {
                                     TransactionType.INCOME, TransactionType.EXPENSE -> {
-                                        val categoryId =
-                                            state.value.childCategory?.id ?: state.value.parentCategory!!.id
                                         val scheduledTransaction = state.value.editedScheduledTransaction!!.copy(
                                             accountId = sourceAccount.id,
                                             categoryId = categoryId,
@@ -532,8 +542,6 @@ class AddEditTransactionViewModel @Inject constructor(
 
                                 when (state.value.transactionType) {
                                     TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
-                                        val categoryId =
-                                            state.value.childCategory?.id ?: state.value.parentCategory!!.id
                                         transaction = transaction.copy(
                                             accountId = sourceAccount.id,
                                             categoryId = categoryId,
@@ -614,7 +622,7 @@ class AddEditTransactionViewModel @Inject constructor(
 
                                     val updatedTransaction = transaction.copy(
                                         accountId = state.value.sourceAccount!!.id,
-                                        categoryId = state.value.childCategory?.id ?: state.value.parentCategory?.id,
+                                        categoryId = categoryId,
                                         sourceAmount = _state.value.amount.toMyDouble(),
                                         sourceCurrency = sourceAccount.currency,
                                         targetAccountId = state.value.targetAccount?.id,

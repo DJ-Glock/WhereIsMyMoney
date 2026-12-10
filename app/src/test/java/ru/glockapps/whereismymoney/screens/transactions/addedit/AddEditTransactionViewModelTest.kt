@@ -1,8 +1,10 @@
 package ru.glockapps.whereismymoney.screens.transactions.addedit
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -256,6 +258,81 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
         assertEquals(AppText.select_correct_category, lastSnackbarResource())
         assertTrue(transactions().isEmpty())
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `new expense with active subcategory requires a selection before saving`() = dbTest {
+        insertAccount(id = 1, balance = 100.0)
+        insertCategory(id = 10)
+        val child = insertCategory(id = 11, parentCategoryId = 10)
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        press("25")
+        advanceUntilIdle()
+
+        save()
+        advanceUntilIdle()
+
+        assertTrue(state.showingSubcategoryRequiredDialog)
+        assertTrue(transactions().isEmpty())
+        assertEquals(100.0, balanceOf(1), 0.0)
+        assertEquals(0, navigateUpCalls)
+
+        send(AddEditTransactionEvent.DismissSubcategoryRequiredDialog)
+        advanceUntilIdle()
+        assertFalse(state.showingSubcategoryRequiredDialog)
+
+        send(AddEditTransactionEvent.SetChildCategory(child))
+        save()
+        advanceUntilIdle()
+
+        assertEquals(child.id, transactions().single().categoryId)
+        assertEquals(75.0, balanceOf(1), 0.0)
+        assertEquals(1, navigateUpCalls)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `new scheduled income with active subcategory requires a selection before saving`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10, type = CategoryType.INCOME)
+        insertCategory(id = 11, type = CategoryType.INCOME, parentCategoryId = 10)
+        createViewModel()
+        send(
+            SetEditTransactionType(TransactionType.INCOME),
+            AddEditTransactionEvent.SwitchSchedulingTransaction,
+            SetSourceAccountId(1),
+            SetParentCategoryId(10),
+        )
+        press("25")
+        advanceUntilIdle()
+
+        save()
+        advanceUntilIdle()
+
+        assertTrue(state.showingSubcategoryRequiredDialog)
+        assertTrue(scheduledTransactions().isEmpty())
+        assertEquals(0, navigateUpCalls)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `archived subcategories do not prevent saving to their parent`() = dbTest {
+        insertAccount(id = 1, balance = 100.0)
+        insertCategory(id = 10)
+        val child = insertCategory(id = 11, parentCategoryId = 10)
+        db.categoryDao().update(child.copy(archived = true))
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        press("25")
+        advanceUntilIdle()
+
+        save()
+        advanceUntilIdle()
+
+        assertFalse(state.showingSubcategoryRequiredDialog)
+        assertEquals(10, transactions().single().categoryId)
     }
 
     @Test

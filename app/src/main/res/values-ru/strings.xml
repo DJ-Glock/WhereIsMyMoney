@@ -109,6 +109,8 @@
     <string name="note">Заметка</string>
     <string name="enter_correct_amount">Пожалауйста введите сумму</string>
     <string name="select_correct_category">Пожалуйста выберите категорию</string>
+    <string name="select_subcategory">Выберите подкатегорию</string>
+    <string name="subcategory_required_message">Чтобы сохранить операцию, выберите подкатегорию.</string>
     <string name="select_correct_account">Пожалуйста выберите счет</string>
     <string name="select_correct_target_account">Пожалуйста выберите целевой счет</string>
     <string name="planned_date">Планируемая дата</string>
