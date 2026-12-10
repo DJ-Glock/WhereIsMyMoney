@@ -1,16 +1,24 @@
 package ru.glockapps.whereismymoney.screens.transactions.view
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
+import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import java.time.LocalDate
 import java.time.LocalDateTime
+import java.util.Currency
 
 class TransactionsViewModelTest : DatabaseTest() {
 
@@ -266,6 +274,102 @@ class TransactionsViewModelTest : DatabaseTest() {
         assertTrue(state.filterActive)
         assertEquals(setOf(1), state.selectedFilterAccountIds)
         assertEquals(listOf(1), state.transactions.map { it.id })
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `subcategory chart follows the period and account filter and nets currency-converted refunds`() = dbTest {
+        val usd = Currency.getInstance("USD")
+        val gbp = Currency.getInstance("GBP")
+        val day = LocalDate.of(2026, 1, 15)
+        insertAccount(id = 1, currency = usd)
+        insertAccount(id = 2)
+        insertAccount(id = 3, hidden = true)
+        val parent = insertCategory(id = 10)
+        val groceries = insertCategory(id = 11, parentCategoryId = parent.id)
+        val takeaway = insertCategory(id = 12, parentCategoryId = parent.id)
+        val other = insertCategory(id = 13, parentCategoryId = parent.id)
+        db.fxRateDao().insert(FxRate(baseCcy = usd, targetCcy = DEFAULT_CURRENCY, rate = 0.5))
+        val expense = Transaction(
+            accountId = 1,
+            categoryId = groceries.id,
+            sourceAmount = 100.0,
+            sourceCurrency = usd,
+            creationDate = day,
+        )
+        insertTransaction(expense.copy(id = 1))
+        insertTransaction(expense.copy(id = 2, type = TransactionType.REFUND, sourceAmount = 20.0))
+        insertTransaction(expense.copy(id = 3, categoryId = takeaway.id, sourceAmount = 30.0))
+        insertTransaction(expense.copy(id = 4, categoryId = parent.id))
+        insertTransaction(expense.copy(id = 5, creationDate = day.minusDays(1)))
+        insertTransaction(expense.copy(id = 6, accountId = 2, sourceCurrency = DEFAULT_CURRENCY))
+        insertTransaction(expense.copy(id = 7, accountId = 3, sourceCurrency = DEFAULT_CURRENCY))
+        insertTransaction(expense.copy(id = 8, categoryId = other.id, sourceCurrency = gbp))
+
+        createViewModel()
+        viewModel.onEvent(TransactionEvent.SetCategoryId(parent.id))
+        viewModel.onEvent(TransactionEvent.SetPeriod(day, day))
+        advanceUntilIdle()
+
+        val breakdown = viewModel.stateWithSubcategoryBreakdown(parent.id).map { it.subcategoryBreakdown }
+        assertEquals(
+            listOf(groceries to 140.0, takeaway to 15.0),
+            breakdown.first { it != null }?.amounts,
+        )
+
+        viewModel.onEvent(TransactionEvent.SetSelectedAccounts(setOf(1)))
+        advanceUntilIdle()
+        assertEquals(
+            SubcategoryBreakdown(parent, listOf(groceries to 40.0, takeaway to 15.0), DEFAULT_CURRENCY),
+            breakdown.first { it != null },
+        )
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `category with direct transactions and no subcategory amounts still has a breakdown screen`() = dbTest {
+        insertAccount(id = 1)
+        val parent = insertCategory(id = 10)
+        val child = insertCategory(id = 11, parentCategoryId = parent.id)
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = parent.id, sourceAmount = 10.0))
+        createViewModel()
+
+        val parentState = viewModel.stateWithSubcategoryBreakdown(parent.id)
+            .first { it.subcategoryBreakdown != null }
+        assertEquals(parent, parentState.subcategoryBreakdown?.category)
+        assertTrue(parentState.subcategoryBreakdown?.amounts?.isEmpty() == true)
+        assertEquals(listOf(1), parentState.transactions.map { it.id })
+
+        val childState = viewModel.stateWithSubcategoryBreakdown(child.id).first()
+        assertNull(childState.subcategoryBreakdown)
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun `returning to a transaction screen keeps the period and accounts the user selected`() = dbTest {
+        insertAccount(id = 1)
+        insertAccount(id = 2)
+        insertCategory(id = 10)
+        val firstDay = LocalDate.of(2026, 1, 15)
+        val secondDay = firstDay.plusDays(1)
+        val expense = Transaction(accountId = 1, categoryId = 10, creationDate = firstDay)
+        insertTransaction(expense.copy(id = 1))
+        insertTransaction(expense.copy(id = 2, accountId = 2, creationDate = secondDay))
+        createViewModel()
+
+        viewModel.initialize(null, 10, firstDay, firstDay, setOf(1))
+        advanceUntilIdle()
+        assertEquals(listOf(1), state.transactions.map { it.id })
+
+        viewModel.onEvent(TransactionEvent.SetPeriod(secondDay, secondDay))
+        viewModel.onEvent(TransactionEvent.ApplyFilter(emptySet(), selectedAccountIds = setOf(2)))
+        advanceUntilIdle()
+
+        viewModel.initialize(null, 10, firstDay, firstDay, setOf(1))
+        advanceUntilIdle()
+        assertEquals(secondDay to secondDay, state.period)
+        assertEquals(setOf(2), state.selectedFilterAccountIds)
+        assertEquals(listOf(2), state.transactions.map { it.id })
     }
 
     @Test

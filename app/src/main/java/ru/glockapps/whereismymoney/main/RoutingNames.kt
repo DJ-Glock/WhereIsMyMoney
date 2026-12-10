@@ -21,7 +21,10 @@ sealed class RoutingNames {
     data class AccountTransactionsScreen(val accountId: Int) : RoutingNames()
 
     @Serializable
-    data class CategoryTransactionsScreen(val categoryId: Int) : RoutingNames()
+    data class CategoryTransactionsScreen(
+        val categoryId: Int,
+        val accountIds: List<Int> = emptyList(),
+    ) : RoutingNames()
 
     @Serializable
     data class CategoryPeriodTransactionsScreen(
@@ -30,6 +33,7 @@ sealed class RoutingNames {
         val dateToEpochDay: Long,
         /** Accounts selected in the statistics filter, empty = all accounts */
         val accountIds: List<Int> = emptyList(),
+        val showSubcategoryChart: Boolean = false,
     ) : RoutingNames()
 
     @Serializable

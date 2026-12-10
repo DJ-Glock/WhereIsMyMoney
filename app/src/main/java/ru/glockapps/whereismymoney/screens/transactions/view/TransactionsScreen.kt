@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +56,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -85,6 +87,7 @@ import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_I
 import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import ru.glockapps.whereismymoney.screens.statistics.CategoryBreakdownChart
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
@@ -99,31 +102,22 @@ fun TransactionsScreen(
     dateFrom: LocalDate? = null,
     dateTo: LocalDate? = null,
     accountIds: Set<Int> = emptySet(),
-    viewModel: TransactionsViewModel = hiltViewModel()
+    viewModel: TransactionsViewModel = hiltViewModel(),
+    showSubcategoryChart: Boolean = false,
 ) {
-    val state: TransactionsState by viewModel.state.collectAsState()
-    val navigateTo = { routingName: RoutingNames -> navController.navigateOnce(routingName) }
-    var viewLoaded by remember { mutableStateOf(false) }
-
-    LaunchedEffect(Unit) {
-        if (!viewLoaded) {
-            categoryId?.let { categoryId ->
-                viewModel.onEvent(TransactionEvent.SetCategoryId(categoryId))
-            }
-            accountId?.let { accountId ->
-                viewModel.onEvent(TransactionEvent.SetAccountId(accountId))
-            }
-            if (dateFrom != null && dateTo != null) {
-                viewModel.onEvent(TransactionEvent.SetPeriod(dateFrom, dateTo))
-            }
-            if (accountIds.isNotEmpty()) {
-                viewModel.onEvent(TransactionEvent.SetSelectedAccounts(accountIds))
-            }
-
-            viewLoaded = true
-        }
+    LaunchedEffect(viewModel) {
+        viewModel.initialize(accountId, categoryId, dateFrom, dateTo, accountIds)
     }
 
+    val screenState = remember(viewModel, showSubcategoryChart, categoryId) {
+        if (showSubcategoryChart && categoryId != null) {
+            viewModel.stateWithSubcategoryBreakdown(categoryId)
+        } else {
+            viewModel.state
+        }
+    }
+    val state by screenState.collectAsState(initial = viewModel.state.value)
+    val navigateTo = { route: RoutingNames -> navController.navigateOnce(route) }
     TransactionsScreenContent(state, viewModel::onEvent, navigateTo)
 }
 
@@ -133,8 +127,30 @@ fun TransactionsScreen(
 fun TransactionsScreenContent(
     state: TransactionsState,
     onEvent: (TransactionEvent) -> Unit,
-    navigateTo: (RoutingNames) -> Unit
+    navigateTo: (RoutingNames) -> Unit,
 ) {
+    val subcategoryBreakdown = state.subcategoryBreakdown
+
+    fun openCategoryTransactions(categoryId: Int) {
+        val accountIds = if (state.excludedAccountIds.isEmpty()) {
+            emptyList()
+        } else {
+            state.selectedFilterAccountIds.toList()
+        }
+        val period = state.period
+        val route = if (period == null) {
+            RoutingNames.CategoryTransactionsScreen(categoryId, accountIds)
+        } else {
+            RoutingNames.CategoryPeriodTransactionsScreen(
+                categoryId = categoryId,
+                dateFromEpochDay = period.first.toEpochDay(),
+                dateToEpochDay = period.second.toEpochDay(),
+                accountIds = accountIds,
+            )
+        }
+        navigateTo(route)
+    }
+
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     var searchVisible by rememberSaveable { mutableStateOf(state.searchQuery.isNotEmpty()) }
@@ -169,7 +185,11 @@ fun TransactionsScreenContent(
     Scaffold {
         Column(modifier = Modifier.fillMaxSize()) {
             BasicToolbar(
-                title = AppText.transactions,
+                title = if (subcategoryBreakdown == null) {
+                    stringResource(AppText.transactions)
+                } else {
+                    stringResource(AppText.statistics)
+                },
                 actions = {
                     if (state.categoryFilterAvailable || state.accountFilterAvailable) {
                         FilterMenu(
@@ -240,34 +260,63 @@ fun TransactionsScreenContent(
                     .fillMaxWidth()
                     .nestedScroll(searchNestedScrollConnection),
             ) {
-                val groupedTransactions = state.groupedTransactions.toList()
-                groupedTransactions.forEach { (date, transactions) ->
-                    item {
-                        Row(modifier = Modifier.padding(horizontal = 4.dp)) {
-                            val groupTitle = formatToMonthAndYear(date)
-                            Text(text = groupTitle, style = Typography.titleMedium)
+                if (subcategoryBreakdown != null) {
+                    item(key = "subcategory_chart") {
+                        if (subcategoryBreakdown.amounts.isEmpty()) {
+                            Text(
+                                text = stringResource(AppText.statistics_no_subcategory_amounts),
+                                modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                style = Typography.bodyLarge,
+                                textAlign = TextAlign.Center,
+                            )
+                        } else {
+                            CategoryBreakdownChart(
+                                categoriesAndAmounts = subcategoryBreakdown.amounts,
+                                categoryType = subcategoryBreakdown.category.type,
+                                title = subcategoryBreakdown.category.name,
+                                currencySymbol = subcategoryBreakdown.currency.symbol,
+                                modifier = Modifier.fillMaxWidth(),
+                                onOpenTransactions = { openCategoryTransactions(it.id) },
+                            )
                         }
                     }
-
-                    items(items = transactions) { transaction ->
-                        Row(modifier = Modifier.padding(4.dp)) {
-                            when (transaction.type) {
-                                TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
-                                    TransactionWithCategoryCard(transaction, state, onEvent)
-                                }
-
-                                TransactionType.TRANSFER -> {
-                                    TransferCard(transaction, state, onEvent)
-                                }
-
-                                TransactionType.CORRECTION -> {
-                                    CorrectionCard(transaction, state, onEvent)
-                                }
+                    item(key = "category_transactions") {
+                        Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                            TextButton(onClick = { openCategoryTransactions(subcategoryBreakdown.category.id) }) {
+                                Text(stringResource(AppText.statistics_all_category_transactions))
                             }
+                        }
+                    }
+                } else {
+                    val groupedTransactions = state.groupedTransactions.toList()
+                    groupedTransactions.forEach { (date, transactions) ->
+                        item {
+                            Row(modifier = Modifier.padding(horizontal = 4.dp)) {
+                                val groupTitle = formatToMonthAndYear(date)
+                                Text(text = groupTitle, style = Typography.titleMedium)
+                            }
+                        }
 
-                            if (state.showingContextMenu && state.selectedTransaction == transaction) {
-                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                    TransactionContextMenu(state, onEvent, navigateTo)
+                        items(items = transactions) { transaction ->
+                            Row(modifier = Modifier.padding(4.dp)) {
+                                when (transaction.type) {
+                                    TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
+                                        TransactionWithCategoryCard(transaction, state, onEvent)
+                                    }
+
+                                    TransactionType.TRANSFER -> {
+                                        TransferCard(transaction, state, onEvent)
+                                    }
+
+                                    TransactionType.CORRECTION -> {
+                                        CorrectionCard(transaction, state, onEvent)
+                                    }
+                                }
+
+                                if (state.showingContextMenu && state.selectedTransaction == transaction) {
+                                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                                        TransactionContextMenu(state, onEvent, navigateTo)
+                                    }
                                 }
                             }
                         }

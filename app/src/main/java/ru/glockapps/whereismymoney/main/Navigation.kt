@@ -118,7 +118,7 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
 
         composable<RoutingNames.CategoryTransactionsScreen> {
             val args = it.toRoute<RoutingNames.CategoryTransactionsScreen>()
-            TransactionsScreen(navController, categoryId = args.categoryId)
+            TransactionsScreen(navController, categoryId = args.categoryId, accountIds = args.accountIds.toSet())
         }
 
         composable<RoutingNames.CategoryPeriodTransactionsScreen> {
@@ -129,6 +129,7 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
                 dateFrom = LocalDate.ofEpochDay(args.dateFromEpochDay),
                 dateTo = LocalDate.ofEpochDay(args.dateToEpochDay),
                 accountIds = args.accountIds.toSet(),
+                showSubcategoryChart = args.showSubcategoryChart,
             )
         }
 

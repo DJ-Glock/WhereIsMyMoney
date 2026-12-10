@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,7 +77,6 @@ private val FallbackSliceColors = listOf(
 private val ChartSize = 260.dp
 private val RingWidth = 44.dp
 
-/** Tappable area in the middle of the donut (switches expenses / incomes) */
 private val CenterSize = ChartSize - RingWidth * 2 - 8.dp
 
 @Composable
@@ -97,7 +97,6 @@ fun StatisticsScreenContent(
     navigateTo: (RoutingNames) -> Unit,
 ) {
     val currencySymbol = state.settings.defaultCurrency.symbol
-    val categoriesAndAmounts = state.shownCategoriesAndAmounts
     val total = state.total
 
     val typeName = when (state.categoryType) {
@@ -158,97 +157,30 @@ fun StatisticsScreenContent(
                 )
             }
 
-            // selection is reset when user switches period or category type
-            var selectedIndex: Int? by remember(state.periodStart, state.periodEnd, state.categoryType) {
-                mutableStateOf(null)
-            }
-            val toggleSelection = { index: Int -> selectedIndex = if (selectedIndex == index) null else index }
-
-            val colors = categoriesAndAmounts.mapIndexed { index, (category, _) -> category.sliceColor(index) }
-            val pies = when {
-                // Empty gray ring, so that center (and switching to the other type) is still available
-                categoriesAndAmounts.isEmpty() -> listOf(Pie(data = 1.0, color = colorScheme.surfaceContainerHigh))
-
-                else -> categoriesAndAmounts.mapIndexed { index, (category, amount) ->
-                    Pie(
-                        label = category.name,
-                        data = amount,
-                        color = colors[index],
-                        selected = index == selectedIndex,
-                    )
-                }
-            }
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState()),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .padding(24.dp)
-                        .size(ChartSize),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PieChart(
-                        modifier = Modifier.fillMaxSize(),
-                        data = pies,
-                        onPieClick = { pie ->
-                            if (categoriesAndAmounts.isNotEmpty()) toggleSelection(pies.indexOf(pie))
-                        },
-                        selectedScale = 1.1f,
-                        spaceDegree = if (pies.size > 1) 1.5f else 0f,
-                        style = Pie.Style.Stroke(width = RingWidth),
-                        // Categories are listed below the chart, the built-in legend is not needed
-                        labelHelperProperties = LabelHelperProperties(enabled = false),
-                    )
-
-                    val selected = selectedIndex?.let { categoriesAndAmounts.getOrNull(it) }
-                    ChartCenter(
-                        categoryType = state.categoryType,
-                        title = when {
-                            selected != null -> selected.first.name
-
-                            categoriesAndAmounts.isEmpty() -> stringResource(
-                                when (state.categoryType) {
-                                    CategoryType.EXPENSE -> AppText.statistics_no_expenses
-                                    CategoryType.INCOME -> AppText.statistics_no_incomes
+            key(state.periodStart, state.periodEnd, state.categoryType) {
+                CategoryBreakdownChart(
+                    categoriesAndAmounts = state.shownCategoriesAndAmounts,
+                    categoryType = state.categoryType,
+                    title = typeName,
+                    currencySymbol = currencySymbol,
+                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    onCenterClick = { onEvent(StatisticsEvent.SwitchCategoryType) },
+                    onOpenTransactions = { category ->
+                        navigateTo(
+                            RoutingNames.CategoryPeriodTransactionsScreen(
+                                categoryId = category.id,
+                                dateFromEpochDay = state.periodStart.toEpochDay(),
+                                dateToEpochDay = state.periodEnd.toEpochDay(),
+                                accountIds = if (state.excludedAccountIds.isEmpty()) {
+                                    emptyList()
+                                } else {
+                                    state.selectedFilterAccountIds.toList()
                                 },
-                            )
-
-                            else -> typeName
-                        },
-                        amountText = PriceFormatter.formatPrice(selected?.second ?: total, currencySymbol),
-                        percentText = selected?.let { formatPercent(it.second, total) },
-                        onClick = { onEvent(StatisticsEvent.SwitchCategoryType) },
-                    )
-                }
-
-                categoriesAndAmounts.forEachIndexed { index, (category, amount) ->
-                    LegendRow(
-                        category = category,
-                        color = colors[index],
-                        amountText = PriceFormatter.formatPrice(amount, currencySymbol),
-                        percentText = formatPercent(amount, total),
-                        selected = index == selectedIndex,
-                        onClick = { toggleSelection(index) },
-                        onOpenTransactions = {
-                            navigateTo(
-                                RoutingNames.CategoryPeriodTransactionsScreen(
-                                    categoryId = category.id,
-                                    dateFromEpochDay = state.periodStart.toEpochDay(),
-                                    dateToEpochDay = state.periodEnd.toEpochDay(),
-                                    accountIds = if (state.excludedAccountIds.isEmpty()) {
-                                        emptyList()
-                                    } else {
-                                        state.selectedFilterAccountIds.toList()
-                                    },
-                                ),
-                            )
-                        },
-                    )
-                }
+                                showSubcategoryChart = true,
+                            ),
+                        )
+                    },
+                )
             }
         }
     }
@@ -283,20 +215,91 @@ private fun PeriodTypeMenu(periodType: StatisticsPeriodType, onSelect: (Statisti
     }
 }
 
-/** Middle of the donut: icon of the current type, selected category or total. Tap switches the type. */
+@Composable
+internal fun CategoryBreakdownChart(
+    categoriesAndAmounts: List<Pair<Category, Double>>,
+    categoryType: CategoryType,
+    title: String,
+    currencySymbol: String,
+    modifier: Modifier = Modifier,
+    onCenterClick: (() -> Unit)? = null,
+    onOpenTransactions: (Category) -> Unit,
+) {
+    var selectedIndex by remember(categoriesAndAmounts.map { it.first.id }) { mutableStateOf<Int?>(null) }
+    val toggleSelection = { index: Int -> selectedIndex = if (selectedIndex == index) null else index }
+    val colors = categoriesAndAmounts.mapIndexed { index, (category, _) -> category.sliceColor(index) }
+    val total = categoriesAndAmounts.sumOf { it.second }
+    val pies = if (categoriesAndAmounts.isEmpty()) {
+        // Keep the center available for switching category type when the statistics are empty.
+        listOf(Pie(data = 1.0, color = colorScheme.surfaceContainerHigh))
+    } else {
+        categoriesAndAmounts.mapIndexed { index, (category, amount) ->
+            Pie(label = category.name, data = amount, color = colors[index], selected = index == selectedIndex)
+        }
+    }
+
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier.padding(24.dp).size(ChartSize),
+            contentAlignment = Alignment.Center,
+        ) {
+            PieChart(
+                modifier = Modifier.fillMaxSize(),
+                data = pies,
+                onPieClick = { pie ->
+                    val index = pies.indexOf(pie)
+                    if (index in categoriesAndAmounts.indices) toggleSelection(index)
+                },
+                selectedScale = 1.1f,
+                spaceDegree = if (pies.size > 1) 1.5f else 0f,
+                style = Pie.Style.Stroke(width = RingWidth),
+                labelHelperProperties = LabelHelperProperties(enabled = false),
+            )
+
+            val selected = selectedIndex?.let { categoriesAndAmounts.getOrNull(it) }
+            ChartCenter(
+                categoryType = categoryType,
+                title = when {
+                    selected != null -> selected.first.name
+                    categoriesAndAmounts.isEmpty() -> stringResource(
+                        when (categoryType) {
+                            CategoryType.EXPENSE -> AppText.statistics_no_expenses
+                            CategoryType.INCOME -> AppText.statistics_no_incomes
+                        },
+                    )
+                    else -> title
+                },
+                amountText = PriceFormatter.formatPrice(selected?.second ?: total, currencySymbol),
+                percentText = selected?.let { formatPercent(it.second, total) },
+                onClick = onCenterClick,
+            )
+        }
+
+        categoriesAndAmounts.forEachIndexed { index, (category, amount) ->
+            LegendRow(
+                category = category,
+                color = colors[index],
+                amountText = PriceFormatter.formatPrice(amount, currencySymbol),
+                percentText = formatPercent(amount, total),
+                selected = index == selectedIndex,
+                onClick = { toggleSelection(index) },
+                onOpenTransactions = { onOpenTransactions(category) },
+            )
+        }
+    }
+}
+
 @Composable
 private fun ChartCenter(
     categoryType: CategoryType,
     title: String,
     amountText: String,
     percentText: String?,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
 ) {
+    val centerModifier = Modifier.size(CenterSize).clip(CircleShape)
     Column(
-        modifier = Modifier
-            .size(CenterSize)
-            .clip(CircleShape)
-            .clickable(onClick = onClick)
+        modifier = (if (onClick == null) centerModifier else centerModifier.clickable(onClick = onClick))
             .padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
@@ -382,7 +385,7 @@ private fun LegendRow(
         IconButton(onClick = onOpenTransactions) {
             Icon(
                 painter = painterResource(AppIcon.ic_btn_right),
-                contentDescription = "",
+                contentDescription = stringResource(AppText.statistics_open_category_transactions, category.name),
                 modifier = Modifier.size(24.dp),
                 tint = colorScheme.primary,
             )

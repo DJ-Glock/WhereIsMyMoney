@@ -4,6 +4,13 @@ import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import java.time.LocalDate
+import java.util.Currency
+
+data class SubcategoryBreakdown(
+    val category: Category,
+    val amounts: List<Pair<Category, Double>>,
+    val currency: Currency,
+)
 
 data class TransactionsState(
     val transactions: List<Transaction> = emptyList(),
@@ -32,6 +39,7 @@ data class TransactionsState(
     val selectedTransaction: Transaction? = null,
     val showingContextMenu: Boolean = false,
     val removingTransaction: Boolean = false,
+    val subcategoryBreakdown: SubcategoryBreakdown? = null,
 ) {
     fun getAccount(id: Int): Account =
         accounts.firstOrNull { it.id == id } ?: Account()
@@ -52,6 +60,7 @@ data class TransactionsState(
         get() = filterCategories.any { it.id in excludedCategoryIds } ||
             filterAccounts.any { it.id in excludedAccountIds }
 
-    val groupedTransactions: Map<LocalDate, List<Transaction>> =
+    val groupedTransactions: Map<LocalDate, List<Transaction>> by lazy {
         transactions.sortedByDescending { it.creationTime }.groupBy { it.creationDate.withDayOfMonth(1) }
+    }
 }
