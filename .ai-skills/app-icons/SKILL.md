@@ -14,7 +14,7 @@ Icons are Android VectorDrawable files in `app/src/main/res/drawable`.
 - Transparent background: no background shape, the app draws its own colored circle behind account icons.
 - Style: flat, colorful, Material palette colors, 2-3 tones of one color for light and shade, no gradients.
 - Keep the shapes readable at 36dp: the icon is shown that small inside a 54dp circle on the accounts screen.
-- Text in logos (e.g. AMERICAN EXPRESS) is drawn with paths; letters as strokes in a fixed cell,
+- Draw text in logos with paths, using strokes in a fixed cell for each letter,
   each letter clipped by its cell (`clip-path`), so diagonal strokes end flat on the baseline.
 
 Names: account icons are `ic_acc_<name>.xml`, numbered variants `ic_acc_<name>1`, `ic_acc_<name>2`...
