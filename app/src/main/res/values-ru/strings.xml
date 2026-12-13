@@ -149,6 +149,7 @@
     <string name="statistics_no_subcategory_amounts">По текущим фильтрам нет сумм для разбивки по подкатегориям.</string>
     <string name="statistics_all_category_transactions">Все операции категории</string>
     <string name="settings">Настройки</string>
+    <string name="settings_version">Версия: %1$s</string>
     <string name="more">Ещё</string>
     <string name="settings_default_currency">Основная валюта</string>
     <string name="settings_fx_rates_updated">Курсы валют обновлены</string>

@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import de.raphaelebner.roomdatabasebackup.core.RoomBackup
+import ru.glockapps.whereismymoney.BuildConfig
 import ru.glockapps.whereismymoney.common.composable.BasicButton
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelector
@@ -95,6 +96,7 @@ fun SettingsScreenContent(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .verticalScroll(rememberScrollState()),
             ) {
                 Card(
@@ -151,6 +153,13 @@ fun SettingsScreenContent(
                     }
                 }
             }
+
+            Text(
+                text = stringResource(AppText.settings_version, BuildConfig.VERSION_NAME),
+                style = Typography.bodySmall,
+                color = colorScheme.onSurfaceVariant,
+                modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp),
+            )
         }
     }
 }
