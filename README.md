@@ -14,7 +14,7 @@ All trademarks belong to their respective owners.
 
 ## AI usage
 All icons in WhereIsMyMoney were generated with the help of two AI tools, Claude and ChatGPT.
-Most of the code was initially written manually. However, due to lack of free time, in September 2026 I started using AI tools to add new features and fix old bugs.
+Most of the code was initially written manually. However, due to lack of free time, in November 2026 I started using AI tools to add new features and fix old bugs.
 
 ## License
 
