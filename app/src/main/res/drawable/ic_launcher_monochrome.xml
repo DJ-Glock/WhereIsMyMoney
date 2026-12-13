@@ -1,20 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Single color silhouette for themed icons (Android 13+): the system tints it -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <!-- Same position as in ic_launcher_foreground -->
-  <group android:translateX="2" android:translateY="-5">
-    <!-- Banknotes fan -->
-    <group android:translateX="48" android:translateY="52" android:rotation="-18">
-      <path android:fillColor="#000000" android:pathData="M-18,-10h36v20h-36z" />
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.88"
+        android:scaleY="0.88"
+        android:translateX="1"
+        android:translateY="1.5">
+        <!-- Transparent gaps keep the layers distinct under the launcher tint. -->
+        <path android:fillColor="#000000"
+            android:pathData="M25,40 L50,27 Q52,26 53,28 L54,30 Z M31,40 L56,32 V35 Q56,38 59,40 Z" />
+        <path android:fillColor="#000000" android:fillType="evenOdd"
+            android:pathData="M27,43 H62 Q64,43 64,45 V55 Q59,56 56,59 Q35,55 34,65 H27 Q25,65 25,63 V45 Q25,43 27,43 Z
+                M37,52 A5,5 0,1 0,47 52 A5,5 0,1 0,37 52 Z
+                M29,52 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0 Z
+                M53,52 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0 Z" />
+
+        <!-- Question mark -->
+        <path android:strokeColor="#000000" android:strokeWidth="6.2" android:strokeLineCap="round"
+            android:pathData="M61.5,33 C62.5,24 78.5,24 78.5,33 C78.5,40 69.5,39 69.5,45" />
+        <path android:fillColor="#000000"
+            android:pathData="M66.1,53 a3.4,3.4 0,1 0,6.8 0 a3.4,3.4 0,1 0,-6.8 0 Z" />
+
+        <!-- Coin stack -->
+        <path android:fillColor="#000000"
+            android:pathData="M37,64 C37,61 46,60 54,61.5 Q52.7,64 52.4,67 C44,68 37,66.5 37,64 Z
+                M37,68 Q43,70.5 52.4,69.5 L53,73 Q37,74 37,70 Z
+                M37,74 Q43,76.5 54,75.4 Q55,77.4 57,79 Q37,81 37,76 Z" />
+
+        <!-- Dollar cutout -->
+        <path android:fillColor="#000000" android:fillType="evenOdd"
+            android:pathData="M55,69 A11,11 0,1 0,77 69 A11,11 0,1 0,55 69 Z
+                M64.6,61.5 H67.4 V63.5 H70 V66 H65 C63.6,66 63.6,67.7 65,67.7 H67
+                C72,67.7 72,74 67.4,74.5 V76.5 H64.6 V74.5 H62 V72 H67
+                C68.4,72 68.4,70.3 67,70.3 H65 C60,70.3 60,64 64.6,63.5 Z" />
     </group>
-    <group android:translateX="48" android:translateY="52" android:rotation="18">
-      <path android:fillColor="#000000" android:pathData="M-18,-10h36v20h-36z" />
-    </group>
-    <!-- Coin stack -->
-    <path android:fillColor="#000000" android:pathData="M56,66v13a10,3.8 0 0,0 20,0v-13a10,3.8 0 1,0 -20,0z" />
-  </group>
 </vector>

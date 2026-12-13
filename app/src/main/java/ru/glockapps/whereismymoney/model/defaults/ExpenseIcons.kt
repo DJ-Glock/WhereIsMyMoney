@@ -40,7 +40,8 @@ object ExpenseIcons {
         // Smoking
         "ic_exp_hookah",
         "ic_exp_smoking_rooms",
-        "ic_exp_vaping_rooms",
+        "ic_exp_vape",
+        "ic_exp_cigarettes",
 
         // Kitchen and cooking
         "ic_exp_kitchen",
@@ -128,7 +129,7 @@ object ExpenseIcons {
         "ic_exp_directions_subway",
         "ic_exp_subway",
         "ic_exp_subway_metro",
-        "ic_exp_tram",
+        "ic_exp_directions_tram",
         "ic_exp_funicular",
         "ic_exp_directions_boat",
         "ic_exp_motor_bike",
@@ -156,6 +157,7 @@ object ExpenseIcons {
         "ic_exp_clear_day",
         "ic_exp_umbrella",
         "ic_exp_weekend",
+        "ic_exp_workdays",
 
         // Home and furniture
         "ic_exp_home",
@@ -168,6 +170,7 @@ object ExpenseIcons {
         "ic_exp_sofa",
         "ic_exp_wardrobe",
         "ic_exp_dresser",
+        "ic_exp_desk",
         "ic_exp_wall_art",
         "ic_exp_pictures",
         "ic_exp_paint_picture",
@@ -187,6 +190,7 @@ object ExpenseIcons {
         "ic_exp_electrical_services",
         "ic_exp_ac_unit",
         "ic_exp_wifi",
+        "ic_exp_wifi_alt",
         "ic_exp_sim_card",
 
         // Repair and construction
@@ -297,5 +301,6 @@ object ExpenseIcons {
         "ic_exp_bar_chart",
         "ic_exp_trending_up",
         "ic_exp_work",
+        "ic_exp_work_alt",
     )
 }

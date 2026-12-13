@@ -12,6 +12,7 @@ object IncomeIcons {
         "ic_inc_exchange_rate",
         "ic_inc_exchanging",
         "ic_inc_office",
+        "ic_inc_office_alt",
         "ic_inc_salary",
         "ic_inc_suitcase",
         "ic_inc_wrench",
