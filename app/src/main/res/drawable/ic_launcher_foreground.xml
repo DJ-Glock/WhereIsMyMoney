@@ -1,32 +1,71 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Fan of banknotes and a coin stack. Content stays inside the adaptive icon safe zone -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-  <!-- Shifted so that the composition is centered -->
-  <group android:translateX="2" android:translateY="-5">
-    <!-- Banknotes fan: back to front -->
-    <group android:translateX="48" android:translateY="52" android:rotation="-18">
-      <path android:fillColor="#2E7D32" android:strokeColor="#1B5E20" android:strokeWidth="1" android:pathData="M-18,-10h36v20h-36z" />
-      <path android:strokeColor="#A5D6A7" android:strokeWidth="1" android:pathData="M-15.5,-7.5h31v15h-31z" />
+
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.88"
+        android:scaleY="0.88"
+        android:translateX="1"
+        android:translateY="1.5">
+        <!-- Fanned banknotes -->
+        <group android:rotation="-28" android:pivotX="44" android:pivotY="51">
+            <path android:fillColor="#00695C"
+                android:pathData="M30,34 H60 Q62,34 62,36 V55 H28 V36 Q28,34 30,34 Z" />
+            <path android:fillColor="#55DCA2"
+                android:pathData="M30,34 H60 Q62,34 62,36 V39 H28 V36 Q28,34 30,34 Z" />
+            <path android:fillColor="#B9F6CA"
+                android:pathData="M31,36 H59 V37.5 H31 Z" />
+        </group>
+        <group android:rotation="-14" android:pivotX="44" android:pivotY="51">
+            <path android:fillColor="#00856D"
+                android:pathData="M28,38 H61 Q63,38 63,40 V60 H26 V40 Q26,38 28,38 Z" />
+            <path android:fillColor="#76E5A3"
+                android:pathData="M28,38 H61 Q63,38 63,40 V42 H26 V40 Q26,38 28,38 Z" />
+        </group>
+        <path android:fillColor="#005D54"
+            android:pathData="M27,44 H62 Q64,44 64,46 V65 Q64,67 62,67 H27 Q25,67 25,65 V46 Q25,44 27,44 Z" />
+        <path android:fillColor="#00AC78"
+            android:pathData="M27,43 H62 Q64,43 64,45 V63 Q64,65 62,65 H27 Q25,65 25,63 V45 Q25,43 27,43 Z" />
+        <path android:fillColor="#A5F3B4"
+            android:pathData="M32,46 H57 Q57,50 61,50 V58 Q57,58 57,62 H32 Q32,58 28,58 V50 Q32,50 32,46 Z" />
+        <path android:fillColor="#008565"
+            android:pathData="M37,54 A7,7 0,1 0,51 54 A7,7 0,1 0,37 54 Z M30.5,54 a1.6,1.6 0,1 0,3.2 0 a1.6,1.6 0,1 0,-3.2 0 M54.5,54 a1.6,1.6 0,1 0,3.2 0 a1.6,1.6 0,1 0,-3.2 0" />
+        <path android:strokeColor="#E0FFE2" android:strokeWidth="1.7" android:strokeLineCap="round"
+            android:pathData="M46.1,50.9 H43.3 C40.5,50.9 40.5,54 43.3,54 H44.7 C47.5,54 47.5,57.1 44.7,57.1 H41.9 M44,49.5 V50.9 M44,57.1 V58.5" />
+
+        <!-- Question mark -->
+        <group android:translateX="-0.5" android:translateY="-2">
+            <path android:strokeColor="#0B448C" android:strokeWidth="6.6" android:strokeLineCap="round"
+                android:pathData="M62,37 C63,28 79,28 79,37 C79,44 70,43 70,49" />
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="6.2" android:strokeLineCap="round"
+                android:pathData="M62,35 C63,26 79,26 79,35 C79,42 70,41 70,47" />
+            <path android:fillColor="#0B448C" android:pathData="M66.6,57 A3.4,3.4 0,1 0,73.4 57 A3.4,3.4 0,1 0,66.6 57 Z" />
+            <path android:fillColor="#FFFFFF" android:pathData="M66.6,55 A3.4,3.4 0,1 0,73.4 55 A3.4,3.4 0,1 0,66.6 55 Z" />
+        </group>
+
+        <!-- Stacked coins -->
+        <path android:fillColor="#C76A04"
+            android:pathData="M37,63 H60 V75 A11.5,4 0,0 1,37 75 Z" />
+        <path android:fillColor="#FFB300"
+            android:pathData="M37,63 H60 V66 A11.5,3.8 0,0 1,37 66 Z M37,68 A11.5,3.8 0,0 0,60 68 V71 A11.5,3.8 0,0 1,37 71 Z M37,73 A11.5,3.8 0,0 0,60 73 V75 A11.5,3.8 0,0 1,37 75 Z" />
+        <path android:fillColor="#FFE082"
+            android:pathData="M37,63 A11.5,4 0,1 0,60 63 A11.5,4 0,1 0,37 63 Z" />
+        <path android:fillColor="#FFBF19"
+            android:pathData="M40,63 A8.5,2 0,1 0,57 63 A8.5,2 0,1 0,40 63 Z" />
+
+        <!-- Face of the front coin -->
+        <path android:fillColor="#D77806"
+            android:pathData="M54,70 A11.5,11.5 0,1 0,77 70 A11.5,11.5 0,1 0,54 70 Z" />
+        <path android:fillColor="#FFE082"
+            android:pathData="M55,68.5 A11,11 0,1 0,77 68.5 A11,11 0,1 0,55 68.5 Z" />
+        <path android:fillColor="#FFB820"
+            android:pathData="M57.5,68.5 A8.5,8.5 0,1 0,74.5 68.5 A8.5,8.5 0,1 0,57.5 68.5 Z" />
+        <path android:strokeColor="#A95A00" android:strokeWidth="2.2" android:strokeLineCap="round"
+            android:pathData="M68.8,64.5 H65 C61.5,64.5 61.5,68.5 65,68.5 H67 C70.5,68.5 70.5,72.5 67,72.5 H63.2 M66,62.9 V64.5 M66,72.5 V74.1" />
     </group>
-    <group android:translateX="48" android:translateY="52" android:rotation="18">
-      <path android:fillColor="#388E3C" android:strokeColor="#1B5E20" android:strokeWidth="1" android:pathData="M-18,-10h36v20h-36z" />
-      <path android:strokeColor="#A5D6A7" android:strokeWidth="1" android:pathData="M-15.5,-7.5h31v15h-31z" />
-    </group>
-    <group android:translateX="48" android:translateY="52">
-      <path android:fillColor="#43A047" android:strokeColor="#1B5E20" android:strokeWidth="1" android:pathData="M-18,-10h36v20h-36z" />
-      <path android:strokeColor="#C8E6C9" android:strokeWidth="1" android:pathData="M-15.5,-7.5h31v15h-31z" />
-      <path android:fillColor="#A5D6A7" android:pathData="M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0z" />
-    </group>
-    <!-- Coin stack: bottom to top -->
-    <path android:fillColor="#D99A00" android:pathData="M56,76v3a10,3.8 0 0,0 20,0v-3z" />
-    <path android:fillColor="#FFC93C" android:pathData="M56,76a10,3.8 0 1,0 20,0a10,3.8 0 1,0 -20,0z" />
-    <path android:fillColor="#D99A00" android:pathData="M56,71v3a10,3.8 0 0,0 20,0v-3z" />
-    <path android:fillColor="#FFC93C" android:pathData="M56,71a10,3.8 0 1,0 20,0a10,3.8 0 1,0 -20,0z" />
-    <path android:fillColor="#D99A00" android:pathData="M56,66v3a10,3.8 0 0,0 20,0v-3z" />
-    <path android:fillColor="#FFC93C" android:pathData="M56,66a10,3.8 0 1,0 20,0a10,3.8 0 1,0 -20,0z" />
-  </group>
 </vector>
