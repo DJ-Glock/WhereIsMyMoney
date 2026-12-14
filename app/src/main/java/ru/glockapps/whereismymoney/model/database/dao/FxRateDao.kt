@@ -11,6 +11,7 @@ import java.time.LocalDate
 @Dao
 interface FxRateDao {
     /** Manual rates from FX_RATE_OVERRIDE replace the downloaded ones of the same currency pair */
+    /* 2440587.5 is the number of days between the Julian epoch and the Unix epoch. */
     @Query(
         """
         SELECT -O.ID AS ID, CAST(julianday('now') - 2440587.5 AS INTEGER) AS DATE, O.BASE_CCY, O.TARGET_CCY, O.RATE

@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.model.rest_api
+package ru.glockapps.whereismymoney.model.api
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
@@ -6,7 +6,6 @@ import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.Json
-import ru.glockapps.whereismymoney.model.rest_api.models.FxRatesData
 import java.time.LocalDate
 import java.util.logging.Logger
 import javax.inject.Inject
@@ -28,8 +27,19 @@ class FXRatesAPIClient @Inject constructor() : FxRatesApi {
             throw Error("Failed to get data from FXRates API: ${response.status} ${response.bodyAsText()}")
         }
 
-        val ratesData = json.decodeFromString<FxRatesData>(response.bodyAsText())
-        return ratesData.rates
+        val rates = mutableMapOf<String, Double>()
+        try {
+            json.decodeFromString<List<FxRateData>>(response.bodyAsText())
+                // Filter out cryptocurrencies
+                .filter { it.quote.length == 3 }
+                .forEach {
+                rates[it.quote] = it.rate
+            }
+        } catch (e: Exception) {
+            throw Error("Unable to serialize FxRates: ${e.localizedMessage}")
+        }
+
+        return rates
     }
 
     companion object {
@@ -37,6 +47,6 @@ class FXRatesAPIClient @Inject constructor() : FxRatesApi {
         private const val BASE_URL = "https://api.frankfurter.dev"
 
         private fun getRequestUrl(date: LocalDate, baseCurrency: String) =
-            "$BASE_URL/v1/$date?base=$baseCurrency"
+            "$BASE_URL/v2/rates?date=$date&base=$baseCurrency"
     }
 }

@@ -10,7 +10,7 @@ import org.junit.Test
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
-import ru.glockapps.whereismymoney.model.rest_api.FxRatesApi
+import ru.glockapps.whereismymoney.model.api.FxRatesApi
 import ru.glockapps.whereismymoney.testing.DatabaseTest
 import java.time.LocalDate
 import java.util.Currency

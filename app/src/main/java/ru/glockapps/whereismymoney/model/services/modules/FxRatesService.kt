@@ -4,8 +4,8 @@ import dagger.Binds
 import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
-import ru.glockapps.whereismymoney.model.rest_api.FXRatesAPIClient
-import ru.glockapps.whereismymoney.model.rest_api.FxRatesApi
+import ru.glockapps.whereismymoney.model.api.FXRatesAPIClient
+import ru.glockapps.whereismymoney.model.api.FxRatesApi
 
 @Suppress("Unused")
 @Module

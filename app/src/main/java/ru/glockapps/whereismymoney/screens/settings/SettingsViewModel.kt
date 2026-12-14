@@ -22,7 +22,7 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
-import ru.glockapps.whereismymoney.model.rest_api.FxRatesApi
+import ru.glockapps.whereismymoney.model.api.FxRatesApi
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.time.LocalDate
 import java.util.Currency
