@@ -1,4 +1,4 @@
-package ru.glockapps.whereismymoney.model.rest_api
+package ru.glockapps.whereismymoney.model.api
 
 import java.time.LocalDate
 

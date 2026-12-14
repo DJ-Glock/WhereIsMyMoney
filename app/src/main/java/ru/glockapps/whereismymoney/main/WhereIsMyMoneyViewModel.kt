@@ -23,8 +23,8 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toS
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
-import ru.glockapps.whereismymoney.model.rest_api.FXRatesAPIClient
-import ru.glockapps.whereismymoney.model.rest_api.FxRatesApi
+import ru.glockapps.whereismymoney.model.api.FXRatesAPIClient
+import ru.glockapps.whereismymoney.model.api.FxRatesApi
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -130,9 +130,14 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
      */
     suspend fun downloadFxRates(date: LocalDate, baseCurrency: Currency, fxRatesApi: FxRatesApi) {
         val fxRatesData = fxRatesApi.getRates(date, baseCurrency.currencyCode).toMutableMap()
-        val fxRates = fxRatesData.map {
-            val targetCcy = Currency.getInstance(it.key)
-            FxRate(date = date, baseCcy = baseCurrency, targetCcy = targetCcy, rate = it.value)
+        val fxRates = fxRatesData.mapNotNull {
+            try {
+                val targetCcy = Currency.getInstance(it.key)
+                FxRate(date = date, baseCcy = baseCurrency, targetCcy = targetCcy, rate = it.value)
+            } catch (e: Exception) {
+                logger.warning("Unable to parse FxRate $it: ${e.localizedMessage}")
+                null
+            }
         }
 
         val fxRatesInverted = fxRates.map {
