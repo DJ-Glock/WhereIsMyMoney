@@ -15,6 +15,8 @@ import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountViewMo
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountEvent
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountsViewModel
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
+import java.math.BigDecimal
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.string as AppText
 
@@ -52,9 +54,9 @@ class AccountViewModelsTest : DatabaseTest() {
 
         val account = allAccounts().single { it.id != 1 }
         assertEquals("Wallet", account.name)
-        assertEquals(150.5, account.initialBalance, 0.0)
-        assertEquals(150.5, account.balance, 0.0)
-        assertEquals(500.0, account.creditLimit, 0.0)
+        assertDecimalsEqual(BigDecimal("150.5"), account.initialBalance)
+        assertDecimalsEqual(BigDecimal("150.5"), account.balance)
+        assertDecimalsEqual(BigDecimal("500"), account.creditLimit)
         assertEquals("USD", account.currency.currencyCode)
         assertEquals(2, account.position)
     }
@@ -72,13 +74,13 @@ class AccountViewModelsTest : DatabaseTest() {
         advanceUntilIdle()
 
         val account = allAccounts().single()
-        assertEquals(1.5, account.balance, 0.0)
-        assertEquals(500.25, account.creditLimit, 0.0)
+        assertDecimalsEqual(BigDecimal("1.5"), account.balance)
+        assertDecimalsEqual(BigDecimal("500.25"), account.creditLimit)
     }
 
     @Test
     fun `editing account doesn't change its balance`() = dbTest {
-        insertAccount(id = 1, balance = 80.0)
+        insertAccount(id = 1, balance = BigDecimal("80"))
         val viewModel = AddEditAccountViewModel(db)
         keepCollecting(viewModel.state)
         viewModel.onEvent(AddEditAccountEvent.SetEditingAccount(1))
@@ -92,7 +94,7 @@ class AccountViewModelsTest : DatabaseTest() {
 
         val account = db.accountDao().selectAccountByIdOnce(1)
         assertEquals("Renamed", account.name)
-        assertEquals(80.0, account.balance, 0.0)
+        assertDecimalsEqual(BigDecimal("80"), account.balance)
     }
 
     @Test
@@ -220,20 +222,20 @@ class AccountViewModelsTest : DatabaseTest() {
 
     @Test
     fun `total balance converts currencies and skips hidden accounts`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
-        insertAccount(id = 2, balance = 50.0, currency = Currency.getInstance("USD"))
-        insertAccount(id = 3, balance = 1000.0, hidden = true)
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertAccount(id = 2, balance = BigDecimal("50"), currency = Currency.getInstance("USD"))
+        insertAccount(id = 3, balance = BigDecimal("1000"), hidden = true)
         db.fxRateDao().insert(
             ru.glockapps.whereismymoney.model.database.entities.FxRate(
                 baseCcy = Currency.getInstance("USD"),
                 targetCcy = Currency.getInstance("EUR"),
-                rate = 0.9,
+                rate = BigDecimal("0.9"),
             )
         )
         val viewModel = AccountsViewModel(db)
         keepCollecting(viewModel.state)
 
-        assertEquals(145.0, viewModel.state.value.totalBalance, 0.001)
+        assertDecimalsEqual(BigDecimal("145"), viewModel.state.value.totalBalance)
     }
 
     // endregion

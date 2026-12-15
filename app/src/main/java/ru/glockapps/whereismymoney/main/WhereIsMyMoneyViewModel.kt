@@ -2,6 +2,7 @@ package ru.glockapps.whereismymoney.main
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
@@ -16,15 +17,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import ru.glockapps.whereismymoney.common.ext.round
-import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.FX_RATE_MAX_DECIMALS
+import ru.glockapps.whereismymoney.common.ext.inverseRate
+import ru.glockapps.whereismymoney.common.ext.isPositive
+import ru.glockapps.whereismymoney.common.ext.isZero
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toSnackbarMessage
+import ru.glockapps.whereismymoney.model.api.FXRatesAPIClient
+import ru.glockapps.whereismymoney.model.api.FxRatesApi
+import ru.glockapps.whereismymoney.model.api.isBoundedApiRate
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
-import ru.glockapps.whereismymoney.model.api.FXRatesAPIClient
-import ru.glockapps.whereismymoney.model.api.FxRatesApi
 import java.time.Duration
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -33,7 +36,7 @@ import java.util.logging.Logger
 import javax.inject.Inject
 
 @HiltViewModel
-open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase) : ViewModel() {
+open class WhereIsMyMoneyViewModel @Inject constructor(private val appDatabase: AppDatabase) : ViewModel() {
     private val scheduledTransactionDao = appDatabase.scheduledTransactionDao()
     private val fxRateDao = appDatabase.fxRateDao()
     private val settingsDao = appDatabase.settingsDao()
@@ -109,46 +112,42 @@ open class WhereIsMyMoneyViewModel @Inject constructor(appDatabase: AppDatabase)
         removeOldFxRates()
     }
 
-    suspend fun getLatestFxRates() {
-        val settings = settingsDao.selectSettingsOnce()
-        val baseCurrency = settings.defaultCurrency
-        val previousDate = LocalDate.now().minusDays(1)
-        logger.info("Getting FX rates for $previousDate")
-        val ratesExist = fxRateDao.getFxRatesForDate(previousDate).isNotEmpty()
+    internal suspend fun getLatestFxRates(api: FxRatesApi? = null) {
+        val base = settingsDao.selectSettingsOnce().defaultCurrency
+        val date = LocalDate.now().minusDays(1)
+        if (fxRateDao.hasRates(date, base)) return
 
-        if (ratesExist) {
-            logger.info("FX rates for $previousDate are already in database.")
-        } else {
-            logger.info("No rates found for $previousDate, requesting data from FXRates API")
-            downloadFxRates(previousDate, baseCurrency, fxRatesApi)
+        val rates = downloadFxRates(date, base, api ?: fxRatesApi)
+        appDatabase.withTransaction {
+            // A currency change or another refresh may have finished while the request was in flight.
+            if (settingsDao.selectSettingsOnce().defaultCurrency != base || fxRateDao.hasRates(date, base)) {
+                return@withTransaction
+            }
+            fxRateDao.deleteForDate(date)
+            fxRateDao.insert(rates)
         }
     }
 
-    /**
-     * Requests rates of [baseCurrency] for [date] and replaces the rates stored for that date.
-     * Inverted rates (other currency -> base) are stored as well.
-     */
-    suspend fun downloadFxRates(date: LocalDate, baseCurrency: Currency, fxRatesApi: FxRatesApi) {
-        val fxRatesData = fxRatesApi.getRates(date, baseCurrency.currencyCode).toMutableMap()
-        val fxRates = fxRatesData.mapNotNull {
-            try {
-                val targetCcy = Currency.getInstance(it.key)
-                FxRate(date = date, baseCcy = baseCurrency, targetCcy = targetCcy, rate = it.value)
-            } catch (e: Exception) {
-                logger.warning("Unable to parse FxRate $it: ${e.localizedMessage}")
-                null
+    /** Fetch and validate before opening the write transaction. */
+    protected suspend fun downloadFxRates(date: LocalDate, baseCurrency: Currency, api: FxRatesApi): List<FxRate> {
+        val rates = buildList {
+            for ((code, value) in api.getRates(date, baseCurrency.currencyCode)) {
+                if (!value.isPositive() || !value.isBoundedApiRate()) continue
+                val target = try {
+                    Currency.getInstance(code)
+                } catch (_: IllegalArgumentException) {
+                    logger.warning("Ignoring unknown currency $code")
+                    continue
+                }
+                if (target == baseCurrency) continue
+                val inverse = value.inverseRate()
+                if (inverse.isZero()) continue
+                add(FxRate(date = date, baseCcy = baseCurrency, targetCcy = target, rate = value))
+                add(FxRate(date = date, baseCcy = target, targetCcy = baseCurrency, rate = inverse))
             }
         }
-
-        val fxRatesInverted = fxRates.map {
-            it.copy(baseCcy = it.targetCcy, targetCcy = it.baseCcy, rate = (1 / it.rate).round(FX_RATE_MAX_DECIMALS))
-        }
-
-        val allRates = fxRates.plus(fxRatesInverted)
-        logger.info("Received ${allRates.size} FX rates for $date. Saving them to database.")
-        // Rates of the previous base currency for this date are replaced
-        fxRateDao.delete(fxRateDao.getFxRatesForDate(date))
-        fxRateDao.insert(allRates)
+        check(rates.isNotEmpty()) { "No usable exchange rates for $baseCurrency on $date" }
+        return rates
     }
 
     suspend fun removeOldFxRates() {

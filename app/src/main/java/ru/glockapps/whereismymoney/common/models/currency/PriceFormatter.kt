@@ -1,8 +1,10 @@
 package ru.glockapps.whereismymoney.common.models.currency
 
 import android.icu.text.DecimalFormatSymbols
+import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.models.impl.CurrencyDropdownListItem
 import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
+import java.math.BigDecimal
 import java.util.Currency
 import java.util.Locale
 
@@ -28,13 +30,13 @@ object PriceFormatter {
     fun getCurrencyDropdownListItem(currencyCode: String): CurrencyDropdownListItem =
         dropdownCountryList().first { (it.value as Currency).currencyCode == currencyCode }
 
-    fun formatPrice(price: Double, symbol: String, locale: Locale = Locale.getDefault()): String {
-        val priceFormatted = String.format(locale = locale, "%,.2f", price)
+    fun formatPrice(price: BigDecimal, symbol: String, locale: Locale = Locale.getDefault()): String {
+        val priceFormatted = String.format(locale = locale, "%,.2f", price.round(MAX_DECIMAL_LENGTH))
         return addSymbol(priceFormatted, symbol, locale)
     }
 
-    fun addSymbol(price: String, symbol: String, locale: Locale = Locale.getDefault()): String {
-        return if (locale == Locale.US ||
+    fun addSymbol(price: String, symbol: String, locale: Locale = Locale.getDefault()): String =
+        if (locale == Locale.US ||
             locale == Locale.CANADA ||
             COUNTRIES_WITH_SYMBOL_BEFORE_PRICE.any { it == locale.country }
         ) {
@@ -43,7 +45,6 @@ object PriceFormatter {
         } else {
             "$price $symbol"
         }
-    }
 
     fun addThousandSeparators(inputPrice: String): String {
         val sign = if (inputPrice.startsWith("-")) "-" else ""

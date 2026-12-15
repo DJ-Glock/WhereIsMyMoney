@@ -1,5 +1,6 @@
 package ru.glockapps.whereismymoney.screens.scheduled
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
@@ -13,12 +14,16 @@ import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import ru.glockapps.whereismymoney.testing.assertDecimalMapsEqual
+import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.string as AppText
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ScheduledViewModelTest : DatabaseTest() {
 
     private lateinit var viewModel: ScheduledViewModel
@@ -35,7 +40,7 @@ class ScheduledViewModelTest : DatabaseTest() {
         interval: Int = 1,
         holidayStrategy: HolidayStrategy = HolidayStrategy.SAME_DAY,
     ): ScheduledTransaction {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         return insertScheduled(
             ScheduledTransaction(
@@ -43,7 +48,7 @@ class ScheduledViewModelTest : DatabaseTest() {
                 accountId = 1,
                 categoryId = 10,
                 type = TransactionType.EXPENSE,
-                sourceAmount = 40.0,
+                sourceAmount = BigDecimal("40"),
                 comment = "Rent",
                 plannedNextDate = date,
                 realNextDate = date,
@@ -51,7 +56,7 @@ class ScheduledViewModelTest : DatabaseTest() {
                 intervalType = intervalType,
                 holidayStrategy = holidayStrategy,
                 count = count,
-            )
+            ),
         )
     }
 
@@ -65,10 +70,10 @@ class ScheduledViewModelTest : DatabaseTest() {
         viewModel.onEvent(ScheduledEvent.AddTransaction(scheduled))
         advanceUntilIdle()
 
-        assertEquals(60.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("60"), balanceOf(1))
         val transaction = transactions().single()
         assertEquals(TransactionType.EXPENSE, transaction.type)
-        assertEquals(40.0, transaction.sourceAmount, 0.0)
+        assertDecimalsEqual(BigDecimal("40"), transaction.sourceAmount)
         assertEquals(10, transaction.categoryId)
         assertEquals(MONDAY, transaction.creationDate)
         assertEquals("Rent", transaction.comment)
@@ -81,7 +86,7 @@ class ScheduledViewModelTest : DatabaseTest() {
 
     @Test
     fun `confirming income credits the account`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 30, type = CategoryType.INCOME)
         val salary = insertScheduled(
             ScheduledTransaction(
@@ -89,41 +94,41 @@ class ScheduledViewModelTest : DatabaseTest() {
                 accountId = 1,
                 categoryId = 30,
                 type = TransactionType.INCOME,
-                sourceAmount = 1000.0,
+                sourceAmount = BigDecimal("1000"),
                 plannedNextDate = MONDAY,
-            )
+            ),
         )
         createViewModel()
 
         viewModel.onEvent(ScheduledEvent.AddTransaction(salary))
         advanceUntilIdle()
 
-        assertEquals(1100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("1100"), balanceOf(1))
     }
 
     @Test
     fun `confirming transfer to another currency credits the target amount`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
-        insertAccount(id = 2, balance = 0.0, currency = Currency.getInstance("USD"))
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertAccount(id = 2, balance = BigDecimal.ZERO, currency = Currency.getInstance("USD"))
         val transfer = insertScheduled(
             ScheduledTransaction(
                 id = 1,
                 accountId = 1,
                 targetAccountId = 2,
                 type = TransactionType.TRANSFER,
-                sourceAmount = 50.0,
-                targetAmount = 55.0,
+                sourceAmount = BigDecimal("50"),
+                targetAmount = BigDecimal("55"),
                 targetCurrency = Currency.getInstance("USD"),
                 plannedNextDate = MONDAY,
-            )
+            ),
         )
         createViewModel()
 
         viewModel.onEvent(ScheduledEvent.AddTransaction(transfer))
         advanceUntilIdle()
 
-        assertEquals(50.0, balanceOf(1), 0.0)
-        assertEquals(55.0, balanceOf(2), 0.0)
+        assertDecimalsEqual(BigDecimal("50"), balanceOf(1))
+        assertDecimalsEqual(BigDecimal("55"), balanceOf(2))
     }
 
     @Test
@@ -159,7 +164,7 @@ class ScheduledViewModelTest : DatabaseTest() {
         advanceUntilIdle()
 
         assertEquals(1, transactions().size)
-        assertEquals(60.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("60"), balanceOf(1))
     }
 
     @Test
@@ -187,7 +192,7 @@ class ScheduledViewModelTest : DatabaseTest() {
         viewModel.onEvent(ScheduledEvent.SkipTransaction(scheduled))
         advanceUntilIdle()
 
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
         assertTrue(transactions().isEmpty())
         assertEquals(MONDAY.plusMonths(1), scheduledTransactions().single().plannedNextDate)
     }
@@ -200,7 +205,7 @@ class ScheduledViewModelTest : DatabaseTest() {
         viewModel.onEvent(ScheduledEvent.SkipTransaction(scheduled))
         advanceUntilIdle()
 
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
         assertTrue(transactions().isEmpty())
         assertTrue(scheduledTransactions().isEmpty())
     }
@@ -294,7 +299,7 @@ class ScheduledViewModelTest : DatabaseTest() {
         advanceUntilIdle()
 
         assertTrue(scheduledTransactions().isEmpty())
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
     }
 
     // region Calendar
@@ -335,9 +340,9 @@ class ScheduledViewModelTest : DatabaseTest() {
 
     @Test
     fun `forecast starts from the balance of active accounts that are not hidden`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
-        insertAccount(id = 2, balance = 1000.0, hidden = true)
-        val archived = insertAccount(id = 3, balance = 50.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertAccount(id = 2, balance = BigDecimal("1000"), hidden = true)
+        val archived = insertAccount(id = 3, balance = BigDecimal("50"))
         db.accountDao().update(archived.copy(closeTime = LocalDateTime.now()))
         insertCategory(id = 10)
         val firstDay = YearMonth.now().atDay(1)
@@ -346,28 +351,28 @@ class ScheduledViewModelTest : DatabaseTest() {
                 id = 1,
                 accountId = 1,
                 categoryId = 10,
-                sourceAmount = 40.0,
+                sourceAmount = BigDecimal("40"),
                 plannedNextDate = firstDay,
                 realNextDate = firstDay,
                 intervalType = IntervalType.MONTH,
-            )
+            ),
         )
         createViewModel()
 
         val currentMonth = viewModel.state.value.calendar
-        assertEquals(40.0, currentMonth.expense, 0.0)
-        assertEquals(60.0, currentMonth.forecastBalance, 0.0)
-        assertEquals(mapOf(firstDay to -40.0), currentMonth.dayTotals)
+        assertDecimalsEqual(BigDecimal("40"), currentMonth.expense)
+        assertDecimalsEqual(BigDecimal("60"), currentMonth.forecastBalance)
+        assertDecimalMapsEqual(mapOf(firstDay to -BigDecimal("40")), currentMonth.dayTotals)
 
         viewModel.onEvent(ScheduledEvent.NextMonth)
         advanceUntilIdle()
-        assertEquals(20.0, viewModel.state.value.calendar.forecastBalance, 0.0)
+        assertDecimalsEqual(BigDecimal("20"), viewModel.state.value.calendar.forecastBalance)
     }
 
     @Test
     fun `calendar and forecast count only visible accounts, transfers by their visible side`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
-        insertAccount(id = 2, balance = 1000.0, hidden = true)
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertAccount(id = 2, balance = BigDecimal("1000"), hidden = true)
         insertCategory(id = 10, type = CategoryType.INCOME)
         val firstDay = YearMonth.now().atDay(1)
         // Income of the hidden account is not counted
@@ -377,11 +382,11 @@ class ScheduledViewModelTest : DatabaseTest() {
                 accountId = 2,
                 categoryId = 10,
                 type = TransactionType.INCOME,
-                sourceAmount = 500.0,
+                sourceAmount = BigDecimal("500"),
                 plannedNextDate = firstDay,
                 realNextDate = firstDay,
                 count = 1,
-            )
+            ),
         )
         // Transfer to the hidden account lowers the visible balance
         insertScheduled(
@@ -390,19 +395,19 @@ class ScheduledViewModelTest : DatabaseTest() {
                 accountId = 1,
                 targetAccountId = 2,
                 type = TransactionType.TRANSFER,
-                sourceAmount = 30.0,
-                targetAmount = 30.0,
+                sourceAmount = BigDecimal("30"),
+                targetAmount = BigDecimal("30"),
                 plannedNextDate = firstDay,
                 realNextDate = firstDay,
                 count = 1,
-            )
+            ),
         )
         createViewModel()
 
         val calendar = viewModel.state.value.calendar
-        assertEquals(0.0, calendar.income, 0.0)
+        assertDecimalsEqual(BigDecimal.ZERO, calendar.income)
         assertTrue(calendar.dayTotals.isEmpty())
-        assertEquals(70.0, calendar.forecastBalance, 0.0)
+        assertDecimalsEqual(BigDecimal("70"), calendar.forecastBalance)
     }
 
     @Test

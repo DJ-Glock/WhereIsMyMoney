@@ -10,6 +10,8 @@ import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
+import java.math.BigDecimal
 import ru.glockapps.whereismymoney.R.string as AppText
 
 class AddEditCategoryViewModelTest : DatabaseTest() {
@@ -84,16 +86,16 @@ class AddEditCategoryViewModelTest : DatabaseTest() {
 
     @Test
     fun `removing parent removes its subcategories with their transactions`() = dbTest {
-        insertAccount(id = 1, balance = 70.0)
+        insertAccount(id = 1, balance = BigDecimal("70"))
         val parent = insertCategory(id = 10)
         insertCategory(id = 11, parentCategoryId = 10)
         val archivedChild = insertCategory(id = 12, parentCategoryId = 10)
         db.categoryDao().update(archivedChild.copy(archived = true))
         insertCategory(id = 20)
-        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 10.0))
-        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = 10.0))
-        insertTransaction(Transaction(id = 3, accountId = 1, categoryId = 12, sourceAmount = 10.0))
-        insertTransaction(Transaction(id = 4, accountId = 1, categoryId = 20, sourceAmount = 10.0))
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("10")))
+        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = BigDecimal("10")))
+        insertTransaction(Transaction(id = 3, accountId = 1, categoryId = 12, sourceAmount = BigDecimal("10")))
+        insertTransaction(Transaction(id = 4, accountId = 1, categoryId = 20, sourceAmount = BigDecimal("10")))
         insertScheduled(ScheduledTransaction(id = 1, accountId = 1, categoryId = 11))
         createViewModel()
 
@@ -103,7 +105,7 @@ class AddEditCategoryViewModelTest : DatabaseTest() {
         assertEquals(listOf(20), allCategories().map { it.id })
         assertEquals(listOf(4), transactions().map { it.id })
         assertTrue(scheduledTransactions().isEmpty())
-        assertEquals(70.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("70"), balanceOf(1))
     }
 
     @Test

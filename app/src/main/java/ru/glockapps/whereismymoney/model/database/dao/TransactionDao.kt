@@ -8,6 +8,7 @@ import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import java.math.BigDecimal
 import java.time.LocalDate
 
 @Dao
@@ -38,11 +39,7 @@ interface TransactionDao {
         AND (ACCOUNT_ID = :accountId OR TARGET_ACCOUNT_ID = :accountId)
     """,
     )
-    fun selectAccountTransactions(
-        accountId: Int,
-        dateFrom: LocalDate?,
-        dateTo: LocalDate?,
-    ): Flow<List<Transaction>>
+    fun selectAccountTransactions(accountId: Int, dateFrom: LocalDate?, dateTo: LocalDate?): Flow<List<Transaction>>
 
     @Query(
         """
@@ -72,8 +69,8 @@ interface TransactionDao {
         LEFT JOIN ACCOUNT A ON A.ID = T.ACCOUNT_ID
         LEFT JOIN ACCOUNT TA ON TA.ID = T.TARGET_ACCOUNT_ID
         WHERE (
-            CAST(T.TARGET_AMOUNT AS TEXT) LIKE :pattern ESCAPE '\'
-            OR CAST(T.SOURCE_AMOUNT AS TEXT) LIKE :pattern ESCAPE '\'
+            T.TARGET_AMOUNT LIKE :pattern ESCAPE '\'
+            OR T.SOURCE_AMOUNT LIKE :pattern ESCAPE '\'
             OR LOWER(T.COMMENT) LIKE :pattern ESCAPE '\'
             OR LOWER(C.NAME) LIKE :pattern ESCAPE '\'
             OR LOWER(A.NAME) LIKE :pattern ESCAPE '\'
@@ -121,7 +118,7 @@ interface TransactionDao {
  * Call inside a database transaction together with the change of the transaction itself.
  */
 suspend fun AccountDao.applyToBalances(transaction: Transaction, sign: Int = 1) {
-    val amount = transaction.sourceAmount * sign
+    val amount = transaction.sourceAmount * sign.toBigDecimal()
     when (transaction.type) {
         TransactionType.INCOME, TransactionType.REFUND, TransactionType.CORRECTION ->
             changeBalance(transaction.accountId, amount)
@@ -130,7 +127,12 @@ suspend fun AccountDao.applyToBalances(transaction: Transaction, sign: Int = 1) 
 
         TransactionType.TRANSFER -> {
             changeBalance(transaction.accountId, -amount)
-            transaction.targetAccountId?.let { changeBalance(it, (transaction.targetAmount ?: 0.0) * sign) }
+            transaction.targetAccountId?.let {
+                changeBalance(
+                    it,
+                    (transaction.targetAmount ?: BigDecimal.ZERO) * sign.toBigDecimal(),
+                )
+            }
         }
     }
 }

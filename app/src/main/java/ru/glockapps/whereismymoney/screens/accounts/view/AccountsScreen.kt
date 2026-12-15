@@ -49,23 +49,26 @@ import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.swipe.ActionIcon
 import ru.glockapps.whereismymoney.common.composable.swipe.SwipeableItemWithActions
+import ru.glockapps.whereismymoney.common.ext.isNegative
+import ru.glockapps.whereismymoney.common.ext.isPositive
+import ru.glockapps.whereismymoney.common.ext.swapped
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.theme.Brown
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.DarkRed
 import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.Typography
-import ru.glockapps.whereismymoney.common.ext.swapped
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
-import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.main.getResourceId
+import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
@@ -131,7 +134,7 @@ fun AccountsScreenContent(
                         val accounts = (state.accounts[group] ?: emptyList()).sortedBy { it.position }
                         val balance = accounts.sumUpBalance(state.settings.defaultCurrency, state.fxRates)
                         val balanceText = PriceFormatter.formatPrice(balance, state.settings.defaultCurrency.symbol)
-                        val textColor = if (balance < 0) Color.Red else colorScheme.primary
+                        val textColor = if (balance.isNegative()) Color.Red else colorScheme.primary
 
                         Card(
                             modifier = Modifier
@@ -341,7 +344,7 @@ fun AccountsInGroup(
                     ),
                 colors = CardDefaults.elevatedCardColors(),
             ) {
-                val accountSwiped = account == state.swipedAccount
+                val accountSwiped = account.id == state.swipedAccount?.id
 
                 SwipeableItemWithActions(
                     modifier = Modifier.fillMaxHeight(),
@@ -451,7 +454,7 @@ fun AccountsInGroup(
                                         .size(24.dp)
                                         .clickable(
                                             onClick = {
-                                                val index = accounts.indexOf(account)
+                                                val index = accounts.indexOfFirst { it.id == account.id }
                                                 if (index > 0) {
                                                     val reordered = accounts.swapped(index, index - 1)
                                                     onEvent(AccountEvent.ReorderAccounts(reordered))
@@ -468,7 +471,7 @@ fun AccountsInGroup(
                                         .size(24.dp)
                                         .clickable(
                                             onClick = {
-                                                val index = accounts.indexOf(account)
+                                                val index = accounts.indexOfFirst { it.id == account.id }
                                                 if (index < accounts.lastIndex) {
                                                     val reordered = accounts.swapped(index, index + 1)
                                                     onEvent(AccountEvent.ReorderAccounts(reordered))
@@ -538,7 +541,7 @@ fun AccountsInGroup(
                             val symbol = account.currency.symbol
                             val accBalanceText = PriceFormatter.formatPrice(account.balance, symbol)
                             val balanceTextColor =
-                                if (account.balance < 0) DarkRed else colorScheme.primary
+                                if (account.balance.isNegative()) DarkRed else colorScheme.primary
 
                             Text(
                                 modifier = Modifier.fillMaxWidth(),
@@ -552,7 +555,7 @@ fun AccountsInGroup(
                             if (account.type == AccountType.CREDIT) {
                                 val creditLeft = account.creditLeft
                                 val creditLeftText = PriceFormatter.formatPrice(creditLeft, symbol)
-                                val creditColor = if (creditLeft > 0) DarkGreen else colorScheme.primary
+                                val creditColor = if (creditLeft.isPositive()) DarkGreen else colorScheme.primary
 
                                 Text(
                                     modifier = Modifier.fillMaxWidth(),
@@ -564,7 +567,7 @@ fun AccountsInGroup(
                             }
                         }
 
-                        if (state.showingContextMenu && account == state.selectedAccount) {
+                        if (state.showingContextMenu && account.id == state.selectedAccount?.id) {
                             Box(
                                 modifier = Modifier
                                     .wrapContentSize(Alignment.Center),
@@ -596,23 +599,23 @@ fun AccountsScreenPreview() {
                     ),
                     AccountGroup(2, "DB", 3, true) to listOf(
                         Account(
-                            2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 100.0, 200.0, 2500.0,
+                            2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, BigDecimal("100"), BigDecimal("200"), BigDecimal("2500"),
                             LocalDateTime.now(), null, false, 2, 4, "", 0,
                         ),
                     ),
                 ),
                 archivedAccounts = listOf(
                     Account(
-                        4, "DB MC old", Currency.getInstance("EUR"), AccountType.CREDIT, 0.0, -1000.0, 1000.0,
+                        4, "DB MC old", Currency.getInstance("EUR"), AccountType.CREDIT, BigDecimal.ZERO, -BigDecimal("1000"), BigDecimal("1000"),
                         LocalDateTime.now(), LocalDateTime.now(), false, 2, 5, "", 0,
                     ),
                     Account(
-                        5, "DB MC old 1", Currency.getInstance("EUR"), AccountType.CREDIT, 0.0, -1000.0, 1000.0,
+                        5, "DB MC old 1", Currency.getInstance("EUR"), AccountType.CREDIT, BigDecimal.ZERO, -BigDecimal("1000"), BigDecimal("1000"),
                         LocalDateTime.now(), LocalDateTime.now(), false, 2, 5, "", 0,
                     ),
                 ),
                 selectedAccount = Account(
-                    2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 0.0, 100.0, 2500.0,
+                    2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, BigDecimal.ZERO, BigDecimal("100"), BigDecimal("2500"),
                     LocalDateTime.now(), null, false, 2, 4, "", 0,
                 ),
                 showingContextMenu = false,

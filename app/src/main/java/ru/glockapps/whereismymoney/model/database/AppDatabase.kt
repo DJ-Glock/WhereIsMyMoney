@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import ru.glockapps.whereismymoney.model.database.converters.AccountTypeConverter
+import ru.glockapps.whereismymoney.model.database.converters.BigDecimalConverter
 import ru.glockapps.whereismymoney.model.database.converters.CategoryTypeConverter
 import ru.glockapps.whereismymoney.model.database.converters.CurrencyConverter
 import ru.glockapps.whereismymoney.model.database.converters.HolidayStrategyConverter
@@ -42,7 +43,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
         ScheduledTransaction::class,
         Transaction::class,
     ],
-    version = 7,
+    version = 9,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -54,6 +55,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
 )
 @TypeConverters(
     AccountTypeConverter::class,
+    BigDecimalConverter::class,
     CategoryTypeConverter::class,
     CurrencyConverter::class,
     IntervalTypeConverter::class,

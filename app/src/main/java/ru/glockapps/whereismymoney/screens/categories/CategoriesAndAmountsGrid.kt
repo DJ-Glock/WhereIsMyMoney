@@ -49,12 +49,13 @@ import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import java.math.BigDecimal
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 fun CategoriesAndAmountsGrid(
-    categoriesAndAmounts: List<Map.Entry<Category, Double>>,
+    categoriesAndAmounts: List<Map.Entry<Category, BigDecimal>>,
     editingMode: Boolean,
     currencySymbol: String,
     categoryType: CategoryType,

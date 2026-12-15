@@ -4,6 +4,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import java.math.BigDecimal
 import java.util.Currency
 
 @Entity(
@@ -14,5 +15,5 @@ data class FxRateOverride(
     @PrimaryKey(true) @ColumnInfo("ID") val id: Int = 0,
     @ColumnInfo("BASE_CCY") val baseCcy: Currency,
     @ColumnInfo("TARGET_CCY") val targetCcy: Currency,
-    @ColumnInfo("RATE") val rate: Double,
+    @ColumnInfo("RATE") val rate: BigDecimal,
 )

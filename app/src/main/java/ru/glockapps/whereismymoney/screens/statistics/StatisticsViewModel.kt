@@ -3,14 +3,17 @@ package ru.glockapps.whereismymoney.screens.statistics
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.getStartOfMonth
+import ru.glockapps.whereismymoney.common.ext.isPositive
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Category
@@ -26,6 +29,7 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
 
     private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()
+    private val summaryDispatcher = appDatabase.queryExecutor.asCoroutineDispatcher()
     private val settingsDao = appDatabase.settingsDao()
 
     private val selectedMonth = MutableStateFlow(LocalDate.now().getStartOfMonth())
@@ -85,10 +89,10 @@ class StatisticsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
                 includeArchived = true,
                 filterByAccounts = selectedAccountIds != null,
                 accountIds = selectedAccountIds.orEmpty(),
-            )
+            ).flowOn(summaryDispatcher)
                 .map { categoriesAndAmounts ->
                     categoriesAndAmounts
-                        .filter { it.value > 0.0 }
+                        .filter { it.value.isPositive() }
                         .toList()
                         .sortedByDescending { it.second }
                 }

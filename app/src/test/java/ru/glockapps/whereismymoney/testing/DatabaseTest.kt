@@ -23,6 +23,7 @@ import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
+import java.math.BigDecimal
 import java.util.Currency
 
 /**
@@ -67,7 +68,7 @@ abstract class DatabaseTest {
 
     protected suspend fun insertAccount(
         id: Int,
-        balance: Double = 0.0,
+        balance: BigDecimal = BigDecimal.ZERO,
         currency: Currency = DEFAULT_CURRENCY,
         groupId: Int = 0,
         position: Int = id,
@@ -83,7 +84,7 @@ abstract class DatabaseTest {
                 groupId = groupId,
                 position = position,
                 hidden = hidden,
-            )
+            ),
         )
         return db.accountDao().selectAccountByIdOnce(id)
     }
@@ -101,7 +102,7 @@ abstract class DatabaseTest {
                 type = type,
                 parentCategoryId = parentCategoryId,
                 position = position,
-            )
+            ),
         )
         return db.categoryDao().selectCategoryByIdOnce(id)
     }
@@ -116,11 +117,10 @@ abstract class DatabaseTest {
         return db.scheduledTransactionDao().selectTransactionByIdOnce(transaction.id)
     }
 
-    protected suspend fun balanceOf(accountId: Int): Double =
+    protected suspend fun balanceOf(accountId: Int): BigDecimal =
         db.accountDao().selectAccountByIdOnce(accountId).balance
 
-    protected suspend fun transactions(): List<Transaction> =
-        db.transactionDao().selectTransactions(null, null).first()
+    protected suspend fun transactions(): List<Transaction> = db.transactionDao().selectTransactions(null, null).first()
 
     protected suspend fun scheduledTransactions(): List<ScheduledTransaction> =
         db.scheduledTransactionDao().selectAllTransactions().first()

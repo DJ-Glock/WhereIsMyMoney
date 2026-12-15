@@ -72,10 +72,10 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import androidx.navigation.NavController
-import ru.glockapps.whereismymoney.main.navigateUpOnce
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelectorNoLabel
 import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
+import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
@@ -83,11 +83,11 @@ import ru.glockapps.whereismymoney.common.models.date.DateConverter.IS_24_HOURS_
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortTime
 import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
-import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.getResourceId
 import ru.glockapps.whereismymoney.main.getStringResourceId
+import ru.glockapps.whereismymoney.main.navigateUpOnce
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
@@ -107,6 +107,7 @@ import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.screens.categories.CategoriesPopup
+import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -898,7 +899,6 @@ fun CalculatorRow(
     }
 }
 
-
 @Composable
 fun AccountBox(account: Account? = null, focusManager: FocusManager, onEvent: () -> Unit) {
     Box(
@@ -1039,7 +1039,6 @@ fun CategoryBox(
         }
     }
 }
-
 
 @Composable
 fun BalanceBox(account: Account? = null, focusManager: FocusManager) {
@@ -1236,7 +1235,7 @@ fun AddTransactionScreenContentPreview() {
                 amount = "123456${DECIMAL_SEPARATOR}19",
                 transactionType = TransactionType.EXPENSE,
                 sourceAccount = Account(
-                    1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
+                    1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                     LocalDateTime.now(), null, false, 1, 2, DEFAULT_ACCOUNT_ICON_NAME, -35388679388135424,
                 ),
                 targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),

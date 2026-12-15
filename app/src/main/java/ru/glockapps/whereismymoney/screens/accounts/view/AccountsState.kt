@@ -6,6 +6,7 @@ import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
+import java.math.BigDecimal
 
 data class AccountsState(
     val accounts: Map<AccountGroup, List<Account>> = emptyMap(),
@@ -28,5 +29,5 @@ data class AccountsState(
     val archivedAccountsExist
         get() = archivedAccounts.isNotEmpty()
 
-    val totalBalance = accounts.values.flatten().sumUpBalance(settings.defaultCurrency, fxRates)
+    val totalBalance: BigDecimal = accounts.values.flatten().sumUpBalance(settings.defaultCurrency, fxRates)
 }

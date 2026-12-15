@@ -2,14 +2,23 @@ package ru.glockapps.whereismymoney.model.database.dao
 
 import androidx.room.Dao
 import androidx.room.Delete
+import androidx.room.Embedded
 import androidx.room.Insert
-import androidx.room.MapColumn
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import java.math.BigDecimal
 import java.time.LocalDate
+
+data class CategoryContribution(
+    @Embedded val category: Category,
+    val amount: BigDecimal?,
+    val conversion: BigDecimal?,
+    val refund: Boolean,
+)
 
 @Dao
 interface CategoryDao {
@@ -30,88 +39,50 @@ interface CategoryDao {
             )
         ),
 
-        BASE_CCY AS (SELECT DEFAULT_CURRENCY_CODE AS CODE FROM SETTINGS WHERE ID = 1),
-
-        PARENT_CATEGORIES AS (
-            SELECT ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
-            FROM
-            (
-                SELECT ID AS ID, SUM(CASE WHEN TYPE = 'REFUND' THEN -AMOUNT ELSE AMOUNT END) AS SUM
-                FROM (
-                    SELECT C.ID AS ID, T.TYPE AS TYPE,
-                           CASE WHEN T.SOURCE_CURRENCY = (SELECT CODE FROM BASE_CCY)
-                                THEN T.SOURCE_AMOUNT
-                                ELSE T.SOURCE_AMOUNT * (SELECT RATE FROM FX_RATES WHERE BASE_CCY = T.SOURCE_CURRENCY AND TARGET_CCY = (SELECT CODE FROM BASE_CCY))  END AS AMOUNT
-                    FROM CATEGORY C
-                    INNER JOIN TRANSACTIONS T
-                          ON C.ID = T.CATEGORY_ID
-                          AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
-                          AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
-                          AND (:filterByAccounts = 0 OR T.ACCOUNT_ID IN (:accountIds))
-                    WHERE 1=1
-                      AND PARENT_CATEGORY_ID IS NULL
-                      AND (C.ARCHIVED = 0 OR :includeArchived)
-                )
-                GROUP BY ID
-            )
-        ),
-
-        CHILD_CATEGORIES AS (
-            SELECT PARENT_CATEGORY_ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
-            FROM
-            (
-                SELECT PARENT_CATEGORY_ID, SUM(CASE WHEN TYPE = 'REFUND' THEN -AMOUNT ELSE AMOUNT END) AS SUM
-                FROM (
-                    SELECT C.PARENT_CATEGORY_ID AS PARENT_CATEGORY_ID, T.TYPE AS TYPE,
-                       CASE WHEN T.SOURCE_CURRENCY = (SELECT CODE FROM BASE_CCY)
-                            THEN T.SOURCE_AMOUNT
-                            ELSE T.SOURCE_AMOUNT * (SELECT RATE FROM FX_RATES WHERE BASE_CCY = T.SOURCE_CURRENCY AND TARGET_CCY = (SELECT CODE FROM BASE_CCY))  END AS AMOUNT
-                    FROM CATEGORY C
-                    INNER JOIN TRANSACTIONS T
-                          ON C.ID = T.CATEGORY_ID
-                          AND T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
-                          AND T.ACCOUNT_ID NOT IN (SELECT ID FROM ACCOUNT WHERE IS_HIDDEN = 1)
-                          AND (:filterByAccounts = 0 OR T.ACCOUNT_ID IN (:accountIds))
-                    WHERE 1=1
-                      AND PARENT_CATEGORY_ID IS NOT NULL
-                      AND (C.ARCHIVED = 0 OR :includeArchived)
-                )
-                GROUP BY PARENT_CATEGORY_ID
-            )
-        ),
-        ALL_CATEGORIES AS (
-                        SELECT ID, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
-                        FROM
-                        (
-                        SELECT P.ID, SUM
-                        FROM PARENT_CATEGORIES P
-                        UNION ALL
-                        SELECT C.PARENT_CATEGORY_ID, SUM
-                        FROM CHILD_CATEGORIES C
-                        )
-        ),
-        SUMMARY AS (
-            SELECT ID, SUM(SUM)  AS SUM
-            FROM ALL_CATEGORIES
-            GROUP BY ID
+        CONTRIBUTIONS AS (
+            SELECT COALESCE(C.PARENT_CATEGORY_ID, C.ID) AS PARENT_ID,
+                   T.SOURCE_AMOUNT AS amount, T.TYPE = 'REFUND' AS refund,
+                   CASE WHEN T.SOURCE_CURRENCY = S.DEFAULT_CURRENCY_CODE THEN '1'
+                        ELSE R.RATE END AS conversion
+            FROM TRANSACTIONS T
+            JOIN CATEGORY C ON C.ID = T.CATEGORY_ID
+            JOIN ACCOUNT A ON A.ID = T.ACCOUNT_ID AND A.IS_HIDDEN = 0
+            JOIN SETTINGS S ON S.ID = 1
+            LEFT JOIN FX_RATES R ON R.BASE_CCY = T.SOURCE_CURRENCY AND R.TARGET_CCY = S.DEFAULT_CURRENCY_CODE
+            WHERE T.CREATION_DATE BETWEEN :dateFrom AND :dateTo
+              AND (:filterByAccounts = 0 OR T.ACCOUNT_ID IN (:accountIds))
+              AND (C.ARCHIVED = 0 OR :includeArchived)
         )
-
-        SELECT C.*, CASE WHEN SUM IS NULL THEN 0 ELSE SUM END AS SUM
-        FROM CATEGORY C
-        LEFT JOIN SUMMARY S
-        ON C.ID = S.ID
-        WHERE 1=1
-        AND PARENT_CATEGORY_ID IS NULL
-        AND (C.ARCHIVED = 0 OR :includeArchived)
-    """
+        SELECT C.*, T.amount, T.conversion, COALESCE(T.refund, 0) AS refund
+        FROM CATEGORY C LEFT JOIN CONTRIBUTIONS T ON C.ID = T.PARENT_ID
+        WHERE C.PARENT_CATEGORY_ID IS NULL AND (C.ARCHIVED = 0 OR :includeArchived)
+        """
     )
+    fun selectContributions(
+        dateFrom: LocalDate,
+        dateTo: LocalDate,
+        includeArchived: Boolean,
+        filterByAccounts: Boolean,
+        accountIds: List<Int>,
+    ): Flow<List<CategoryContribution>>
+
+    // SQLite SUM and multiplication coerce decimal text to floating point.
     fun selectParentCategoriesWithSummary(
         dateFrom: LocalDate,
         dateTo: LocalDate,
         includeArchived: Boolean,
         filterByAccounts: Boolean = false,
         accountIds: List<Int> = emptyList(),
-    ): Flow<Map<Category, @MapColumn("SUM") Double>>
+    ): Flow<Map<Category, BigDecimal>> =
+        selectContributions(dateFrom, dateTo, includeArchived, filterByAccounts, accountIds)
+            .map { rows ->
+                rows.groupingBy { it.category }.fold(BigDecimal.ZERO) { total, row ->
+                    // Keep empty categories and skip foreign amounts without an applicable rate.
+                    if (row.amount == null || row.conversion == null) return@fold total
+                    val value = row.amount * row.conversion
+                    if (row.refund) total - value else total + value
+                }
+            }
 
     @Query("SELECT * FROM CATEGORY WHERE ARCHIVED = 0 AND PARENT_CATEGORY_ID IS NULL")
     fun selectActiveParentCategories(): Flow<List<Category>>

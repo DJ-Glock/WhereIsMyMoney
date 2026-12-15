@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import ru.glockapps.whereismymoney.common.ext.isPositive
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.dao.applyToBalances
@@ -24,13 +25,13 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.database.entities.sortedAccounts
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import java.math.BigDecimal
 import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
-class TransactionsViewModel @Inject constructor(
-    private val appDatabase: AppDatabase,
-) : WhereIsMyMoneyViewModel(appDatabase) {
+class TransactionsViewModel @Inject constructor(private val appDatabase: AppDatabase) :
+    WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()
@@ -43,6 +44,7 @@ class TransactionsViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     private val sourceAccountId = MutableStateFlow<Int?>(null)
     private val categoryId = MutableStateFlow<Int?>(null)
+
     /** Date range (inclusive): first = date from, second = date to. null = all time */
     private val period = MutableStateFlow<Pair<LocalDate, LocalDate>?>(null)
 
@@ -179,23 +181,23 @@ class TransactionsViewModel @Inject constructor(
         val visibleAccountIds = state.accounts.filterNot { it.hidden }.map { it.id }.toSet()
         val currency = settings.defaultCurrency
         val ratesToDefault = rates.filter { it.targetCcy == currency }.associateBy { it.baseCcy }
-        val amounts = mutableMapOf<Category, Double>()
+        val amounts = mutableMapOf<Category, BigDecimal>()
 
         for (transaction in state.transactions) {
             val child = children[transaction.categoryId] ?: continue
             if (transaction.accountId !in visibleAccountIds) continue
 
             val rate = if (transaction.sourceCurrency == currency) {
-                1.0
+                BigDecimal.ONE
             } else {
                 ratesToDefault[transaction.sourceCurrency]?.rate ?: continue
             }
             val amount = transaction.sourceAmount * rate
             val signedAmount = if (transaction.type == TransactionType.REFUND) -amount else amount
-            amounts[child] = amounts.getOrDefault(child, 0.0) + signedAmount
+            amounts[child] = amounts.getOrDefault(child, BigDecimal.ZERO) + signedAmount
         }
 
-        val positiveAmounts = amounts.toList().filter { it.second > 0.0 }.sortedByDescending { it.second }
+        val positiveAmounts = amounts.toList().filter { it.second.isPositive() }.sortedByDescending { it.second }
         state.copy(subcategoryBreakdown = SubcategoryBreakdown(parent, positiveAmounts, currency))
     }
 

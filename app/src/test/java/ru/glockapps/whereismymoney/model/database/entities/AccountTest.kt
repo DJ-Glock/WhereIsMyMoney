@@ -1,9 +1,10 @@
 package ru.glockapps.whereismymoney.model.database.entities
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.Currency
 
@@ -15,10 +16,10 @@ class AccountTest {
 
     @Test
     fun `credit left depends on the balance`() {
-        assertEquals(1000.0, Account(balance = 200.0, creditLimit = 1000.0).creditLeft, 0.0)
-        assertEquals(1000.0, Account(balance = 0.0, creditLimit = 1000.0).creditLeft, 0.0)
-        assertEquals(700.0, Account(balance = -300.0, creditLimit = 1000.0).creditLeft, 0.0)
-        assertEquals(0.0, Account(balance = -1200.0, creditLimit = 1000.0).creditLeft, 0.0)
+        assertDecimalsEqual(BigDecimal("1000"), Account(balance = BigDecimal("200"), creditLimit = BigDecimal("1000")).creditLeft)
+        assertDecimalsEqual(BigDecimal("1000"), Account(balance = BigDecimal.ZERO, creditLimit = BigDecimal("1000")).creditLeft)
+        assertDecimalsEqual(BigDecimal("700"), Account(balance = -BigDecimal("300"), creditLimit = BigDecimal("1000")).creditLeft)
+        assertDecimalsEqual(BigDecimal.ZERO, Account(balance = -BigDecimal("1200"), creditLimit = BigDecimal("1000")).creditLeft)
     }
 
     @Test
@@ -30,22 +31,22 @@ class AccountTest {
     @Test
     fun `total balance converts other currencies and skips hidden accounts`() {
         val accounts = listOf(
-            Account(currency = eur, balance = 100.0),
-            Account(currency = usd, balance = 50.0),
-            Account(currency = eur, balance = 1000.0, hidden = true),
+            Account(currency = eur, balance = BigDecimal("100")),
+            Account(currency = usd, balance = BigDecimal("50")),
+            Account(currency = eur, balance = BigDecimal("1000"), hidden = true),
         )
         val rates = listOf(
-            FxRate(baseCcy = eur, targetCcy = usd, rate = 1.1),
-            FxRate(baseCcy = usd, targetCcy = eur, rate = 0.9),
+            FxRate(baseCcy = eur, targetCcy = usd, rate = BigDecimal("1.1")),
+            FxRate(baseCcy = usd, targetCcy = eur, rate = BigDecimal("0.9")),
         )
 
-        assertEquals(145.0, accounts.sumUpBalance(eur, rates), 0.001)
+        assertDecimalsEqual(BigDecimal("145"), accounts.sumUpBalance(eur, rates))
     }
 
     @Test
     fun `missing exchange rate counts the balance one to one`() {
-        val accounts = listOf(Account(currency = gbp, balance = 10.0))
+        val accounts = listOf(Account(currency = gbp, balance = BigDecimal("10")))
 
-        assertEquals(10.0, accounts.sumUpBalance(eur, emptyList()), 0.0)
+        assertDecimalsEqual(BigDecimal("10"), accounts.sumUpBalance(eur, emptyList()))
     }
 }

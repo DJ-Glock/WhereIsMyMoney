@@ -20,6 +20,7 @@ import ru.glockapps.whereismymoney.model.database.entities.nextOccurrence
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
 import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -28,9 +29,8 @@ import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class ScheduledViewModel @Inject constructor(
-    private val appDatabase: AppDatabase,
-) : WhereIsMyMoneyViewModel(appDatabase) {
+class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabase) :
+    WhereIsMyMoneyViewModel(appDatabase) {
 
     private val accountDao = appDatabase.accountDao()
     private val categoryDao = appDatabase.categoryDao()
@@ -60,7 +60,7 @@ class ScheduledViewModel @Inject constructor(
         accounts,
         categories,
         transactions,
-        fxRates
+        fxRates,
     ) { state, accounts, categories, transactions, fxRates ->
         state.copy(accounts = accounts, categories = categories, transactions = transactions, fxRates = fxRates)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScheduledState())
@@ -148,7 +148,7 @@ class ScheduledViewModel @Inject constructor(
                                 val targetAccount = accountDao.selectAccountByIdOnce(targetAccountId)
                                 when (sourceAccount.currency == targetAccount.currency) {
                                     true -> scheduledTransaction.sourceAmount
-                                    false -> scheduledTransaction.targetAmount ?: 0.0
+                                    false -> scheduledTransaction.targetAmount ?: BigDecimal.ZERO
                                 }
                             }
                             ?: scheduledTransaction.targetAmount
@@ -165,7 +165,7 @@ class ScheduledViewModel @Inject constructor(
                             fxRate = scheduledTransaction.fxRate,
                             creationDate = scheduledTransaction.realNextDate,
                             creationTime = creationTime,
-                            comment = scheduledTransaction.comment
+                            comment = scheduledTransaction.comment,
                         )
 
                         transactionDao.insert(transaction)

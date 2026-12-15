@@ -4,10 +4,11 @@ import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import java.math.BigDecimal
 import java.time.LocalDate
 
 data class CategoriesState(
-    val categoriesAndAmounts: Map<Category, Double> = emptyMap(),
+    val categoriesAndAmounts: Map<Category, BigDecimal> = emptyMap(),
     val archivedCategories: List<Category> = emptyList(),
     val settings: Settings = Settings(1, false, PriceFormatter.DEFAULT_CURRENCY),
 
@@ -16,17 +17,17 @@ data class CategoriesState(
     val categoryType: CategoryType = CategoryType.EXPENSE,
     val selectedMonth: LocalDate = LocalDate.now().withDayOfMonth(1)
 ) {
-    val incomeCategoriesAndAmounts: Map<Category, Double>
+    val incomeCategoriesAndAmounts: Map<Category, BigDecimal>
         get() = categoriesAndAmounts.filter { it.key.type == CategoryType.INCOME }
 
-    val totalIncome: Double
-        get() = incomeCategoriesAndAmounts.values.sum()
+    val totalIncome: BigDecimal
+        get() = incomeCategoriesAndAmounts.values.sumOf { it }
 
-    val expenseCategoriesAndAmounts: Map<Category, Double>
+    val expenseCategoriesAndAmounts: Map<Category, BigDecimal>
         get() = categoriesAndAmounts.filter { it.key.type == CategoryType.EXPENSE }
 
-    val totalExpenses: Double
-        get() = expenseCategoriesAndAmounts.values.sum()
+    val totalExpenses: BigDecimal
+        get() = expenseCategoriesAndAmounts.values.sumOf { it }
 
     val archivedIncomeCategories: List<Category>
         get() = archivedCategories.filter { it.type == CategoryType.INCOME }

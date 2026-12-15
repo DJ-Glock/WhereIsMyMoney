@@ -53,8 +53,10 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelector
 import ru.glockapps.whereismymoney.common.composable.NumericTextField
 import ru.glockapps.whereismymoney.common.ext.fractionLength
-import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
+import ru.glockapps.whereismymoney.common.ext.inverseRate
+import ru.glockapps.whereismymoney.common.ext.isBoundedDecimalInput
 import ru.glockapps.whereismymoney.common.ext.toFxRateString
+import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.FX_RATE_MAX_DECIMALS
 import ru.glockapps.whereismymoney.common.models.impl.CurrencyDropdownListItem
@@ -63,6 +65,7 @@ import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.common.ui.Constants.DEFAULT_MAX_NUMERIC_TEXT_FIELD_LENGTH
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
+import java.math.BigDecimal
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
@@ -158,7 +161,9 @@ fun SettingsScreenContent(
                 text = stringResource(AppText.settings_version, BuildConfig.VERSION_NAME),
                 style = Typography.bodySmall,
                 color = colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(vertical = 12.dp),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(vertical = 12.dp),
             )
         }
     }
@@ -271,9 +276,11 @@ private fun FxRateOverrideRateEditor(draft: FxRateOverrideDraft, onEvent: (Setti
             TextField(
                 value = rateValue,
                 onValueChange = {
-                    val text = it.text.withoutForbiddenChars()
-                    if (text.fractionLength() <= FX_RATE_MAX_DECIMALS) {
-                        rateValue = it.copy(text = text.take(DEFAULT_MAX_NUMERIC_TEXT_FIELD_LENGTH))
+                    val text = it.text
+                    if (text.length <= DEFAULT_MAX_NUMERIC_TEXT_FIELD_LENGTH &&
+                        text.isBoundedDecimalInput() && text.fractionLength() <= FX_RATE_MAX_DECIMALS
+                    ) {
+                        rateValue = it.copy(text = text.withoutForbiddenChars())
                         onEvent(SettingsEvent.SetFxRateOverrideRate(rateValue.text))
                     }
                 },
@@ -349,8 +356,8 @@ fun SettingsScreenPreview() {
         SettingsScreenContent(
             state = SettingsState(
                 fxRateOverrides = listOf(
-                    FxRateOverride(id = 1, baseCcy = eur, targetCcy = usd, rate = 1 / 0.9),
-                    FxRateOverride(id = 2, baseCcy = usd, targetCcy = eur, rate = 0.9),
+                    FxRateOverride(id = 1, baseCcy = eur, targetCcy = usd, rate = BigDecimal("0.9").inverseRate()),
+                    FxRateOverride(id = 2, baseCcy = usd, targetCcy = eur, rate = BigDecimal("0.9")),
                 ),
                 fxRateOverrideDraft = FxRateOverrideDraft(
                     id = 2,
