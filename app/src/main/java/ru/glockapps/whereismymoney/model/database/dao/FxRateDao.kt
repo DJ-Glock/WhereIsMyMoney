@@ -7,6 +7,7 @@ import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import java.time.LocalDate
+import java.util.Currency
 
 @Dao
 interface FxRateDao {
@@ -24,9 +25,15 @@ interface FxRateDao {
         WHERE NOT EXISTS (
             SELECT 1 FROM FX_RATE_OVERRIDE O WHERE O.BASE_CCY = R.BASE_CCY AND O.TARGET_CCY = R.TARGET_CCY
         )
-    """
+    """,
     )
     fun getLatestFxRates(): Flow<List<FxRate>>
+
+    @Query("SELECT EXISTS(SELECT 1 FROM FX_RATE WHERE DATE = :date AND BASE_CCY = :base)")
+    suspend fun hasRates(date: LocalDate, base: Currency): Boolean
+
+    @Query("DELETE FROM FX_RATE WHERE DATE = :date")
+    suspend fun deleteForDate(date: LocalDate)
 
     @Query("SELECT * FROM FX_RATE WHERE DATE = :date")
     suspend fun getFxRatesForDate(date: LocalDate): List<FxRate>

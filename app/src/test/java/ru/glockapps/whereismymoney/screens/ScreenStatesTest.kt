@@ -18,6 +18,8 @@ import ru.glockapps.whereismymoney.screens.statistics.StatisticsPeriodType
 import ru.glockapps.whereismymoney.screens.statistics.StatisticsState
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionState
 import ru.glockapps.whereismymoney.screens.transactions.view.TransactionsState
+import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Currency
@@ -32,19 +34,19 @@ class ScreenStatesTest {
     // region StatisticsState
 
     private val statistics = StatisticsState(
-        categoriesAndAmounts = listOf(food to 100.0, car to 50.0, salary to 1000.0),
+        categoriesAndAmounts = listOf(food to BigDecimal("100"), car to BigDecimal("50"), salary to BigDecimal("1000")),
         categories = listOf(food, car, salary),
     )
 
     @Test
     fun `statistics show only the current type`() {
         assertEquals(listOf(food, car), statistics.shownCategoriesAndAmounts.map { it.first })
-        assertEquals(150.0, statistics.total, 0.0)
+        assertDecimalsEqual(BigDecimal("150"), statistics.total)
         assertEquals(listOf(food, car), statistics.filterCategories)
 
         val incomes = statistics.copy(categoryType = CategoryType.INCOME)
         assertEquals(listOf(salary), incomes.shownCategoriesAndAmounts.map { it.first })
-        assertEquals(1000.0, incomes.total, 0.0)
+        assertDecimalsEqual(BigDecimal("1000"), incomes.total)
     }
 
     @Test
@@ -53,7 +55,7 @@ class ScreenStatesTest {
 
         assertTrue(filtered.filterActive)
         assertEquals(setOf(food.id), filtered.selectedFilterCategoryIds)
-        assertEquals(100.0, filtered.total, 0.0)
+        assertDecimalsEqual(BigDecimal("100"), filtered.total)
         assertFalse(filtered.copy(categoryType = CategoryType.INCOME).filterActive)
     }
 
@@ -74,12 +76,16 @@ class ScreenStatesTest {
     @Test
     fun `categories totals are split by type`() {
         val state = CategoriesState(
-            categoriesAndAmounts = mapOf(food to 100.0, car to 50.0, salary to 1000.0),
+            categoriesAndAmounts = mapOf(
+                food to BigDecimal("100"),
+                car to BigDecimal("50"),
+                salary to BigDecimal("1000"),
+            ),
             archivedCategories = listOf(salary.copy(id = 4, archived = true)),
         )
 
-        assertEquals(150.0, state.totalExpenses, 0.0)
-        assertEquals(1000.0, state.totalIncome, 0.0)
+        assertDecimalsEqual(BigDecimal("150"), state.totalExpenses)
+        assertDecimalsEqual(BigDecimal("1000"), state.totalIncome)
         assertEquals(setOf(food, car), state.expenseCategoriesAndAmounts.keys)
         assertFalse(state.archivedCategoriesExist)
         assertTrue(state.copy(categoryType = CategoryType.INCOME).archivedCategoriesExist)
@@ -91,9 +97,21 @@ class ScreenStatesTest {
 
     @Test
     fun `transactions are grouped by month, newest first`() {
-        val july3 = Transaction(id = 1, creationTime = LocalDateTime.of(2025, 7, 3, 10, 0), creationDate = LocalDate.of(2025, 7, 3))
-        val july20 = Transaction(id = 2, creationTime = LocalDateTime.of(2025, 7, 20, 9, 0), creationDate = LocalDate.of(2025, 7, 20))
-        val june15 = Transaction(id = 3, creationTime = LocalDateTime.of(2025, 6, 15, 9, 0), creationDate = LocalDate.of(2025, 6, 15))
+        val july3 = Transaction(
+            id = 1,
+            creationTime = LocalDateTime.of(2025, 7, 3, 10, 0),
+            creationDate = LocalDate.of(2025, 7, 3),
+        )
+        val july20 = Transaction(
+            id = 2,
+            creationTime = LocalDateTime.of(2025, 7, 20, 9, 0),
+            creationDate = LocalDate.of(2025, 7, 20),
+        )
+        val june15 = Transaction(
+            id = 3,
+            creationTime = LocalDateTime.of(2025, 6, 15, 9, 0),
+            creationDate = LocalDate.of(2025, 6, 15),
+        )
 
         val grouped = TransactionsState(transactions = listOf(july3, june15, july20)).groupedTransactions
 
@@ -127,16 +145,20 @@ class ScreenStatesTest {
     fun `scheduled sum adds incomes and refunds, subtracts expenses, ignores transfers`() {
         val eur = Currency.getInstance("EUR")
         val usd = Currency.getInstance("USD")
-        val state = ScheduledState(fxRates = listOf(FxRate(baseCcy = usd, targetCcy = eur, rate = 0.9)))
+        val state = ScheduledState(fxRates = listOf(FxRate(baseCcy = usd, targetCcy = eur, rate = BigDecimal("0.9"))))
         val transactions = listOf(
-            ScheduledTransaction(type = TransactionType.INCOME, sourceAmount = 1000.0),
-            ScheduledTransaction(type = TransactionType.EXPENSE, sourceAmount = 200.0),
-            ScheduledTransaction(type = TransactionType.REFUND, sourceAmount = 50.0),
-            ScheduledTransaction(type = TransactionType.TRANSFER, sourceAmount = 300.0),
-            ScheduledTransaction(type = TransactionType.EXPENSE, sourceAmount = 100.0, sourceCurrency = usd),
+            ScheduledTransaction(type = TransactionType.INCOME, sourceAmount = BigDecimal("1000")),
+            ScheduledTransaction(type = TransactionType.EXPENSE, sourceAmount = BigDecimal("200")),
+            ScheduledTransaction(type = TransactionType.REFUND, sourceAmount = BigDecimal("50")),
+            ScheduledTransaction(type = TransactionType.TRANSFER, sourceAmount = BigDecimal("300")),
+            ScheduledTransaction(
+                type = TransactionType.EXPENSE,
+                sourceAmount = BigDecimal("100"),
+                sourceCurrency = usd,
+            ),
         )
 
-        assertEquals(760.0, state.sumUp(transactions), 0.001)
+        assertDecimalsEqual(BigDecimal("760"), state.sumUp(transactions))
     }
 
     @Test
@@ -146,7 +168,7 @@ class ScreenStatesTest {
             transactions = listOf(
                 ScheduledTransaction(id = 1, plannedNextDate = today),
                 ScheduledTransaction(id = 2, plannedNextDate = today.minusDays(3)),
-            )
+            ),
         )
 
         val grouped = state.transactionsGrouped

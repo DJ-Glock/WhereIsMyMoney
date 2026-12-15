@@ -9,6 +9,8 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.Currency
 
@@ -24,7 +26,7 @@ class CategoriesViewModelTest : DatabaseTest() {
         keepCollecting(viewModel.state)
     }
 
-    private fun amountOf(categoryId: Int): Double =
+    private fun amountOf(categoryId: Int): BigDecimal =
         state.categoriesAndAmounts.entries.single { it.key.id == categoryId }.value
 
     // region Monthly summary (CategoryDao.selectParentCategoriesWithSummary)
@@ -35,20 +37,26 @@ class CategoriesViewModelTest : DatabaseTest() {
         insertAccount(id = 2, currency = USD)
         insertCategory(id = 10)
         insertCategory(id = 11, parentCategoryId = 10)
-        db.fxRateDao().insert(FxRate(baseCcy = USD, targetCcy = EUR, rate = 0.9))
-        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
-        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = 6.0))
+        db.fxRateDao().insert(FxRate(baseCcy = USD, targetCcy = EUR, rate = BigDecimal("0.9")))
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("30")))
+        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = BigDecimal("6")))
         insertTransaction(
-            Transaction(id = 3, accountId = 1, categoryId = 10, type = TransactionType.REFUND, sourceAmount = 10.0)
+            Transaction(
+                id = 3,
+                accountId = 1,
+                categoryId = 10,
+                type = TransactionType.REFUND,
+                sourceAmount = BigDecimal("10"),
+            ),
         )
         insertTransaction(
-            Transaction(id = 4, accountId = 2, categoryId = 10, sourceAmount = 10.0, sourceCurrency = USD)
+            Transaction(id = 4, accountId = 2, categoryId = 10, sourceAmount = BigDecimal("10"), sourceCurrency = USD),
         )
         createViewModel()
 
         // 30 + 6 - 10 + 10 USD * 0.9
-        assertEquals(35.0, amountOf(10), 0.001)
-        assertEquals(35.0, state.totalExpenses, 0.001)
+        assertDecimalsEqual(BigDecimal("35"), amountOf(10))
+        assertDecimalsEqual(BigDecimal("35"), state.totalExpenses)
     }
 
     @Test
@@ -56,11 +64,11 @@ class CategoriesViewModelTest : DatabaseTest() {
         insertAccount(id = 1)
         insertCategory(id = 10)
         insertCategory(id = 11, parentCategoryId = 10)
-        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 5.0))
-        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = 5.0))
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("5")))
+        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = BigDecimal("5")))
         createViewModel()
 
-        assertEquals(10.0, amountOf(10), 0.001)
+        assertDecimalsEqual(BigDecimal("10"), amountOf(10))
     }
 
     @Test
@@ -68,20 +76,20 @@ class CategoriesViewModelTest : DatabaseTest() {
         insertAccount(id = 1)
         insertAccount(id = 2, hidden = true)
         insertCategory(id = 10)
-        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 7.0))
-        insertTransaction(Transaction(id = 2, accountId = 2, categoryId = 10, sourceAmount = 100.0))
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("7")))
+        insertTransaction(Transaction(id = 2, accountId = 2, categoryId = 10, sourceAmount = BigDecimal("100")))
         insertTransaction(
             Transaction(
                 id = 3,
                 accountId = 1,
                 categoryId = 10,
-                sourceAmount = 50.0,
+                sourceAmount = BigDecimal("50"),
                 creationDate = LocalDate.now().minusMonths(1),
-            )
+            ),
         )
         createViewModel()
 
-        assertEquals(7.0, amountOf(10), 0.001)
+        assertDecimalsEqual(BigDecimal("7"), amountOf(10))
     }
 
     @Test
@@ -93,16 +101,16 @@ class CategoriesViewModelTest : DatabaseTest() {
                 id = 1,
                 accountId = 1,
                 categoryId = 10,
-                sourceAmount = 50.0,
+                sourceAmount = BigDecimal("50"),
                 creationDate = LocalDate.now().minusMonths(1),
-            )
+            ),
         )
         createViewModel()
 
         viewModel.onEvent(CategoriesEvent.PreviousMonth)
         advanceUntilIdle()
 
-        assertEquals(50.0, amountOf(10), 0.001)
+        assertDecimalsEqual(BigDecimal("50"), amountOf(10))
     }
 
     @Test
@@ -110,14 +118,20 @@ class CategoriesViewModelTest : DatabaseTest() {
         insertAccount(id = 1)
         insertCategory(id = 10)
         insertCategory(id = 30, type = CategoryType.INCOME)
-        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 20.0))
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("20")))
         insertTransaction(
-            Transaction(id = 2, accountId = 1, categoryId = 30, type = TransactionType.INCOME, sourceAmount = 500.0)
+            Transaction(
+                id = 2,
+                accountId = 1,
+                categoryId = 30,
+                type = TransactionType.INCOME,
+                sourceAmount = BigDecimal("500"),
+            ),
         )
         createViewModel()
 
-        assertEquals(20.0, state.totalExpenses, 0.001)
-        assertEquals(500.0, state.totalIncome, 0.001)
+        assertDecimalsEqual(BigDecimal("20"), state.totalExpenses)
+        assertDecimalsEqual(BigDecimal("500"), state.totalIncome)
     }
 
     // endregion

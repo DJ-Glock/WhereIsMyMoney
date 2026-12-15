@@ -10,6 +10,8 @@ import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.DecimalMigration
+import ru.glockapps.whereismymoney.model.database.UniqueFxRateMigration
 import java.io.File
 import javax.inject.Singleton
 
@@ -23,7 +25,7 @@ object DatabaseService {
     @Singleton
     fun provideDatabase(@ApplicationContext context: Context): AppDatabase = Room
         .databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME)
-        .addMigrations()
+        .addMigrations(DecimalMigration, UniqueFxRateMigration)
         .addCallback(DefaultRowsCallback)
         .build()
 

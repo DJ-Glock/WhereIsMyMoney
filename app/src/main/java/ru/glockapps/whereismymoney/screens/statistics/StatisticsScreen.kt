@@ -50,20 +50,23 @@ import ir.ehsannarmani.compose_charts.PieChart
 import ir.ehsannarmani.compose_charts.models.LabelHelperProperties
 import ir.ehsannarmani.compose_charts.models.Pie
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
-import ru.glockapps.whereismymoney.common.composable.FilterMenu
 import ru.glockapps.whereismymoney.common.composable.DateRangePickerDialog
-import ru.glockapps.whereismymoney.common.composable.iconNameOrDefault
+import ru.glockapps.whereismymoney.common.composable.FilterMenu
 import ru.glockapps.whereismymoney.common.composable.PeriodSelector
+import ru.glockapps.whereismymoney.common.composable.iconNameOrDefault
+import ru.glockapps.whereismymoney.common.ext.isZero
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
-import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.main.getResourceId
+import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.util.Locale
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
@@ -137,7 +140,9 @@ fun StatisticsScreenContent(
             PeriodSelector(
                 title = when (state.periodType) {
                     StatisticsPeriodType.MONTHLY -> formatToMonthAndYear(state.selectedMonth)
+
                     StatisticsPeriodType.YEARLY -> state.selectedMonth.year.toString()
+
                     StatisticsPeriodType.CUSTOM ->
                         "${formatShortDate(state.periodStart)} – ${formatShortDate(state.periodEnd)}"
                 },
@@ -163,7 +168,9 @@ fun StatisticsScreenContent(
                     categoryType = state.categoryType,
                     title = typeName,
                     currencySymbol = currencySymbol,
-                    modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState()),
                     onCenterClick = { onEvent(StatisticsEvent.SwitchCategoryType) },
                     onOpenTransactions = { category ->
                         navigateTo(
@@ -217,7 +224,7 @@ private fun PeriodTypeMenu(periodType: StatisticsPeriodType, onSelect: (Statisti
 
 @Composable
 internal fun CategoryBreakdownChart(
-    categoriesAndAmounts: List<Pair<Category, Double>>,
+    categoriesAndAmounts: List<Pair<Category, BigDecimal>>,
     categoryType: CategoryType,
     title: String,
     currencySymbol: String,
@@ -234,13 +241,20 @@ internal fun CategoryBreakdownChart(
         listOf(Pie(data = 1.0, color = colorScheme.surfaceContainerHigh))
     } else {
         categoriesAndAmounts.mapIndexed { index, (category, amount) ->
-            Pie(label = category.name, data = amount, color = colors[index], selected = index == selectedIndex)
+            Pie(
+                label = category.name,
+                data = amount.toDouble(),
+                color = colors[index],
+                selected = index == selectedIndex,
+            )
         }
     }
 
     Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
-            modifier = Modifier.padding(24.dp).size(ChartSize),
+            modifier = Modifier
+                .padding(24.dp)
+                .size(ChartSize),
             contentAlignment = Alignment.Center,
         ) {
             PieChart(
@@ -261,12 +275,14 @@ internal fun CategoryBreakdownChart(
                 categoryType = categoryType,
                 title = when {
                     selected != null -> selected.first.name
+
                     categoriesAndAmounts.isEmpty() -> stringResource(
                         when (categoryType) {
                             CategoryType.EXPENSE -> AppText.statistics_no_expenses
                             CategoryType.INCOME -> AppText.statistics_no_incomes
                         },
                     )
+
                     else -> title
                 },
                 amountText = PriceFormatter.formatPrice(selected?.second ?: total, currencySymbol),
@@ -297,7 +313,9 @@ private fun ChartCenter(
     percentText: String?,
     onClick: (() -> Unit)?,
 ) {
-    val centerModifier = Modifier.size(CenterSize).clip(CircleShape)
+    val centerModifier = Modifier
+        .size(CenterSize)
+        .clip(CircleShape)
     Column(
         modifier = (if (onClick == null) centerModifier else centerModifier.clickable(onClick = onClick))
             .padding(12.dp),
@@ -399,8 +417,15 @@ private fun Category.sliceColor(index: Int): Color = when (colorLong) {
     else -> color
 }
 
-private fun formatPercent(amount: Double, total: Double): String =
-    if (total == 0.0) "0%" else String.format(Locale.getDefault(), "%.1f%%", amount / total * 100)
+private fun formatPercent(amount: BigDecimal, total: BigDecimal): String = if (total.isZero()) {
+    "0%"
+} else {
+    String.format(
+        Locale.getDefault(),
+        "%.1f%%",
+        amount.movePointRight(2).divide(total, 1, RoundingMode.HALF_EVEN),
+    )
+}
 
 @Preview(showBackground = true)
 @ExperimentalMaterial3Api
@@ -410,15 +435,19 @@ fun StatisticsScreenPreview() {
         StatisticsScreenContent(
             state = StatisticsState(
                 categoriesAndAmounts = listOf(
-                    Category(name = "Food", iconName = "ic_exp_grocery", colorLong = Color.Gray.toColorLong()) to 587.0,
-                    Category(name = "Utilities", iconName = "ic_exp_electrical_services") to 678.0,
+                    Category(
+                        name = "Food",
+                        iconName = "ic_exp_grocery",
+                        colorLong = Color.Gray.toColorLong(),
+                    ) to BigDecimal("587"),
+                    Category(name = "Utilities", iconName = "ic_exp_electrical_services") to BigDecimal("678"),
                     Category(
                         name = "Car",
                         iconName = "ic_exp_directions_car",
                         colorLong = Color.Red.toColorLong(),
-                    ) to 200.0,
-                    Category(name = "Restaurants", iconName = "ic_exp_restaurant") to 33.0,
-                    Category(name = "Salary", type = CategoryType.INCOME) to 3000.0,
+                    ) to BigDecimal("200"),
+                    Category(name = "Restaurants", iconName = "ic_exp_restaurant") to BigDecimal("33"),
+                    Category(name = "Salary", type = CategoryType.INCOME) to BigDecimal("3000"),
                 ).sortedByDescending { it.second },
             ),
             onEvent = {},

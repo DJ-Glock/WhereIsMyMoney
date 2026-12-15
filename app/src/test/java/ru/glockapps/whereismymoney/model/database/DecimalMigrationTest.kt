@@ -1,0 +1,77 @@
+package ru.glockapps.whereismymoney.model.database
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.runner.RunWith
+import org.junit.Test
+import org.robolectric.RobolectricTestRunner
+import java.io.File
+
+@RunWith(RobolectricTestRunner::class)
+class DecimalMigrationTest {
+    @Test
+    fun `upgrade keeps transfers schedules rates nullable values and foreign keys`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "decimal-migration-test.db"
+        val schema = File("schemas/${AppDatabase::class.java.name}/7.json")
+        val tables = JSONObject(schema.readText()).getJSONObject("database").getJSONArray("entities")
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            for (i in 0 until tables.length()) {
+                val table = tables.getJSONObject(i)
+                fun create(sql: String) = db.execSQL(sql.replace("\${TABLE_NAME}", table.getString("tableName")))
+                create(table.getString("createSql"))
+                val indices = table.optJSONArray("indices") ?: continue
+                for (j in 0 until indices.length()) create(indices.getJSONObject(j).getString("createSql"))
+            }
+            db.execSQL("INSERT INTO ACCOUNT_GROUP VALUES (0,'',0,0)")
+            db.execSQL("INSERT INTO ACCOUNT VALUES (1,'A','EUR','CURRENT',0,-2.35,100,0,NULL,0,0,0,'',0)")
+            db.execSQL("INSERT INTO ACCOUNT VALUES (2,'B','USD','CURRENT',0,3.01,0,0,NULL,0,0,0,'',0)")
+            db.execSQL("INSERT INTO TRANSACTIONS VALUES (1,1,NULL,2,'TRANSFER',2.35,'EUR',3.01,'USD',NULL,0,0,'')")
+            db.execSQL("""
+                INSERT INTO SCHEDULED_TRANSACTIONS VALUES
+                (2,1,NULL,NULL,'EXPENSE',0.01,'EUR',NULL,'EUR',NULL,'',0,0,1,'MONTH','SAME_DAY',0,NULL)
+            """.trimIndent())
+            db.execSQL("INSERT INTO FX_RATE VALUES (1,0,'USD','EUR',0.8)")
+            db.execSQL("INSERT INTO FX_RATE VALUES (2,0,'USD','EUR',0.00000001)")
+            db.execSQL("INSERT INTO FX_RATE VALUES (3,0,'EUR','USD',2)")
+            db.execSQL("INSERT INTO FX_RATE VALUES (4,1,'USD','EUR',0.9)")
+            db.execSQL("INSERT INTO FX_RATE_OVERRIDE VALUES (1,'USD','EUR',0.91234567)")
+            db.execSQL("UPDATE sqlite_sequence SET seq=42 WHERE name='TRANSACTIONS'")
+            db.version = 7
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(DecimalMigration, UniqueFxRateMigration)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val db = room.openHelper.writableDatabase
+            fun scalar(sql: String) = db.query(sql).use { cursor ->
+                assertTrue(cursor.moveToFirst())
+                cursor.getString(0)
+            }
+            assertEquals("-2.35", scalar("SELECT BALANCE FROM ACCOUNT WHERE ID=1"))
+            assertEquals("text", scalar("SELECT typeof(SOURCE_AMOUNT) FROM TRANSACTIONS"))
+            assertEquals("3.01", scalar("SELECT TARGET_AMOUNT FROM TRANSACTIONS WHERE FX_RATE IS NULL"))
+            assertEquals("0.01", scalar("SELECT SOURCE_AMOUNT FROM SCHEDULED_TRANSACTIONS WHERE TARGET_AMOUNT IS NULL"))
+            assertEquals("3", scalar("SELECT COUNT(*) FROM FX_RATE"))
+            assertEquals("2", scalar("SELECT ID FROM FX_RATE WHERE DATE=0 AND BASE_CCY='USD'"))
+            val retained = scalar("SELECT RATE FROM FX_RATE WHERE ID=2").toBigDecimal()
+            assertEquals(0, "0.00000001".toBigDecimal().compareTo(retained))
+            db.execSQL("INSERT OR IGNORE INTO FX_RATE VALUES (5,0,'USD','EUR','0.75')")
+            assertEquals("3", scalar("SELECT COUNT(*) FROM FX_RATE"))
+            assertEquals("0.91234567", scalar("SELECT RATE FROM FX_RATE_OVERRIDE"))
+            assertEquals("42", scalar("SELECT seq FROM sqlite_sequence WHERE name='TRANSACTIONS'"))
+            db.query("PRAGMA foreign_key_check").use { assertFalse(it.moveToFirst()) }
+            db.execSQL("DELETE FROM ACCOUNT WHERE ID=2")
+            assertEquals("0", scalar("SELECT count(*) FROM TRANSACTIONS"))
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+}

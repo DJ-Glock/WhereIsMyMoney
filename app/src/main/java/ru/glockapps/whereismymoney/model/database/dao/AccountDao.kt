@@ -7,8 +7,11 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
+import ru.glockapps.whereismymoney.common.ext.round
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.MAX_DECIMAL_LENGTH
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
+import java.math.BigDecimal
 
 @Dao
 interface AccountDao {
@@ -55,8 +58,14 @@ interface AccountDao {
     )
     suspend fun hasOperations(id: Int): Boolean
 
-    @Query("UPDATE ACCOUNT SET BALANCE = ROUND(BALANCE + :delta, 2) WHERE ID = :id")
-    suspend fun changeBalance(id: Int, delta: Double)
+    @Query("UPDATE ACCOUNT SET BALANCE = :balance WHERE ID = :id")
+    suspend fun setBalance(id: Int, balance: BigDecimal)
+
+    @Transaction
+    suspend fun changeBalance(id: Int, delta: BigDecimal) {
+        val balance = selectAccountByIdOnce(id).balance
+        setBalance(id, (balance + delta).round(MAX_DECIMAL_LENGTH))
+    }
 
     @Insert
     suspend fun insert(account: Account)

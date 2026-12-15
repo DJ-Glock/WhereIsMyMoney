@@ -37,8 +37,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
-import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.composable.BasicButton
+import ru.glockapps.whereismymoney.common.ext.isNegative
+import ru.glockapps.whereismymoney.common.ext.isPositive
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -50,6 +52,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.string as AppText
@@ -99,7 +102,7 @@ fun AccountsPopup(
                         val accounts = accounts[group] ?: emptyList()
                         val balance = accounts.sumUpBalance(settings.defaultCurrency, fxRates)
                         val balanceText = PriceFormatter.formatPrice(balance, settings.defaultCurrency.symbol)
-                        val textColor = if (balance < 0) Color.Red else colorScheme.primary
+                        val textColor = if (balance.isNegative()) Color.Red else colorScheme.primary
 
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Row(
@@ -197,7 +200,7 @@ fun AccountsPopup(
                                             Row(Modifier.fillMaxWidth()) {
                                                 val accBalanceText = PriceFormatter.formatPrice(account.balance, symbol)
                                                 val balanceTextColor =
-                                                    if (account.balance < 0) Color.Red else colorScheme.primary
+                                                    if (account.balance.isNegative()) Color.Red else colorScheme.primary
 
                                                 Text(
                                                     modifier = Modifier.fillMaxWidth(),
@@ -210,7 +213,7 @@ fun AccountsPopup(
                                             if (account.type == AccountType.CREDIT) {
                                                 val creditLeft = account.creditLeft
                                                 val creditLeftText = PriceFormatter.formatPrice(creditLeft, symbol)
-                                                val creditColor = if (creditLeft > 0) DarkGreen else colorScheme.primary
+                                                val creditColor = if (creditLeft.isPositive()) DarkGreen else colorScheme.primary
 
                                                 Row(Modifier.fillMaxWidth()) {
                                                     Text(
@@ -250,29 +253,29 @@ fun AccountsPopupPreview() {
             accounts = mapOf(
                 AccountGroup() to listOf(
                     Account(
-                        0, "Wallet", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
+                        0, "Wallet", Currency.getInstance("EUR"), AccountType.CURRENT, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                         LocalDateTime.now(), null, false, 0, 1, "", 0,
                     ),
                 ),
                 AccountGroup(1, "N26", 2, true) to listOf(
                     Account(
-                        1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
+                        1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                         LocalDateTime.now(), null, false, 1, 2, "", 0,
                     ),
                     Account(
-                        2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 2500.0, 0.0,
+                        2, "N26 Payments", Currency.getInstance("EUR"), AccountType.CURRENT, BigDecimal.ZERO, BigDecimal("2500"), BigDecimal.ZERO,
                         LocalDateTime.now(), null, false, 1, 3, "", 0,
                     ),
                 ),
                 AccountGroup(2, "DB", 3, false) to listOf(
                     Account(
-                        2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, 0.0, 100.0, 2500.0,
+                        2, "DB MC", Currency.getInstance("EUR"), AccountType.CREDIT, BigDecimal.ZERO, BigDecimal("100"), BigDecimal("2500"),
                         LocalDateTime.now(), null, false, 2, 4, "", 0,
                     ),
                 ),
             ),
             accountToSkip = Account(
-                1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, 0.0, 0.0, 0.0,
+                1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
                 LocalDateTime.now(), null, false, 1, 2, "", 0,
             ),
             onDismiss = {},

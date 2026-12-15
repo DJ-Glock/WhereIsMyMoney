@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
-import ru.glockapps.whereismymoney.common.ext.toMyDouble
+import ru.glockapps.whereismymoney.common.ext.toAmount
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnackbar
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
@@ -16,7 +16,6 @@ import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import java.time.LocalDateTime
 import javax.inject.Inject
-import kotlin.math.absoluteValue
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
@@ -74,8 +73,8 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             accountType = account.type,
                             currency = account.currency,
                             currencyLocked = currencyLocked,
-                            balance = account.balance.toString(),
-                            creditLimit = account.creditLimit.toString(),
+                            balance = account.balance.toPlainString(),
+                            creditLimit = account.creditLimit.toPlainString(),
                             hidden = account.hidden,
                             accountGroup = group,
                             position = account.position,
@@ -152,8 +151,8 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             name = state.value.accountName.trim(),
                             currency = state.value.currency,
                             type = state.value.accountType,
-                            initialBalance = state.value.balance.toMyDouble(),
-                            creditLimit = state.value.creditLimit.toMyDouble().absoluteValue,
+                            initialBalance = state.value.balance.toAmount(),
+                            creditLimit = state.value.creditLimit.toAmount().abs(),
                             openTime = LocalDateTime.now(),
                             hidden = state.value.hidden,
                             iconName = state.value.iconName,
@@ -170,7 +169,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                                 name = state.value.accountName.trim(),
                                 currency = state.value.currency,
                                 type = state.value.accountType,
-                                creditLimit = state.value.creditLimit.toMyDouble().absoluteValue,
+                                creditLimit = state.value.creditLimit.toAmount().abs(),
                                 hidden = state.value.hidden,
                                 iconName = state.value.iconName,
                                 groupId = state.value.accountGroup.id,

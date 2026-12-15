@@ -8,10 +8,11 @@ import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
+import java.math.BigDecimal
 import java.time.LocalDate
 
 data class StatisticsState(
-    val categoriesAndAmounts: List<Pair<Category, Double>> = emptyList(),
+    val categoriesAndAmounts: List<Pair<Category, BigDecimal>> = emptyList(),
     val settings: Settings = Settings(1, false, PriceFormatter.DEFAULT_CURRENCY),
     val selectedMonth: LocalDate = LocalDate.now().withDayOfMonth(1),
     val periodType: StatisticsPeriodType = StatisticsPeriodType.MONTHLY,
@@ -27,7 +28,7 @@ data class StatisticsState(
     val excludedAccountIds: Set<Int> = emptySet(),
 ) {
     /** Categories of the currently selected [categoryType] that are not filtered out */
-    val shownCategoriesAndAmounts: List<Pair<Category, Double>>
+    val shownCategoriesAndAmounts: List<Pair<Category, BigDecimal>>
         get() = categoriesAndAmounts.filter { it.first.type == categoryType && it.first.id !in excludedCategoryIds }
 
     /** Categories of the current [categoryType] offered in the filter dropdown */
@@ -46,7 +47,7 @@ data class StatisticsState(
     val filterActive: Boolean
         get() = filterCategories.any { it.id in excludedCategoryIds } || accounts.any { it.id in excludedAccountIds }
 
-    val total: Double
+    val total: BigDecimal
         get() = shownCategoriesAndAmounts.sumOf { it.second }
 
     val periodStart: LocalDate

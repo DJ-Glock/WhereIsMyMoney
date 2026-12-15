@@ -16,10 +16,13 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.Currency
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class TransactionsViewModelTest : DatabaseTest() {
 
     private lateinit var viewModel: TransactionsViewModel
@@ -42,23 +45,26 @@ class TransactionsViewModelTest : DatabaseTest() {
 
     @Test
     fun `removing expense returns the amount to the account`() = dbTest {
-        insertAccount(id = 1, balance = 70.0)
+        insertAccount(id = 1, balance = BigDecimal("70"))
         insertCategory(id = 10)
-        val expense = insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        val expense =
+            insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("30")))
         createViewModel()
 
         removeConfirmed(expense)
 
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
         assertTrue(transactions().isEmpty())
     }
 
     @Test
     fun `removing two transactions one right after the other reverts both`() = dbTest {
-        insertAccount(id = 1, balance = 50.0)
+        insertAccount(id = 1, balance = BigDecimal("50"))
         insertCategory(id = 10)
-        val first = insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
-        val second = insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 10, sourceAmount = 20.0))
+        val first =
+            insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("30")))
+        val second =
+            insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("20")))
         createViewModel()
 
         viewModel.onEvent(TransactionEvent.RemoveTransaction(first))
@@ -67,63 +73,71 @@ class TransactionsViewModelTest : DatabaseTest() {
         viewModel.onEvent(TransactionEvent.RemoveTransactionConfirmed(second))
         advanceUntilIdle()
 
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
         assertTrue(transactions().isEmpty())
     }
 
     @Test
     fun `removing income takes the amount back from the account`() = dbTest {
-        insertAccount(id = 1, balance = 70.0)
+        insertAccount(id = 1, balance = BigDecimal("70"))
         insertCategory(id = 30, type = CategoryType.INCOME)
         val income = insertTransaction(
-            Transaction(id = 1, accountId = 1, categoryId = 30, type = TransactionType.INCOME, sourceAmount = 20.0)
+            Transaction(
+                id = 1,
+                accountId = 1,
+                categoryId = 30,
+                type = TransactionType.INCOME,
+                sourceAmount = BigDecimal("20"),
+            ),
         )
         createViewModel()
 
         removeConfirmed(income)
 
-        assertEquals(50.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("50"), balanceOf(1))
     }
 
     @Test
     fun `removing transfer reverts both accounts`() = dbTest {
-        insertAccount(id = 1, balance = 70.0)
-        insertAccount(id = 2, balance = 50.0)
+        insertAccount(id = 1, balance = BigDecimal("70"))
+        insertAccount(id = 2, balance = BigDecimal("50"))
         val transfer = insertTransaction(
             Transaction(
                 id = 1,
                 accountId = 1,
                 targetAccountId = 2,
                 type = TransactionType.TRANSFER,
-                sourceAmount = 30.0,
-                targetAmount = 30.0,
-            )
+                sourceAmount = BigDecimal("30"),
+                targetAmount = BigDecimal("30"),
+            ),
         )
         createViewModel()
 
         removeConfirmed(transfer)
 
-        assertEquals(100.0, balanceOf(1), 0.0)
-        assertEquals(20.0, balanceOf(2), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
+        assertDecimalsEqual(BigDecimal("20"), balanceOf(2))
     }
 
     @Test
     fun `double tap on remove confirmation reverts the balance only once`() = dbTest {
-        insertAccount(id = 1, balance = 70.0)
+        insertAccount(id = 1, balance = BigDecimal("70"))
         insertCategory(id = 10)
-        val expense = insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        val expense =
+            insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("30")))
         createViewModel()
 
         removeConfirmed(expense, confirmations = 2)
 
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
     }
 
     @Test
     fun `cancelled removal keeps the transaction`() = dbTest {
-        insertAccount(id = 1, balance = 70.0)
+        insertAccount(id = 1, balance = BigDecimal("70"))
         insertCategory(id = 10)
-        val expense = insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        val expense =
+            insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("30")))
         createViewModel()
 
         viewModel.onEvent(TransactionEvent.RemoveTransaction(expense))
@@ -131,7 +145,7 @@ class TransactionsViewModelTest : DatabaseTest() {
         advanceUntilIdle()
 
         assertEquals(1, transactions().size)
-        assertEquals(70.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("70"), balanceOf(1))
         assertFalse(state.removingTransaction)
     }
 
@@ -146,11 +160,17 @@ class TransactionsViewModelTest : DatabaseTest() {
         insertCategory(id = 11, parentCategoryId = 10)
         insertCategory(id = 20, position = 1)
         insertCategory(id = 30, type = CategoryType.INCOME)
-        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = 1.0))
-        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = 2.0))
-        insertTransaction(Transaction(id = 3, accountId = 1, categoryId = 20, sourceAmount = 3.0))
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = 10, sourceAmount = BigDecimal.ONE))
+        insertTransaction(Transaction(id = 2, accountId = 1, categoryId = 11, sourceAmount = BigDecimal("2")))
+        insertTransaction(Transaction(id = 3, accountId = 1, categoryId = 20, sourceAmount = BigDecimal("3")))
         insertTransaction(
-            Transaction(id = 4, accountId = 1, categoryId = 30, type = TransactionType.INCOME, sourceAmount = 4.0)
+            Transaction(
+                id = 4,
+                accountId = 1,
+                categoryId = 30,
+                type = TransactionType.INCOME,
+                sourceAmount = BigDecimal("4"),
+            ),
         )
         insertTransaction(
             Transaction(
@@ -158,8 +178,8 @@ class TransactionsViewModelTest : DatabaseTest() {
                 accountId = 1,
                 targetAccountId = 2,
                 type = TransactionType.TRANSFER,
-                sourceAmount = 5.0,
-            )
+                sourceAmount = BigDecimal("5"),
+            ),
         )
     }
 
@@ -289,17 +309,17 @@ class TransactionsViewModelTest : DatabaseTest() {
         val groceries = insertCategory(id = 11, parentCategoryId = parent.id)
         val takeaway = insertCategory(id = 12, parentCategoryId = parent.id)
         val other = insertCategory(id = 13, parentCategoryId = parent.id)
-        db.fxRateDao().insert(FxRate(baseCcy = usd, targetCcy = DEFAULT_CURRENCY, rate = 0.5))
+        db.fxRateDao().insert(FxRate(baseCcy = usd, targetCcy = DEFAULT_CURRENCY, rate = BigDecimal("0.5")))
         val expense = Transaction(
             accountId = 1,
             categoryId = groceries.id,
-            sourceAmount = 100.0,
+            sourceAmount = BigDecimal("100"),
             sourceCurrency = usd,
             creationDate = day,
         )
         insertTransaction(expense.copy(id = 1))
-        insertTransaction(expense.copy(id = 2, type = TransactionType.REFUND, sourceAmount = 20.0))
-        insertTransaction(expense.copy(id = 3, categoryId = takeaway.id, sourceAmount = 30.0))
+        insertTransaction(expense.copy(id = 2, type = TransactionType.REFUND, sourceAmount = BigDecimal("20")))
+        insertTransaction(expense.copy(id = 3, categoryId = takeaway.id, sourceAmount = BigDecimal("30")))
         insertTransaction(expense.copy(id = 4, categoryId = parent.id))
         insertTransaction(expense.copy(id = 5, creationDate = day.minusDays(1)))
         insertTransaction(expense.copy(id = 6, accountId = 2, sourceCurrency = DEFAULT_CURRENCY))
@@ -312,17 +332,19 @@ class TransactionsViewModelTest : DatabaseTest() {
         advanceUntilIdle()
 
         val breakdown = viewModel.stateWithSubcategoryBreakdown(parent.id).map { it.subcategoryBreakdown }
-        assertEquals(
-            listOf(groceries to 140.0, takeaway to 15.0),
-            breakdown.first { it != null }?.amounts,
-        )
+        fun checkBreakdown(result: SubcategoryBreakdown?, groceriesTotal: BigDecimal) {
+            requireNotNull(result)
+            assertEquals(parent, result.category)
+            assertEquals(DEFAULT_CURRENCY, result.currency)
+            assertEquals(listOf(groceries, takeaway), result.amounts.map { it.first })
+            assertDecimalsEqual(groceriesTotal, result.amounts[0].second)
+            assertDecimalsEqual(BigDecimal("15"), result.amounts[1].second)
+        }
+        checkBreakdown(breakdown.first { it != null }, BigDecimal("140"))
 
         viewModel.onEvent(TransactionEvent.SetSelectedAccounts(setOf(1)))
         advanceUntilIdle()
-        assertEquals(
-            SubcategoryBreakdown(parent, listOf(groceries to 40.0, takeaway to 15.0), DEFAULT_CURRENCY),
-            breakdown.first { it != null },
-        )
+        checkBreakdown(breakdown.first { it != null }, BigDecimal("40"))
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -331,7 +353,7 @@ class TransactionsViewModelTest : DatabaseTest() {
         insertAccount(id = 1)
         val parent = insertCategory(id = 10)
         val child = insertCategory(id = 11, parentCategoryId = parent.id)
-        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = parent.id, sourceAmount = 10.0))
+        insertTransaction(Transaction(id = 1, accountId = 1, categoryId = parent.id, sourceAmount = BigDecimal("10")))
         createViewModel()
 
         val parentState = viewModel.stateWithSubcategoryBreakdown(parent.id)

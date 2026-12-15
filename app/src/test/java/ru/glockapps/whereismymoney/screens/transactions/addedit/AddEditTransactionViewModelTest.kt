@@ -29,6 +29,8 @@ import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransacti
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SetSourceAccountId
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SetTargetAccountId
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
+import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -36,6 +38,7 @@ import java.util.Currency
 import java.util.Locale
 import ru.glockapps.whereismymoney.R.string as AppText
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AddEditTransactionViewModelTest : DatabaseTest() {
 
     private lateinit var viewModel: AddEditTransactionViewModel
@@ -63,7 +66,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
                 '=' -> PressEqualsButton
                 '<' -> PressBackspaceButton
                 else -> PressNumericButton(key.toString())
-            }
+            },
         )
     }
 
@@ -71,7 +74,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         AddEditTransactionEvent.SaveTransaction {
             navigateUpCalls++
             true
-        }
+        },
     )
 
     // region Calculator
@@ -90,6 +93,38 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         press("07")
         advanceUntilIdle()
         assertEquals("7", state.amount)
+    }
+
+    @Test
+    fun `keypad caps whole digits but still accepts cents`() = dbTest {
+        createViewModel()
+        val limit = "9".repeat(20)
+        press(limit + "1.25")
+        advanceUntilIdle()
+        assertEquals("$limit${DECIMAL_SEPARATOR}25", state.amount)
+    }
+
+    @Test
+    fun `overflow keeps operands and cannot be saved as a zero transaction`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        val limit = "9".repeat(20)
+        press("$limit*2=")
+        advanceUntilIdle()
+        assertEquals(limit, state.calcOperand)
+        assertEquals("2", state.amount)
+        save()
+        advanceUntilIdle()
+        assertEquals(AppText.enter_correct_amount, lastSnackbarResource())
+        assertTrue(transactions().isEmpty())
+        assertEquals(0, navigateUpCalls)
+
+        press("<1=")
+        advanceUntilIdle()
+        assertEquals(limit, state.amount)
+        assertEquals("", state.calcOperand)
     }
 
     @Test
@@ -263,7 +298,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `new expense with active subcategory requires a selection before saving`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         val child = insertCategory(id = 11, parentCategoryId = 10)
         createViewModel()
@@ -276,7 +311,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
         assertTrue(state.showingSubcategoryRequiredDialog)
         assertTrue(transactions().isEmpty())
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
         assertEquals(0, navigateUpCalls)
 
         send(AddEditTransactionEvent.DismissSubcategoryRequiredDialog)
@@ -288,7 +323,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         advanceUntilIdle()
 
         assertEquals(child.id, transactions().single().categoryId)
-        assertEquals(75.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("75"), balanceOf(1))
         assertEquals(1, navigateUpCalls)
     }
 
@@ -319,7 +354,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
     @OptIn(ExperimentalCoroutinesApi::class)
     @Test
     fun `archived subcategories do not prevent saving to their parent`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         val child = insertCategory(id = 11, parentCategoryId = 10)
         db.categoryDao().update(child.copy(archived = true))
@@ -352,7 +387,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
     @Test
     fun `transaction can be saved after fixing a validation error`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         createViewModel()
         send(SetSourceAccountId(1), SetParentCategoryId(10))
@@ -366,7 +401,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         advanceUntilIdle()
 
         assertEquals(1, transactions().size)
-        assertEquals(95.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("95"), balanceOf(1))
     }
 
     // endregion
@@ -375,7 +410,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
     @Test
     fun `new expense debits the account and closes the screen`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         createViewModel()
         send(SetSourceAccountId(1), SetParentCategoryId(10))
@@ -385,17 +420,17 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(75.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("75"), balanceOf(1))
         val transaction = transactions().single()
         assertEquals(TransactionType.EXPENSE, transaction.type)
-        assertEquals(25.0, transaction.sourceAmount, 0.0)
+        assertDecimalsEqual(BigDecimal("25"), transaction.sourceAmount)
         assertEquals(10, transaction.categoryId)
         assertEquals(1, navigateUpCalls)
     }
 
     @Test
     fun `new income credits the account`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 30, type = CategoryType.INCOME)
         createViewModel()
         send(SetEditTransactionType(TransactionType.INCOME), SetSourceAccountId(1), SetParentCategoryId(30))
@@ -405,13 +440,13 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(125.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("125"), balanceOf(1))
         assertEquals(TransactionType.INCOME, transactions().single().type)
     }
 
     @Test
     fun `new refund credits the account`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         createViewModel()
         send(SetEditTransactionType(TransactionType.REFUND), SetSourceAccountId(1), SetParentCategoryId(10))
@@ -421,7 +456,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(115.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("115"), balanceOf(1))
         val transaction = transactions().single()
         assertEquals(TransactionType.REFUND, transaction.type)
         assertEquals(10, transaction.categoryId)
@@ -429,8 +464,8 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
     @Test
     fun `transfer in the same currency moves the amount between accounts`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
-        insertAccount(id = 2, balance = 20.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertAccount(id = 2, balance = BigDecimal("20"))
         createViewModel()
         send(SetEditTransactionType(TransactionType.TRANSFER), SetSourceAccountId(1), SetTargetAccountId(2))
         press("30")
@@ -439,17 +474,17 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(70.0, balanceOf(1), 0.0)
-        assertEquals(50.0, balanceOf(2), 0.0)
+        assertDecimalsEqual(BigDecimal("70"), balanceOf(1))
+        assertDecimalsEqual(BigDecimal("50"), balanceOf(2))
         val transaction = transactions().single()
         assertEquals(2, transaction.targetAccountId)
-        assertEquals(30.0, transaction.targetAmount!!, 0.0)
+        assertDecimalsEqual(BigDecimal("30"), transaction.targetAmount!!)
     }
 
     @Test
     fun `transfer to another currency credits the entered target amount`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
-        insertAccount(id = 2, balance = 0.0, currency = Currency.getInstance("USD"))
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertAccount(id = 2, balance = BigDecimal.ZERO, currency = Currency.getInstance("USD"))
         createViewModel()
         send(SetEditTransactionType(TransactionType.TRANSFER), SetSourceAccountId(1), SetTargetAccountId(2))
         press("100")
@@ -460,14 +495,14 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(0.0, balanceOf(1), 0.0)
-        assertEquals(110.0, balanceOf(2), 0.0)
-        assertEquals(110.0, transactions().single().targetAmount!!, 0.0)
+        assertDecimalsEqual(BigDecimal.ZERO, balanceOf(1))
+        assertDecimalsEqual(BigDecimal("110"), balanceOf(2))
+        assertDecimalsEqual(BigDecimal("110"), transactions().single().targetAmount!!)
     }
 
     @Test
     fun `correction sets the balance and stores the difference`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         createViewModel()
         send(SetEditTransactionType(TransactionType.CORRECTION), SetSourceAccountId(1))
         press("80")
@@ -476,16 +511,16 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(80.0, balanceOf(1), 0.0)
-        assertEquals(-20.0, transactions().single().sourceAmount, 0.0)
+        assertDecimalsEqual(BigDecimal("80"), balanceOf(1))
+        assertDecimalsEqual(-BigDecimal("20"), transactions().single().sourceAmount)
     }
 
     @Test
     fun `editing expense amount adjusts the balance by the difference`() = dbTest {
         // Balance already includes the original expense of 30
-        insertAccount(id = 1, balance = 70.0)
+        insertAccount(id = 1, balance = BigDecimal("70"))
         insertCategory(id = 10)
-        insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = 30.0))
+        insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("30")))
         createViewModel()
         send(AddEditTransactionEvent.SetEditedTransactionId(5))
         advanceUntilIdle()
@@ -497,26 +532,26 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(50.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("50"), balanceOf(1))
         val transaction = transactions().single()
         assertEquals(5, transaction.id)
-        assertEquals(50.0, transaction.sourceAmount, 0.0)
+        assertDecimalsEqual(BigDecimal("50"), transaction.sourceAmount)
     }
 
     @Test
     fun `editing transfer that swaps its accounts keeps both balances correct`() = dbTest {
         // Balances already include the transfer of 30 from account 1 to account 2
-        insertAccount(id = 1, balance = 70.0)
-        insertAccount(id = 2, balance = 130.0)
+        insertAccount(id = 1, balance = BigDecimal("70"))
+        insertAccount(id = 2, balance = BigDecimal("130"))
         insertTransaction(
             Transaction(
                 id = 5,
                 accountId = 1,
                 targetAccountId = 2,
                 type = TransactionType.TRANSFER,
-                sourceAmount = 30.0,
-                targetAmount = 30.0,
-            )
+                sourceAmount = BigDecimal("30"),
+                targetAmount = BigDecimal("30"),
+            ),
         )
         createViewModel()
         send(AddEditTransactionEvent.SetEditedTransactionId(5))
@@ -527,8 +562,8 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(130.0, balanceOf(1), 0.0)
-        assertEquals(70.0, balanceOf(2), 0.0)
+        assertDecimalsEqual(BigDecimal("130"), balanceOf(1))
+        assertDecimalsEqual(BigDecimal("70"), balanceOf(2))
     }
 
     @Test
@@ -537,9 +572,9 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         Locale.setDefault(Locale.GERMANY)
         try {
             // Balance already includes the original expense of 12.5
-            insertAccount(id = 1, balance = 87.5)
+            insertAccount(id = 1, balance = BigDecimal("87.5"))
             insertCategory(id = 10)
-            insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = 12.5))
+            insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("12.5")))
             createViewModel()
             send(AddEditTransactionEvent.SetEditedTransactionId(5))
             advanceUntilIdle()
@@ -552,8 +587,8 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
             save()
             advanceUntilIdle()
 
-            assertEquals(12.7, transactions().single().sourceAmount, 0.0)
-            assertEquals(87.3, balanceOf(1), 0.0)
+            assertDecimalsEqual(BigDecimal("12.7"), transactions().single().sourceAmount)
+            assertDecimalsEqual(BigDecimal("87.3"), balanceOf(1))
         } finally {
             Locale.setDefault(defaultLocale)
         }
@@ -563,7 +598,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
     fun `large amount of edited transaction has no exponent`() = dbTest {
         insertAccount(id = 1)
         insertCategory(id = 10)
-        insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = 12345678.0))
+        insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("12345678")))
         createViewModel()
 
         send(AddEditTransactionEvent.SetEditedTransactionId(5))
@@ -574,7 +609,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
     @Test
     fun `correction with only a minus sign is not saved`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         createViewModel()
         send(SetEditTransactionType(TransactionType.CORRECTION), SetSourceAccountId(1), PressNegativeButton)
         advanceUntilIdle()
@@ -583,13 +618,13 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         advanceUntilIdle()
 
         assertEquals(AppText.enter_correct_amount, lastSnackbarResource())
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
         assertTrue(transactions().isEmpty())
     }
 
     @Test
     fun `changing type from the menu resets the category`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         createViewModel()
         send(SetSourceAccountId(1), SetParentCategoryId(10))
@@ -621,7 +656,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
     @Test
     fun `double tap on save stores the transaction only once`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         createViewModel()
         send(SetSourceAccountId(1), SetParentCategoryId(10))
@@ -633,13 +668,13 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         advanceUntilIdle()
 
         assertEquals(1, transactions().size)
-        assertEquals(75.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("75"), balanceOf(1))
         assertEquals(1, navigateUpCalls)
     }
 
     @Test
     fun `scheduled transaction is stored with the holiday strategy and does not change the balance`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         val saturday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.SATURDAY))
         createViewModel()
@@ -660,9 +695,9 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         val scheduled = scheduledTransactions().single()
         assertEquals(saturday, scheduled.plannedNextDate)
         assertEquals(saturday.getNextWorkingDate(), scheduled.realNextDate)
-        assertEquals(40.0, scheduled.sourceAmount, 0.0)
+        assertDecimalsEqual(BigDecimal("40"), scheduled.sourceAmount)
         assertEquals(saturday.dayOfMonth, scheduled.plannedDayOfMonth)
-        assertEquals(100.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
         assertTrue(transactions().isEmpty())
     }
 
@@ -672,11 +707,11 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
     @Test
     fun `refund is prefilled from the expense`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
         insertCategory(id = 11, parentCategoryId = 10)
         insertTransaction(
-            Transaction(id = 5, accountId = 1, categoryId = 11, sourceAmount = 42.5, comment = "Shoes")
+            Transaction(id = 5, accountId = 1, categoryId = 11, sourceAmount = BigDecimal("42.5"), comment = "Shoes"),
         )
         createViewModel()
 
@@ -695,9 +730,9 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
     @Test
     fun `saving prefilled refund adds a new refund transaction`() = dbTest {
-        insertAccount(id = 1, balance = 100.0)
+        insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
-        insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = 40.0))
+        insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 10, sourceAmount = BigDecimal("40")))
         createViewModel()
         send(AddEditTransactionEvent.SetRefundedTransactionId(5))
         advanceUntilIdle()
@@ -705,12 +740,23 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         save()
         advanceUntilIdle()
 
-        assertEquals(140.0, balanceOf(1), 0.0)
+        assertDecimalsEqual(BigDecimal("140"), balanceOf(1))
         val refund = transactions().single { it.id != 5 }
         assertEquals(TransactionType.REFUND, refund.type)
-        assertEquals(40.0, refund.sourceAmount, 0.0)
+        assertDecimalsEqual(BigDecimal("40"), refund.sourceAmount)
         assertEquals(10, refund.categoryId)
     }
 
     // endregion
+
+    @Test
+    fun `calculator rounds exact decimal halves and guards scaled zero`() = dbTest {
+        createViewModel()
+        press("1/8=")
+        advanceUntilIdle()
+        assertEquals("0.12", state.amount)
+        press("/0.00=")
+        advanceUntilIdle()
+        assertEquals("0.00", state.amount)
+    }
 }

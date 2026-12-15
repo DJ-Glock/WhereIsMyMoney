@@ -3,12 +3,13 @@ package ru.glockapps.whereismymoney.screens.transactions.view
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.Currency
 
 data class SubcategoryBreakdown(
     val category: Category,
-    val amounts: List<Pair<Category, Double>>,
+    val amounts: List<Pair<Category, BigDecimal>>,
     val currency: Currency,
 )
 

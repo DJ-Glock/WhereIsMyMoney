@@ -6,10 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,13 +19,13 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toColorLong
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -37,12 +37,13 @@ import ru.glockapps.whereismymoney.common.composable.MonthSelector
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
-import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.main.navigateOnce
+import ru.glockapps.whereismymoney.main.RoutingNames
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import java.math.BigDecimal
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
 
@@ -226,97 +227,97 @@ fun TablesScreenPreview() {
                         position = 1,
                         iconName = "ic_exp_home",
                         colorLong = Color.Yellow.toColorLong()
-                    ) to 0.0,
+                    ) to BigDecimal.ZERO,
                     Category(
                         name = "Car",
                         position = 2,
                         iconName = "ic_exp_directions_car",
                         colorLong = Color.White.toColorLong()
-                    ) to 200.0,
+                    ) to BigDecimal("200"),
                     Category(
                         name = "Transport",
                         position = 3,
                         iconName = "ic_exp_directions_subway",
                         colorLong = Color.Red.toColorLong()
-                    ) to 150.0,
+                    ) to BigDecimal("150"),
                     Category(
                         name = "Food",
                         position = 4,
                         iconName = "ic_exp_grocery",
                         colorLong = Color.Gray.toColorLong()
-                    ) to 587.0,
+                    ) to BigDecimal("587"),
                     Category(
                         name = "Utilities",
                         position = 5,
                         iconName = "ic_exp_electrical_services",
                         colorLong = Color.DarkGray.toColorLong()
-                    ) to 678.0,
+                    ) to BigDecimal("678"),
                     Category(
                         name = "Restaurants",
                         position = 6,
                         iconName = "ic_exp_restaurant",
                         colorLong = Color.Magenta.toColorLong()
-                    ) to 33.0,
+                    ) to BigDecimal("33"),
                     Category(
                         name = "Travel",
                         position = 7,
                         iconName = "ic_exp_travel_luggage_and_bags",
                         colorLong = Color.Blue.toColorLong()
-                    ) to 12.0,
+                    ) to BigDecimal("12"),
                     Category(
                         name = "Pet",
                         position = 8,
                         iconName = "ic_exp_pets",
                         colorLong = Color.Green.toColorLong()
-                    ) to 0.0,
+                    ) to BigDecimal.ZERO,
                     Category(
                         name = "Education 1",
                         position = 8,
                         iconName = "ic_exp_school",
                         colorLong = Color.Green.toColorLong()
-                    ) to 0.0,
+                    ) to BigDecimal.ZERO,
                     Category(
                         name = "Travel 1",
                         position = 9,
                         iconName = "ic_exp_travel_luggage_and_bags",
                         colorLong = Color.Blue.toColorLong()
-                    ) to 12.0,
+                    ) to BigDecimal("12"),
                     Category(
                         name = "Pet 1",
                         position = 10,
                         iconName = "ic_exp_pets",
                         colorLong = Color.Green.toColorLong()
-                    ) to 0.0,
+                    ) to BigDecimal.ZERO,
                     Category(
                         name = "Education2 ",
                         position = 11,
                         iconName = "ic_exp_school",
                         colorLong = Color.Green.toColorLong()
-                    ) to 0.0,
+                    ) to BigDecimal.ZERO,
                     Category(
                         name = "Utilities 2",
                         position = 12,
                         iconName = "ic_exp_electrical_services",
                         colorLong = Color.DarkGray.toColorLong()
-                    ) to 678.0,
+                    ) to BigDecimal("678"),
                     Category(
                         name = "Restaurants 2",
                         position = 13,
                         iconName = "ic_exp_restaurant",
                         colorLong = Color.Magenta.toColorLong()
-                    ) to 33.0,
+                    ) to BigDecimal("33"),
                     Category(
                         name = "Travel 2",
                         position = 14,
                         iconName = "ic_exp_travel_luggage_and_bags",
                         colorLong = Color.Blue.toColorLong()
-                    ) to 12.0,
+                    ) to BigDecimal("12"),
                     Category(
                         name = "Pet 2",
                         position = 15,
                         iconName = "ic_exp_pets",
                         colorLong = Color.Green.toColorLong()
-                    ) to 0.0,
+                    ) to BigDecimal.ZERO,
                 ),
                 archivedCategories = listOf(
                     Category(

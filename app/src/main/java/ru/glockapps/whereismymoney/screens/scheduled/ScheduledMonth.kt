@@ -1,7 +1,10 @@
 package ru.glockapps.whereismymoney.screens.scheduled
 
+import ru.glockapps.whereismymoney.common.ext.isNegative
+import ru.glockapps.whereismymoney.common.ext.isPositive
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.occurrences
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -9,11 +12,11 @@ import java.time.YearMonth
 data class ScheduledMonth(
     val month: YearMonth,
     /** Net amount (incomes minus expenses) of each day that has scheduled incomes or expenses */
-    val dayTotals: Map<LocalDate, Double> = emptyMap(),
-    val income: Double = 0.0,
-    val expense: Double = 0.0,
+    val dayTotals: Map<LocalDate, BigDecimal> = emptyMap(),
+    val income: BigDecimal = BigDecimal.ZERO,
+    val expense: BigDecimal = BigDecimal.ZERO,
     /** Current balance plus all scheduled balance changes up to the end of the month */
-    val forecastBalance: Double = 0.0,
+    val forecastBalance: BigDecimal = BigDecimal.ZERO,
 )
 
 /**
@@ -26,9 +29,9 @@ data class ScheduledMonth(
 fun scheduledMonth(
     transactions: List<ScheduledTransaction>,
     month: YearMonth,
-    balance: Double,
-    signedAmount: (ScheduledTransaction) -> Double?,
-    balanceChange: (ScheduledTransaction) -> Double,
+    balance: BigDecimal,
+    signedAmount: (ScheduledTransaction) -> BigDecimal?,
+    balanceChange: (ScheduledTransaction) -> BigDecimal,
 ): ScheduledMonth {
     val monthEnd = month.atEndOfMonth()
     // A weekend date can move to the previous working day, so occurrences planned right after the month are checked too
@@ -42,9 +45,9 @@ fun scheduledMonth(
 
     return ScheduledMonth(
         month = month,
-        dayTotals = ofMonth.groupBy({ it.first }, { it.second }).mapValues { (_, amounts) -> amounts.sum() },
-        income = ofMonth.sumOf { (_, amount) -> if (amount > 0) amount else 0.0 },
-        expense = ofMonth.sumOf { (_, amount) -> if (amount < 0) -amount else 0.0 },
+        dayTotals = ofMonth.groupBy({ it.first }, { it.second }).mapValues { (_, amounts) -> amounts.sumOf { it } },
+        income = ofMonth.sumOf { (_, amount) -> if (amount.isPositive()) amount else BigDecimal.ZERO },
+        expense = ofMonth.sumOf { (_, amount) -> if (amount.isNegative()) -amount else BigDecimal.ZERO },
         forecastBalance = balance + occurrences.sumOf(balanceChange),
     )
 }

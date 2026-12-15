@@ -8,13 +8,14 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
+import ru.glockapps.whereismymoney.common.ext.isPositive
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.serializers.CurrencyAsStringSerializer
+import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.Currency
-import kotlin.math.abs
 
 @Entity(
     tableName = "ACCOUNT",
@@ -34,9 +35,9 @@ data class Account(
     @ColumnInfo("CURRENCY")
     @Serializable(CurrencyAsStringSerializer::class) val currency: Currency = DEFAULT_CURRENCY,
     @ColumnInfo("TYPE") val type: AccountType = AccountType.CURRENT,
-    @ColumnInfo("INITIAL_BALANCE") val initialBalance: Double = 0.0,
-    @ColumnInfo("BALANCE") val balance: Double = initialBalance,
-    @ColumnInfo("CREDIT_LIMIT") val creditLimit: Double = 0.0,
+    @ColumnInfo("INITIAL_BALANCE") val initialBalance: BigDecimal = BigDecimal.ZERO,
+    @ColumnInfo("BALANCE") val balance: BigDecimal = initialBalance,
+    @ColumnInfo("CREDIT_LIMIT") val creditLimit: BigDecimal = BigDecimal.ZERO,
     @ColumnInfo("OPEN_TIME") val openTime: LocalDateTime = LocalDateTime.now(),
     @ColumnInfo("CLOSE_TIME") val closeTime: LocalDateTime? = null,
     @ColumnInfo("IS_HIDDEN") val hidden: Boolean = false,
@@ -45,11 +46,11 @@ data class Account(
     @ColumnInfo("ICON_NAME") val iconName: String = DEFAULT_ACCOUNT_ICON_NAME,
     @ColumnInfo("COLOR") val colorLong: Long = 0,
 ) {
-    val creditLeft: Double
+    val creditLeft: BigDecimal
         get() {
-            if (balance < -creditLimit) return 0.0
-            if (balance > 0) return creditLimit
-            return abs(-creditLimit - balance)
+            if (balance < -creditLimit) return BigDecimal.ZERO
+            if (balance.isPositive()) return creditLimit
+            return (creditLimit + balance).abs()
         }
 
     val archived: Boolean
@@ -63,7 +64,7 @@ data class Account(
 fun Map<AccountGroup, List<Account>>.sortedAccounts(): List<Account> =
     entries.sortedBy { it.key.position }.flatMap { (_, accounts) -> accounts.sortedBy { it.position } }
 
-fun List<Account>.sumUpBalance(baseCurrency: Currency, fxRates: List<FxRate>): Double =
+fun List<Account>.sumUpBalance(baseCurrency: Currency, fxRates: List<FxRate>): BigDecimal =
     this.filterNot { it.hidden }.sumOf { account ->
         when {
             account.currency == baseCurrency -> account.balance

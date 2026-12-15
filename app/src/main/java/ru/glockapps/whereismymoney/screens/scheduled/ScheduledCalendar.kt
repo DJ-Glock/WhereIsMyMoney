@@ -33,17 +33,19 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.glockapps.whereismymoney.common.composable.PeriodSelector
+import ru.glockapps.whereismymoney.common.ext.isNegative
+import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
+import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.TextStyle
 import java.util.Locale
-import kotlin.math.abs
 import ru.glockapps.whereismymoney.R.string as AppText
 
 /** Calendar mode of the scheduled transactions screen: month grid with daily totals and the month summary */
@@ -81,14 +83,14 @@ fun ScheduledCalendar(state: ScheduledState, onEvent: (ScheduledEvent) -> Unit) 
         SummaryRow(
             title = stringResource(AppText.scheduled_forecast_balance),
             amount = PriceFormatter.formatPrice(calendar.forecastBalance, currencySymbol),
-            color = if (calendar.forecastBalance < 0) Color.Red else DarkGreen,
+            color = if (calendar.forecastBalance.isNegative()) Color.Red else DarkGreen,
         )
     }
 }
 
 /** Month grid, weeks start on Monday */
 @Composable
-private fun CalendarGrid(month: YearMonth, dayTotals: Map<LocalDate, Double>, today: LocalDate) {
+private fun CalendarGrid(month: YearMonth, dayTotals: Map<LocalDate, BigDecimal>, today: LocalDate) {
     val locale = LocalConfiguration.current.locales[0]
     val offset = month.atDay(1).dayOfWeek.value - 1
     val weeks = (offset + month.lengthOfMonth() + DAYS_IN_WEEK - 1) / DAYS_IN_WEEK
@@ -123,7 +125,7 @@ private fun CalendarGrid(month: YearMonth, dayTotals: Map<LocalDate, Double>, to
 }
 
 @Composable
-private fun RowScope.DayCell(date: LocalDate, total: Double?, isToday: Boolean, isPast: Boolean, locale: Locale) {
+private fun RowScope.DayCell(date: LocalDate, total: BigDecimal?, isToday: Boolean, isPast: Boolean, locale: Locale) {
     Column(
         modifier = Modifier
             .weight(1f)
@@ -146,7 +148,7 @@ private fun RowScope.DayCell(date: LocalDate, total: Double?, isToday: Boolean, 
             // Shrinks instead of cutting digits off, so the shown number is never wrong
             BasicText(
                 text = formatDayTotal(total, locale),
-                style = Typography.labelSmall.copy(color = if (total < 0) Color.Red else DarkGreen),
+                style = Typography.labelSmall.copy(color = if (total.isNegative()) Color.Red else DarkGreen),
                 maxLines = 1,
                 autoSize = TextAutoSize.StepBased(
                     minFontSize = MIN_DAY_TOTAL_FONT_SIZE,
@@ -172,19 +174,19 @@ private fun SummaryRow(title: String, amount: String, color: Color) {
 }
 
 /** Whole units without the sign (the color shows it), from a million in the short form: 1.2M */
-private fun formatDayTotal(total: Double, locale: Locale): String {
-    val amount = abs(total)
+private fun formatDayTotal(total: BigDecimal, locale: Locale): String {
+    val amount = total.abs()
     return when (amount >= COMPACT_FORMAT_FROM) {
         true -> CompactDecimalFormat.getInstance(locale, CompactDecimalFormat.CompactStyle.SHORT)
             .apply { maximumFractionDigits = 1 }
             .format(amount)
 
-        false -> String.format(locale, "%,.0f", amount)
+        false -> String.format(locale, "%,.0f", amount.round(0))
     }
 }
 
 private const val DAYS_IN_WEEK = 7
-private const val COMPACT_FORMAT_FROM = 1_000_000.0
+private val COMPACT_FORMAT_FROM = BigDecimal("1000000")
 private val MIN_DAY_TOTAL_FONT_SIZE = 6.sp
 
 @Preview(showBackground = true)
@@ -199,14 +201,14 @@ fun ScheduledCalendarPreview() {
                     calendar = ScheduledMonth(
                         month = month,
                         dayTotals = mapOf(
-                            month.atDay(1) to -1250.0,
-                            month.atDay(5) to 3400.0,
-                            month.atDay(15) to -48.5,
-                            month.atEndOfMonth() to 125000.0,
+                            month.atDay(1) to -BigDecimal("1250"),
+                            month.atDay(5) to BigDecimal("3400"),
+                            month.atDay(15) to -BigDecimal("48.5"),
+                            month.atEndOfMonth() to BigDecimal("125000"),
                         ),
-                        income = 128400.0,
-                        expense = 1298.5,
-                        forecastBalance = 131250.75,
+                        income = BigDecimal("128400"),
+                        expense = BigDecimal("1298.5"),
+                        forecastBalance = BigDecimal("131250.75"),
                     ),
                 ),
                 onEvent = {},

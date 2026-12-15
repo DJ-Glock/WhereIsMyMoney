@@ -1,10 +1,10 @@
 package ru.glockapps.whereismymoney.screens.settings
 
 import androidx.lifecycle.viewModelScope
+import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
-import androidx.room.withTransaction
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -12,17 +12,22 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.fractionLength
+import ru.glockapps.whereismymoney.common.ext.inverseRate
+import ru.glockapps.whereismymoney.common.ext.isEqualTo
+import ru.glockapps.whereismymoney.common.ext.isPositive
+import ru.glockapps.whereismymoney.common.ext.isZero
 import ru.glockapps.whereismymoney.common.ext.restartApplication
 import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.ext.toFxRateString
+import ru.glockapps.whereismymoney.common.ext.toPlainDecimalOrNull
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.FX_RATE_MAX_DECIMALS
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
+import ru.glockapps.whereismymoney.model.api.FxRatesApi
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
-import ru.glockapps.whereismymoney.model.api.FxRatesApi
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.time.LocalDate
 import java.util.Currency
@@ -30,10 +35,8 @@ import javax.inject.Inject
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(
-    private val appDatabase: AppDatabase,
-    private val fxRatesApi: FxRatesApi,
-) : WhereIsMyMoneyViewModel(appDatabase) {
+class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase, private val fxRatesApi: FxRatesApi) :
+    WhereIsMyMoneyViewModel(appDatabase) {
 
     private val settingsDao = appDatabase.settingsDao()
     private val fxRateOverrideDao = appDatabase.fxRateOverrideDao()
@@ -56,33 +59,40 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.SetDefaultCurrency -> {
                 defaultCurrencyJob?.cancel()
                 defaultCurrencyJob = launchCatching {
-                    val settings = settingsDao.selectSettingsOnce()
-                    if (settings.defaultCurrency == event.currency) return@launchCatching
+                    if (settingsDao.selectSettingsOnce().defaultCurrency == event.currency) return@launchCatching
 
-                    // Totals are converted with rates of the default currency, so the currency is changed
-                    // only when its rates are loaded
-                    val ratesLoaded = try {
-                        downloadFxRates(LocalDate.now().minusDays(1), event.currency, fxRatesApi)
-                        true
+                    val date = LocalDate.now().minusDays(1)
+                    val rates = try {
+                        downloadFxRates(date, event.currency, fxRatesApi)
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Throwable) {
-                        false
+                        null
                     }
 
-                    when {
-                        ratesLoaded -> {
-                            settingsDao.update(settings.copy(defaultCurrency = event.currency))
-                            SnackbarManager.showMessage(AppText.settings_fx_rates_updated)
-                        }
-
-                        overridesCoverAccounts(event.currency) -> {
-                            settingsDao.update(settings.copy(defaultCurrency = event.currency))
-                            SnackbarManager.showMessage(AppText.settings_fx_rates_overrides_used)
-                        }
-
-                        else -> SnackbarManager.showMessage(AppText.settings_fx_rates_failed)
+                    if (rates == null && !overridesCoverAccounts(event.currency)) {
+                        SnackbarManager.showMessage(AppText.settings_fx_rates_failed)
+                        return@launchCatching
                     }
+
+                    appDatabase.withTransaction {
+                        if (rates != null) {
+                            val dao = appDatabase.fxRateDao()
+                            dao.deleteForDate(date)
+                            dao.insert(rates)
+                        }
+                        val settings = settingsDao.selectSettingsOnce()
+                        settingsDao.update(settings.copy(defaultCurrency = event.currency))
+                    }
+                    SnackbarManager.showMessage(
+                        if (rates ==
+                            null
+                        ) {
+                            AppText.settings_fx_rates_overrides_used
+                        } else {
+                            AppText.settings_fx_rates_updated
+                        },
+                    )
                 }
             }
 
@@ -164,15 +174,27 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun saveFxRateOverride(draft: FxRateOverrideDraft) {
-        val rate = draft.rate.replace(",", ".").toDoubleOrNull()?.round(FX_RATE_MAX_DECIMALS)
+        val rate = draft.rate.toPlainDecimalOrNull()?.round(FX_RATE_MAX_DECIMALS)
         when {
             draft.baseCcy == draft.targetCcy -> SnackbarManager.showMessage(AppText.settings_fx_override_same_currency)
 
-            rate == null || rate <= 0.0 || rate.isInfinite() ->
+            rate == null || !rate.isPositive() ->
                 SnackbarManager.showMessage(AppText.settings_fx_override_invalid_rate)
 
             else -> launchOnce(SAVE_FX_RATE_OVERRIDE_ACTION) {
                 val original = draft.id?.let { fxRateOverrideDao.selectByIdOnce(it) }
+                // The reciprocal of an already rounded inverse may differ from the original quote.
+                if (original != null && original.baseCcy == draft.baseCcy &&
+                    original.targetCcy == draft.targetCcy && original.rate.isEqualTo(rate)
+                ) {
+                    fxRateOverrideDraft.value = null
+                    return@launchOnce
+                }
+                val inverse = rate.inverseRate()
+                if (inverse.isZero()) {
+                    SnackbarManager.showMessage(AppText.settings_fx_override_invalid_rate)
+                    return@launchOnce
+                }
                 val replacedPairs = original
                     ?.let { setOf(it.baseCcy to it.targetCcy, it.targetCcy to it.baseCcy) }
                     .orEmpty()
@@ -194,9 +216,9 @@ class SettingsViewModel @Inject constructor(
                             FxRateOverride(
                                 baseCcy = draft.targetCcy,
                                 targetCcy = draft.baseCcy,
-                                rate = (1 / rate).round(FX_RATE_MAX_DECIMALS),
+                                rate = inverse,
                             ),
-                        )
+                        ),
                     )
                 }
                 fxRateOverrideDraft.value = null
@@ -207,11 +229,13 @@ class SettingsViewModel @Inject constructor(
     /** Every account currency has a manual rate to [currency], so totals don't need downloaded rates */
     private suspend fun overridesCoverAccounts(currency: Currency): Boolean {
         val overrides = fxRateOverrideDao.selectAllOnce()
-        return appDatabase.accountDao().selectAllAccounts().first()
+        val requiredCurrencies = appDatabase.accountDao().selectAllAccounts().first()
             .map { it.currency }
             .filter { it != currency }
             .distinct()
-            .all { accountCcy -> overrides.any { it.baseCcy == accountCcy && it.targetCcy == currency } }
+        return requiredCurrencies.isNotEmpty() && requiredCurrencies.all { accountCcy ->
+            overrides.any { it.baseCcy == accountCcy && it.targetCcy == currency && it.rate.isPositive() }
+        }
     }
 
     private companion object {

@@ -3,10 +3,12 @@ package ru.glockapps.whereismymoney.screens.categories
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -23,6 +25,7 @@ import javax.inject.Inject
 class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsMyMoneyViewModel(appDatabase) {
 
     private val categoryDao = appDatabase.categoryDao()
+    private val summaryDispatcher = appDatabase.queryExecutor.asCoroutineDispatcher()
     private val settingsDao = appDatabase.settingsDao()
 
     private val selectedMonth = MutableStateFlow<LocalDate>(LocalDate.now())
@@ -40,18 +43,17 @@ class CategoriesViewModel @Inject constructor(appDatabase: AppDatabase) : WhereI
                 dateFrom = it.getStartOfMonth(),
                 dateTo = it.getEndOfMonth(),
                 includeArchived = false,
-            )
+            ).flowOn(summaryDispatcher)
         },
         archivedCategories,
-        settings
+        settings,
     ) { state, categoriesAndAmounts, archivedCategories, settings ->
         state.copy(
             categoriesAndAmounts = categoriesAndAmounts,
             archivedCategories = archivedCategories,
-            settings = settings
+            settings = settings,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CategoriesState())
-
 
     fun onEvent(event: CategoriesEvent) {
         when (event) {

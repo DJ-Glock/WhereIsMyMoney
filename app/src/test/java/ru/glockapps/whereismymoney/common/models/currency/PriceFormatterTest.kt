@@ -5,6 +5,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.math.BigDecimal
 import java.util.Currency
 import java.util.Locale
 
@@ -29,17 +30,17 @@ class PriceFormatterTest {
 
     @Test
     fun `US format has symbol before the price and grouping`() {
-        assertEquals("$1,234.50", PriceFormatter.formatPrice(1234.5, "$", Locale.US))
+        assertEquals("$1,234.50", PriceFormatter.formatPrice(BigDecimal("1234.5"), "$", Locale.US))
     }
 
     @Test
     fun `minus sign stays before the symbol`() {
-        assertEquals("-€200.00", PriceFormatter.formatPrice(-200.0, "€", Locale.US))
+        assertEquals("-€200.00", PriceFormatter.formatPrice(-BigDecimal("200"), "€", Locale.US))
     }
 
     @Test
     fun `European format has symbol after the price`() {
-        assertEquals("1.234,50 €", PriceFormatter.formatPrice(1234.5, "€", Locale.GERMANY))
+        assertEquals("1.234,50 €", PriceFormatter.formatPrice(BigDecimal("1234.5"), "€", Locale.GERMANY))
     }
 
     @Test
@@ -50,7 +51,7 @@ class PriceFormatterTest {
 
     @Test
     fun `prices are rounded to two decimals`() {
-        assertEquals("$0.13", PriceFormatter.formatPrice(0.129, "$", Locale.US))
+        assertEquals("$0.13", PriceFormatter.formatPrice(BigDecimal("0.129"), "$", Locale.US))
     }
 
     @Test
@@ -59,5 +60,15 @@ class PriceFormatterTest {
         val usd = PriceFormatter.getCurrencyDropdownListItem("USD")
         assertEquals(Currency.getInstance("USD"), usd.value)
         assertTrue(PriceFormatter.dropdownCountryList().any { it.value == PriceFormatter.DEFAULT_CURRENCY })
+    }
+
+    @Test
+    fun `price formatting uses half even for ties and retains cents above binary precision`() {
+        assertEquals("$2.68", PriceFormatter.formatPrice(BigDecimal("2.685"), "$", Locale.US))
+        assertEquals("-2,68 €", PriceFormatter.formatPrice(BigDecimal("-2.675"), "€", Locale.GERMANY))
+        assertEquals(
+            "$9,007,199,254,740,993.01",
+            PriceFormatter.formatPrice(BigDecimal("9007199254740993.01"), "$", Locale.US),
+        )
     }
 }
