@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -62,6 +63,7 @@ import androidx.compose.ui.graphics.toColorLong
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -127,7 +129,7 @@ fun AddTransactionScreen(
     editedTransactionId: Int? = null,
     editedScheduledTransactionId: Int? = null,
     refundedTransactionId: Int? = null,
-    viewModel: AddEditTransactionViewModel = hiltViewModel()
+    viewModel: AddEditTransactionViewModel = hiltViewModel(),
 ) {
     val state: AddEditTransactionState by viewModel.state.collectAsState()
     var viewLoaded by remember { mutableStateOf(false) }
@@ -186,7 +188,7 @@ fun AddTransactionScreen(
 fun AddTransactionScreenContent(
     state: AddEditTransactionState,
     onEvent: (AddEditTransactionEvent) -> Unit,
-    navigateUp: () -> Boolean
+    navigateUp: () -> Boolean,
 ) {
     val focusManager = LocalFocusManager.current
 
@@ -219,7 +221,7 @@ fun AddTransactionScreenContent(
                     Row {
                         if (!listOf(
                                 TransactionType.CORRECTION,
-                                TransactionType.REFUND
+                                TransactionType.REFUND,
                             ).contains(state.transactionType)
                         ) {
                             Box(
@@ -227,7 +229,7 @@ fun AddTransactionScreenContent(
                                     .padding(end = 8.dp)
                                     .clickable(onClick = {
                                         onEvent(AddEditTransactionEvent.SwitchSchedulingTransaction)
-                                    })
+                                    }),
                             ) {
                                 val tintColor = when (state.scheduledTransaction) {
                                     true -> colorScheme.surfaceContainerLowest
@@ -237,7 +239,7 @@ fun AddTransactionScreenContent(
                                     painterResource(AppIcon.ic_btn_calendar),
                                     modifier = Modifier.size(32.dp),
                                     tint = tintColor,
-                                    contentDescription = ""
+                                    contentDescription = "",
                                 )
                             }
                         }
@@ -255,8 +257,8 @@ fun AddTransactionScreenContent(
                                 .padding(end = 8.dp)
                                 .combinedClickable(
                                     onClick = { onEvent(AddEditTransactionEvent.SwitchEditTransactionType) },
-                                    onLongClick = { onEvent(AddEditTransactionEvent.OpenContextMenu) }
-                                )
+                                    onLongClick = { onEvent(AddEditTransactionEvent.OpenContextMenu) },
+                                ),
                         ) {
                             Icon(painterResource(iconId), modifier = Modifier.size(32.dp), contentDescription = "")
                         }
@@ -281,13 +283,14 @@ fun AddTransactionScreenContent(
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(50.dp)
+                        .height(50.dp),
                 ) {
                     Column(modifier = Modifier.fillMaxWidth(0.5f)) {
                         AccountBox(
                             account = state.sourceAccount,
                             focusManager = focusManager,
-                            onEvent = { onEvent(AddEditTransactionEvent.OpenSourceAccountPopup) })
+                            onEvent = { onEvent(AddEditTransactionEvent.OpenSourceAccountPopup) },
+                        )
                     }
 
                     VerticalDivider(color = colorScheme.primary)
@@ -299,7 +302,7 @@ fun AddTransactionScreenContent(
                                     transactionType = state.transactionType,
                                     category = state.parentCategory,
                                     focusManager = focusManager,
-                                    onEvent = onEvent
+                                    onEvent = onEvent,
                                 )
                             }
 
@@ -307,7 +310,7 @@ fun AddTransactionScreenContent(
                                 AccountBox(
                                     account = state.targetAccount,
                                     focusManager = focusManager,
-                                    onEvent = { onEvent(AddEditTransactionEvent.OpenTargetAccountPopup) }
+                                    onEvent = { onEvent(AddEditTransactionEvent.OpenTargetAccountPopup) },
                                 )
                             }
 
@@ -315,17 +318,19 @@ fun AddTransactionScreenContent(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxSize()
-                                        .background(colorScheme.background)
+                                        .background(colorScheme.background),
                                 ) { }
                             }
                         }
                     }
                 }
 
-                if ((state.transactionType == TransactionType.EXPENSE ||
-                        state.transactionType == TransactionType.INCOME ||
-                        state.transactionType == TransactionType.REFUND)
-                    && state.childCategories.isNotEmpty()
+                if ((
+                        state.transactionType == TransactionType.EXPENSE ||
+                            state.transactionType == TransactionType.INCOME ||
+                            state.transactionType == TransactionType.REFUND
+                        ) &&
+                    state.childCategories.isNotEmpty()
                 ) {
                     ChildCategoriesBox(
                         selectedChildCategory = state.childCategory,
@@ -340,7 +345,7 @@ fun AddTransactionScreenContent(
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .height(50.dp)
+                            .height(50.dp),
                     ) {
                         Column(modifier = Modifier.fillMaxWidth(0.5f)) {
                             BalanceBox(state.sourceAccount, focusManager)
@@ -353,54 +358,43 @@ fun AddTransactionScreenContent(
                 }
                 HorizontalDivider(color = colorScheme.primary)
 
-                val focusColor =
-                    if (!state.enteringTargetAmount) colorScheme.surfaceContainer else colorScheme.background
-                Row(
-                    modifier = Modifier
-                        .height(50.dp)
-                        .fillMaxWidth()
-                        .background(focusColor)
-                        .clickable(onClick = {
-                            onEvent(AddEditTransactionEvent.SelectAmount)
-                            focusManager.clearFocus()
-                        }),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        val currencySymbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
-                        val textFormatted = amountText(state, state.amount, currencySymbol, !state.enteringTargetAmount)
+                val source = state.sourceAccount
+                val target = state.targetAccount
+                val sourceActive = state.activeField == TransactionField.AMOUNT
+                CalculatorField(
+                    text = amountText(
+                        state,
+                        state.amount,
+                        source?.currency?.symbol ?: DEFAULT_CURRENCY.symbol,
+                        sourceActive,
+                    ),
+                    active = sourceActive,
+                    focusManager = focusManager,
+                ) { onEvent(AddEditTransactionEvent.SelectAmount) }
 
-                        Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
-                    }
-                }
-                HorizontalDivider(color = colorScheme.primary)
-
-                if (state.transactionType == TransactionType.TRANSFER &&
-                    state.sourceAccount != null &&
-                    state.targetAccount != null &&
-                    state.sourceAccount.currency != state.targetAccount.currency
+                if (state.transactionType == TransactionType.TRANSFER && source != null && target != null &&
+                    source.currency != target.currency
                 ) {
-                    val focusColor =
-                        if (state.enteringTargetAmount) colorScheme.surfaceContainer else colorScheme.background
-                    Row(
-                        modifier = Modifier
-                            .height(50.dp)
-                            .fillMaxWidth()
-                            .background(focusColor)
-                            .clickable(onClick = {
-                                onEvent(AddEditTransactionEvent.SelectTargetAmount)
-                                focusManager.clearFocus()
-                            }),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val currencySymbol = state.targetAccount.currency.symbol ?: DEFAULT_CURRENCY.symbol
-                        val textFormatted =
-                            amountText(state, state.targetAmount, currencySymbol, state.enteringTargetAmount)
-                        Text(text = textFormatted, style = Typography.titleLarge, maxLines = 1)
-                    }
-                    HorizontalDivider(color = colorScheme.primary)
+                    val rateActive = state.activeField == TransactionField.RATE
+                    val rate = calculationText(state, state.rate, rateActive)
+                    CalculatorField(
+                        text = stringResource(
+                            AppText.transfer_rate,
+                            source.currency.currencyCode,
+                            rate,
+                            target.currency.currencyCode,
+                        ),
+                        style = Typography.titleMedium,
+                        active = rateActive,
+                        focusManager = focusManager,
+                    ) { onEvent(AddEditTransactionEvent.SelectRate) }
+
+                    val targetActive = state.activeField == TransactionField.TARGET_AMOUNT
+                    CalculatorField(
+                        text = amountText(state, state.targetAmount, target.currency.symbol, targetActive),
+                        active = targetActive,
+                        focusManager = focusManager,
+                    ) { onEvent(AddEditTransactionEvent.SelectTargetAmount) }
                 }
 
                 Row(
@@ -409,7 +403,7 @@ fun AddTransactionScreenContent(
                         .fillMaxWidth()
                         .background(colorScheme.inversePrimary),
                     horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextField(
                         modifier = Modifier.fillMaxWidth(),
@@ -426,20 +420,22 @@ fun AddTransactionScreenContent(
                                 textAlign = TextAlign.Center,
                                 style = Typography.titleSmall.copy(
                                     textAlign = TextAlign.Center,
-                                    fontStyle = FontStyle.Italic
-                                )
+                                    fontStyle = FontStyle.Italic,
+                                ),
                             )
                         },
                         value = state.comment,
                         singleLine = true,
                         textStyle = Typography.titleMedium.copy(
                             textAlign = TextAlign.Center,
-                            fontStyle = FontStyle.Italic
+                            fontStyle = FontStyle.Italic,
                         ),
                         onValueChange = { value ->
                             onEvent(AddEditTransactionEvent.SetNote(value.withoutForbiddenChars()))
                         },
-                        keyboardOptions = KeyboardOptions.Default.copy(capitalization = KeyboardCapitalization.Sentences)
+                        keyboardOptions = KeyboardOptions.Default.copy(
+                            capitalization = KeyboardCapitalization.Sentences,
+                        ),
                     )
                 }
 
@@ -451,7 +447,7 @@ fun AddTransactionScreenContent(
                             .height(50.dp)
                             .fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val dateText = formatShortDate(state.dateTime.toLocalDate())
                         Text(
@@ -463,8 +459,9 @@ fun AddTransactionScreenContent(
                                 .clickable(
                                     onClick = {
                                         onEvent(AddEditTransactionEvent.OpenDatePicker)
-                                    }
-                                ))
+                                    },
+                                ),
+                        )
 
                         val timeText = formatShortTime(state.dateTime)
                         Text(
@@ -476,8 +473,8 @@ fun AddTransactionScreenContent(
                                 .clickable(
                                     onClick = {
                                         onEvent(AddEditTransactionEvent.OpenTimePicker)
-                                    }
-                                )
+                                    },
+                                ),
                         )
                     }
                 }
@@ -488,7 +485,7 @@ fun AddTransactionScreenContent(
                             .height(50.dp)
                             .fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val dateText = formatShortDate(state.plannedDate)
                         val plannedText = "${stringResource(AppText.planned_date)}: $dateText"
@@ -502,8 +499,8 @@ fun AddTransactionScreenContent(
                                 .clickable(
                                     onClick = {
                                         onEvent(AddEditTransactionEvent.OpenDatePicker)
-                                    }
-                                )
+                                    },
+                                ),
                         )
                     }
 
@@ -515,7 +512,7 @@ fun AddTransactionScreenContent(
                             .height(50.dp)
                             .fillMaxWidth(),
                         horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val repeatEvery = stringResource(AppText.repeat_every)
 
@@ -523,7 +520,7 @@ fun AddTransactionScreenContent(
                             text = repeatEvery,
                             style = Typography.titleMedium,
                             maxLines = 1,
-                            modifier = Modifier.padding(end = 8.dp)
+                            modifier = Modifier.padding(end = 8.dp),
                         )
 
                         TextField(
@@ -540,20 +537,20 @@ fun AddTransactionScreenContent(
                             onValueChange = { value ->
                                 onEvent(AddEditTransactionEvent.SetIntervalCount(value.withoutForbiddenChars()))
                             },
-                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number)
+                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
                         )
 
                         val intervalOptions = IntervalType.entries.map {
                             GenericDropdownListItem(
                                 stringResource(getStringResourceId(it.name)),
-                                it
+                                it,
                             )
                         }
                         DropdownSelectorNoLabel(
                             options = intervalOptions,
                             selection = GenericDropdownListItem(
                                 stringResource(getStringResourceId(state.intervalType.name)),
-                                state.intervalType
+                                state.intervalType,
                             ),
                             modifier = Modifier.fillMaxHeight(),
                             mainTextStyle = Typography.titleMedium,
@@ -561,8 +558,8 @@ fun AddTransactionScreenContent(
                             onNewValue = { newValue ->
                                 onEvent(
                                     AddEditTransactionEvent.SetIntervalType(
-                                        newValue.value as? IntervalType ?: IntervalType.MONTH
-                                    )
+                                        newValue.value as? IntervalType ?: IntervalType.MONTH,
+                                    ),
                                 )
                             },
                             colors = TextFieldDefaults.colors().copy(
@@ -570,7 +567,7 @@ fun AddTransactionScreenContent(
                                 unfocusedContainerColor = colorScheme.background,
                                 focusedIndicatorColor = colorScheme.background,
                                 unfocusedIndicatorColor = colorScheme.background,
-                            )
+                            ),
                         )
                     }
 
@@ -581,7 +578,7 @@ fun AddTransactionScreenContent(
                             .height(50.dp)
                             .fillMaxWidth(),
                         horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val repeatCount = stringResource(AppText.repeat_count)
 
@@ -589,7 +586,7 @@ fun AddTransactionScreenContent(
                             text = repeatCount,
                             style = Typography.titleMedium,
                             maxLines = 1,
-                            modifier = Modifier.padding(end = 8.dp)
+                            modifier = Modifier.padding(end = 8.dp),
                         )
 
                         TextField(
@@ -617,7 +614,7 @@ fun AddTransactionScreenContent(
                             .height(50.dp)
                             .fillMaxSize(),
                         horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val whenHoliday = stringResource(AppText.when_weekend)
 
@@ -625,20 +622,20 @@ fun AddTransactionScreenContent(
                             text = whenHoliday,
                             style = Typography.titleMedium,
                             maxLines = 1,
-                            modifier = Modifier.padding(end = 8.dp)
+                            modifier = Modifier.padding(end = 8.dp),
                         )
 
                         val strategyOptions = HolidayStrategy.entries.map {
                             GenericDropdownListItem(
                                 stringResource(getStringResourceId(it.name)),
-                                it
+                                it,
                             )
                         }
                         DropdownSelectorNoLabel(
                             options = strategyOptions,
                             selection = GenericDropdownListItem(
                                 stringResource(getStringResourceId(state.holidayStrategy.name)),
-                                state.holidayStrategy
+                                state.holidayStrategy,
                             ),
                             modifier = Modifier.fillMaxHeight(),
                             mainTextStyle = Typography.titleMedium,
@@ -646,8 +643,8 @@ fun AddTransactionScreenContent(
                             onNewValue = { newValue ->
                                 onEvent(
                                     AddEditTransactionEvent.SetHolidayStrategy(
-                                        newValue.value as? HolidayStrategy ?: HolidayStrategy.SAME_DAY
-                                    )
+                                        newValue.value as? HolidayStrategy ?: HolidayStrategy.SAME_DAY,
+                                    ),
                                 )
                             },
                             colors = TextFieldDefaults.colors().copy(
@@ -666,7 +663,7 @@ fun AddTransactionScreenContent(
                         accounts = state.groupsAndAccounts,
                         accountToSkip = state.targetAccount,
                         settings = state.settings,
-                        fxRates = state.fxRates
+                        fxRates = state.fxRates,
                     ) { selectedAccountId ->
                         onEvent(AddEditTransactionEvent.SetSourceAccountId(selectedAccountId))
                         onEvent(AddEditTransactionEvent.CloseAccountsPopup)
@@ -679,7 +676,7 @@ fun AddTransactionScreenContent(
                         accounts = state.groupsAndAccounts,
                         accountToSkip = state.sourceAccount,
                         settings = state.settings,
-                        fxRates = state.fxRates
+                        fxRates = state.fxRates,
                     ) { selectedAccountId ->
                         onEvent(AddEditTransactionEvent.SetTargetAccountId(selectedAccountId))
                         onEvent(AddEditTransactionEvent.CloseAccountsPopup)
@@ -696,7 +693,7 @@ fun AddTransactionScreenContent(
                         initialSelectedDateMillis = currentDate
                             .atStartOfDay(ZoneId.of(ZoneOffset.UTC.id))
                             .toInstant()
-                            .toEpochMilli()
+                            .toEpochMilli(),
                     )
 
                     DatePickerDialog(
@@ -719,7 +716,7 @@ fun AddTransactionScreenContent(
                             TextButton(onClick = { onEvent(AddEditTransactionEvent.CloseDatePicker) }) {
                                 Text(stringResource(AppText.cancel))
                             }
-                        }
+                        },
                     ) {
                         DatePicker(state = datePickerState)
                     }
@@ -741,7 +738,7 @@ fun AddTransactionScreenContent(
                             val dateTime = LocalDateTime.of(date, time)
                             onEvent(AddEditTransactionEvent.SetDateTime(dateTime))
                             onEvent(AddEditTransactionEvent.CloseTimePicker)
-                        }
+                        },
                     ) {
                         TimePicker(
                             state = timePickerState,
@@ -816,13 +813,46 @@ fun AddTransactionScreenContent(
     }
 }
 
-/** Amount with currency symbol. Pending calculation is shown only in front of the [active] field */
+@Composable
+private fun CalculatorField(
+    text: String,
+    active: Boolean,
+    focusManager: FocusManager,
+    style: TextStyle = Typography.titleLarge,
+    onSelect: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .height(50.dp)
+            .fillMaxWidth()
+            .background(if (active) colorScheme.surfaceContainer else colorScheme.background)
+            .clickable {
+                onSelect()
+                focusManager.clearFocus()
+            },
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = text,
+            style = style,
+            maxLines = 1,
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        )
+    }
+    HorizontalDivider(color = colorScheme.primary)
+}
+
 private fun amountText(state: AddEditTransactionState, amount: String, symbol: String, active: Boolean): String {
     val priceAndCurrency = PriceFormatter.addSymbol(PriceFormatter.addThousandSeparators(amount), symbol)
-    if (!active || state.calcOperand.isEmpty()) return priceAndCurrency
+    return calculationText(state, priceAndCurrency, active)
+}
+
+private fun calculationText(state: AddEditTransactionState, value: String, active: Boolean): String {
+    if (!active || state.calcOperand.isEmpty()) return value
 
     val formattedOperand = PriceFormatter.addThousandSeparators(state.calcOperand)
-    return "$formattedOperand ${state.calcOperation} $priceAndCurrency"
+    return "$formattedOperand ${state.calcOperation} $value"
 }
 
 @Composable
@@ -831,43 +861,47 @@ fun CalculatorRow(
     onEvent: (AddEditTransactionEvent) -> Unit,
     focusManager: FocusManager,
     navigateUp: () -> Boolean,
-    transactionType: TransactionType
+    transactionType: TransactionType,
 ) {
     Row {
         values.forEach { value ->
-            fun handleClick(value: String, backspaceEvent: AddEditTransactionEvent) =
-                when (value) {
-                    BACKSPACE_SYMBOL -> onEvent(backspaceEvent)
-                    CLOSE_SYMBOL -> navigateUp()
-                    ENTER_SYMBOL -> onEvent(AddEditTransactionEvent.SaveTransaction(navigateUp))
-                    DECIMAL_SEPARATOR -> onEvent(AddEditTransactionEvent.PressDecimalSeparatorButton)
-                    DIVIDE_SYMBOL -> {
-                        onEvent(AddEditTransactionEvent.PressDivideButton)
-                    }
+            fun handleClick(value: String, backspaceEvent: AddEditTransactionEvent) = when (value) {
+                BACKSPACE_SYMBOL -> onEvent(backspaceEvent)
 
-                    MULTIPLY_SYMBOL -> {
-                        onEvent(AddEditTransactionEvent.PressMultiplyButton)
-                    }
+                CLOSE_SYMBOL -> navigateUp()
 
-                    MINUS_SYMBOL -> {
-                        when (transactionType) {
-                            TransactionType.CORRECTION -> onEvent(AddEditTransactionEvent.PressNegativeButton)
-                            else -> {
-                                onEvent(AddEditTransactionEvent.PressMinusButton)
-                            }
+                ENTER_SYMBOL -> onEvent(AddEditTransactionEvent.SaveTransaction(navigateUp))
+
+                DECIMAL_SEPARATOR -> onEvent(AddEditTransactionEvent.PressDecimalSeparatorButton)
+
+                DIVIDE_SYMBOL -> {
+                    onEvent(AddEditTransactionEvent.PressDivideButton)
+                }
+
+                MULTIPLY_SYMBOL -> {
+                    onEvent(AddEditTransactionEvent.PressMultiplyButton)
+                }
+
+                MINUS_SYMBOL -> {
+                    when (transactionType) {
+                        TransactionType.CORRECTION -> onEvent(AddEditTransactionEvent.PressNegativeButton)
+
+                        else -> {
+                            onEvent(AddEditTransactionEvent.PressMinusButton)
                         }
                     }
-
-                    PLUS_SYMBOL -> {
-                        onEvent(AddEditTransactionEvent.PressPlusButton)
-                    }
-
-                    EQUALS_SYMBOL -> {
-                        onEvent(AddEditTransactionEvent.PressEqualsButton)
-                    }
-
-                    else -> onEvent(AddEditTransactionEvent.PressNumericButton(value))
                 }
+
+                PLUS_SYMBOL -> {
+                    onEvent(AddEditTransactionEvent.PressPlusButton)
+                }
+
+                EQUALS_SYMBOL -> {
+                    onEvent(AddEditTransactionEvent.PressEqualsButton)
+                }
+
+                else -> onEvent(AddEditTransactionEvent.PressNumericButton(value))
+            }
 
             Box(
                 modifier = Modifier
@@ -882,8 +916,8 @@ fun CalculatorRow(
                         onLongClick = {
                             focusManager.clearFocus()
                             handleClick(value, AddEditTransactionEvent.ResetCalculator)
-                        }
-                    )
+                        },
+                    ),
             ) {
                 Row(modifier = Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -909,7 +943,7 @@ fun AccountBox(account: Account? = null, focusManager: FocusManager, onEvent: ()
                 onClick = {
                     focusManager.clearFocus()
                     onEvent()
-                }
+                },
             ),
     ) {
         Row(modifier = Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -925,7 +959,7 @@ fun AccountBox(account: Account? = null, focusManager: FocusManager, onEvent: ()
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(tintColor),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(getResourceId(iconName)),
@@ -944,7 +978,7 @@ fun AccountBox(account: Account? = null, focusManager: FocusManager, onEvent: ()
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(LocalContentColor.current),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(getResourceId(DEFAULT_ACCOUNT_ICON_NAME)),
@@ -979,7 +1013,7 @@ fun CategoryBox(
                 onClick = {
                     focusManager.clearFocus()
                     onEvent(AddEditTransactionEvent.OpenCategoriesPopup)
-                }
+                },
             ),
     ) {
         Row(modifier = Modifier.padding(4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -995,7 +1029,7 @@ fun CategoryBox(
                         .size(40.dp)
                         .clip(CircleShape)
                         .background(tintColor),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(getResourceId(iconName)),
@@ -1021,7 +1055,7 @@ fun CategoryBox(
                         .clip(CircleShape)
                         .background(LocalContentColor.current)
                         .padding(end = 4.dp),
-                    contentAlignment = Alignment.Center
+                    contentAlignment = Alignment.Center,
                 ) {
                     Image(
                         painter = painterResource(getResourceId(iconName)),
@@ -1049,13 +1083,13 @@ fun BalanceBox(account: Account? = null, focusManager: FocusManager) {
             .clickable(
                 onClick = {
                     focusManager.clearFocus()
-                }
+                },
             ),
     ) {
         Row(
             modifier = Modifier.fillMaxSize(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.Center,
         ) {
             if (account != null) {
                 val symbol = account.currency.symbol
@@ -1089,7 +1123,7 @@ fun ChildCategoriesBox(
             .background(colorScheme.background)
             .fillMaxWidth()
             .height(50.dp)
-            .padding(4.dp)
+            .padding(4.dp),
     ) {
         LazyHorizontalGrid(GridCells.Adaptive(120.dp)) {
             items(childCategories) { childCategory ->
@@ -1100,7 +1134,7 @@ fun ChildCategoriesBox(
 
                 Card(
                     modifier = Modifier.padding(horizontal = 2.dp),
-                    colors = cardColors
+                    colors = cardColors,
                 ) {
                     Row(
                         modifier = Modifier
@@ -1110,7 +1144,7 @@ fun ChildCategoriesBox(
                                 focusManager.clearFocus()
                                 onEvent(AddEditTransactionEvent.SetChildCategory(childCategory))
                             },
-                        verticalAlignment = Alignment.CenterVertically
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
                         val tintColor = when (childCategory.colorLong.compareTo(0) == 0) {
                             true -> LocalContentColor.current
@@ -1128,7 +1162,7 @@ fun ChildCategoriesBox(
                                 .size(40.dp)
                                 .clip(CircleShape)
                                 .background(tintColor),
-                            contentAlignment = Alignment.Center
+                            contentAlignment = Alignment.Center,
                         ) {
                             Image(
                                 painter = painterResource(getResourceId(iconName)),
@@ -1140,7 +1174,7 @@ fun ChildCategoriesBox(
                         Text(
                             childCategory.name,
                             style = Typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 4.dp)
+                            modifier = Modifier.padding(horizontal = 4.dp),
                         )
                     }
                 }
@@ -1235,8 +1269,20 @@ fun AddTransactionScreenContentPreview() {
                 amount = "123456${DECIMAL_SEPARATOR}19",
                 transactionType = TransactionType.EXPENSE,
                 sourceAccount = Account(
-                    1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT, BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO,
-                    LocalDateTime.now(), null, false, 1, 2, DEFAULT_ACCOUNT_ICON_NAME, -35388679388135424,
+                    1,
+                    "N26 Main",
+                    Currency.getInstance("EUR"),
+                    AccountType.CURRENT,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    BigDecimal.ZERO,
+                    LocalDateTime.now(),
+                    null,
+                    false,
+                    1,
+                    2,
+                    DEFAULT_ACCOUNT_ICON_NAME,
+                    -35388679388135424,
                 ),
                 targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
                 comment = "Test comment",
@@ -1245,49 +1291,49 @@ fun AddTransactionScreenContentPreview() {
                     name = "Home",
                     position = 1,
                     iconName = "ic_exp_home",
-                    colorLong = Color.Yellow.toColorLong()
+                    colorLong = Color.Yellow.toColorLong(),
                 ),
                 childCategory = Category(
                     name = "Utilities",
                     position = 5,
                     iconName = "ic_exp_electrical_services",
-                    colorLong = Color.DarkGray.toColorLong()
+                    colorLong = Color.DarkGray.toColorLong(),
                 ),
                 childCategories = listOf(
                     Category(
                         name = "Food",
                         position = 4,
                         iconName = "ic_exp_grocery",
-                        colorLong = Color.Gray.toColorLong()
+                        colorLong = Color.Gray.toColorLong(),
                     ),
                     Category(
                         name = "Utilities",
                         position = 5,
                         iconName = "ic_exp_electrical_services",
-                        colorLong = Color.DarkGray.toColorLong()
+                        colorLong = Color.DarkGray.toColorLong(),
                     ),
                     Category(
                         name = "Restaurants",
                         position = 6,
                         iconName = "ic_exp_restaurant",
-                        colorLong = Color.Magenta.toColorLong()
+                        colorLong = Color.Magenta.toColorLong(),
                     ),
                     Category(
                         name = "Travel",
                         position = 7,
                         iconName = "ic_exp_travel_luggage_and_bags",
-                        colorLong = Color.Blue.toColorLong()
+                        colorLong = Color.Blue.toColorLong(),
                     ),
                     Category(
                         name = "Pet",
                         position = 8,
                         iconName = "ic_exp_pets",
-                        colorLong = Color.Green.toColorLong()
+                        colorLong = Color.Green.toColorLong(),
                     ),
-                )
+                ),
             ),
             onEvent = {},
-            navigateUp = { true }
+            navigateUp = { true },
         )
     }
 }

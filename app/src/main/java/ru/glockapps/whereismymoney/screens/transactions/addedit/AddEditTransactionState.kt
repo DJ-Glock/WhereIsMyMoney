@@ -14,6 +14,8 @@ import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.time.LocalDate
 import java.time.LocalDateTime
 
+enum class TransactionField { AMOUNT, RATE, TARGET_AMOUNT }
+
 data class AddEditTransactionState(
     val transactionType: TransactionType = TransactionType.EXPENSE,
     val editedTransaction: Transaction? = null,
@@ -34,6 +36,8 @@ data class AddEditTransactionState(
 
     val amount: String = "",
     val targetAmount: String = "",
+    // A target entered first stays fixed while the user types the entire source amount.
+    val keepTargetAmount: Boolean = false,
     val comment: String = "",
     val dateTime: LocalDateTime = LocalDateTime.now(),
     val plannedDate: LocalDate = LocalDate.now(),
@@ -51,7 +55,8 @@ data class AddEditTransactionState(
     val showingTimePicker: Boolean = false,
     val choosingSourceAccount: Boolean = false,
     val choosingTargetAccount: Boolean = false,
-    val enteringTargetAmount: Boolean = false,
+    val activeField: TransactionField = TransactionField.AMOUNT,
+    val rate: String = "",
     val scheduledTransaction: Boolean = false,
 ) {
     val categoryType: CategoryType

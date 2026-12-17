@@ -97,6 +97,7 @@
     <string name="new_income_transaction">New income transaction</string>
     <string name="new_expense_transaction">New expense transaction</string>
     <string name="new_transfer_transaction">New transfer</string>
+    <string name="transfer_rate">Rate: %1$s = %2$s %3$s</string>
     <string name="new_refund_transaction">New refund</string>
     <string name="new_correction_transaction">New balance correction</string>
     <string name="edit_income_transaction">Edit income transaction</string>

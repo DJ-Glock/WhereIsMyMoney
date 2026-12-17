@@ -31,6 +31,19 @@ class NumberExtTest {
     }
 
     @Test
+    fun `Arabic decimal separator is counted and parsed consistently with dot and comma`() {
+        val limit = "9".repeat(20)
+        for (separator in listOf(".", ",", "\u066B")) {
+            val value = "-$limit${separator}99"
+            assertTrue(value.isBoundedDecimalInput())
+            assertEquals(2, value.fractionLength())
+            assertDecimalsEqual(BigDecimal("-$limit.99"), value.toAmount())
+            assertDecimalsEqual(BigDecimal.ZERO, "1${separator}2${separator}3".toAmount())
+            assertFalse("1${separator}2e99".isBoundedDecimalInput())
+        }
+    }
+
+    @Test
     fun `toAmount returns zero for invalid input`() {
         assertDecimalsEqual(BigDecimal.ZERO, "".toAmount())
         assertDecimalsEqual(BigDecimal.ZERO, "abc".toAmount())

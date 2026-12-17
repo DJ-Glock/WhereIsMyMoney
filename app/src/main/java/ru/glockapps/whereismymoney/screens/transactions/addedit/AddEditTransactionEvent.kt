@@ -44,6 +44,7 @@ sealed interface AddEditTransactionEvent {
     class SetHolidayStrategy(val strategy: HolidayStrategy) : AddEditTransactionEvent
 
     object SelectAmount : AddEditTransactionEvent
+    object SelectRate : AddEditTransactionEvent
     object SelectTargetAmount : AddEditTransactionEvent
 
     class PressNumericButton(val buttonValue: String) : AddEditTransactionEvent

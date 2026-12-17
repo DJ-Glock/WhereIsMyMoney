@@ -9,8 +9,10 @@ fun String.withoutForbiddenChars(): String = replace(";", "")
 fun String.toAmount(): BigDecimal =
     toPlainDecimalOrNull()?.round(MAX_DECIMAL_LENGTH)?.takeIf { it.fitsIntegerLimit() } ?: BigDecimal.ZERO
 
-/** Number of digits after the decimal separator, either a dot or a comma */
+/** Accept a dot, comma or Arabic decimal separator, without accepting grouping characters. */
+internal fun String.normalizeDecimalSeparator(): String = replace(',', '.').replace('\u066B', '.')
+
 fun String.fractionLength(): Int {
-    val separatorIndex = indexOfAny(charArrayOf('.', ','))
+    val separatorIndex = normalizeDecimalSeparator().indexOf('.')
     return if (separatorIndex < 0) 0 else length - separatorIndex - 1
 }

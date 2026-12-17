@@ -18,6 +18,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.database.entities.nextOccurrence
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
+import ru.glockapps.whereismymoney.model.database.entities.transferRate
 import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.math.BigDecimal
@@ -162,7 +163,7 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
                             sourceCurrency = scheduledTransaction.sourceCurrency,
                             targetAmount = targetAmount,
                             targetCurrency = scheduledTransaction.targetCurrency,
-                            fxRate = scheduledTransaction.fxRate,
+                            fxRate = scheduledTransaction.transferRate(),
                             creationDate = scheduledTransaction.realNextDate,
                             creationTime = creationTime,
                             comment = scheduledTransaction.comment,

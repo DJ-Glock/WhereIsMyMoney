@@ -27,5 +27,26 @@ fun BigDecimal.toAmountString(): String {
     return display.toPlainString().replace(".", DECIMAL_SEPARATOR)
 }
 
-fun BigDecimal.toFxRateString(): String =
-    round(FX_RATE_MAX_DECIMALS).stripTrailingZeros().toPlainString().replace(".", DECIMAL_SEPARATOR)
+fun BigDecimal.toFxRateString(): String = round(FX_RATE_MAX_DECIMALS).toTransferRateString()
+
+/** Keep the full quote, including downloaded rates smaller than the manual input precision. */
+fun BigDecimal.toTransferRateString(): String = stripTrailingZeros().toPlainString().replace(".", DECIMAL_SEPARATOR)
+
+fun impliedRate(source: BigDecimal, target: BigDecimal?): BigDecimal? {
+    if (!source.isPositive() || target == null || !target.isPositive()) return null
+    return target.divide(source, source.rateScale(), RoundingMode.HALF_EVEN)
+}
+
+// Keep enough digits to recover cents even when the source amount is very large.
+private fun BigDecimal.rateScale() = maxOf(FX_RATE_MAX_DECIMALS, precision() - scale() + MAX_DECIMAL_LENGTH)
+
+/** Preserve terminating quotients exactly. Round only repeating decimals. */
+internal fun BigDecimal.divideTransferRate(divisor: BigDecimal, sourceAmount: BigDecimal): BigDecimal =
+    try {
+        divide(divisor)
+    } catch (_: ArithmeticException) {
+        // Allow for leading fractional zeros even when the source amount hasn't been entered yet.
+        val magnitude = (precision() - scale()) - (divisor.precision() - divisor.scale())
+        val places = maxOf(sourceAmount.rateScale(), scale(), divisor.scale(), FX_RATE_MAX_DECIMALS - magnitude)
+        divide(divisor, places, RoundingMode.HALF_EVEN)
+    }
