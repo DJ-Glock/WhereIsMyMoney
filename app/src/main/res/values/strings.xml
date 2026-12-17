@@ -182,6 +182,7 @@
     <string name="scheduled_show_list">Show list</string>
     <string name="scheduled_forecast_balance">Forecast balance</string>
     <string name="scheduled_transactions">Scheduled</string>
+    <string name="scheduled_day_empty">No transactions scheduled for this day</string>
     <string name="scheduled_confirm">Confirm</string>
     <string name="scheduled_skip">Skip</string>
     <string name="scheduled_edit">Edit</string>

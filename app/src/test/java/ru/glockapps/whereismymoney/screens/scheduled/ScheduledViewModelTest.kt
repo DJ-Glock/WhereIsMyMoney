@@ -320,6 +320,46 @@ class ScheduledViewModelTest : DatabaseTest() {
     }
 
     @Test
+    fun `selecting a day shows its occurrences and only advances the next one`() = dbTest {
+        val first = YearMonth.now().atDay(1)
+        val second = first.plusDays(1)
+        val original = insertMonthlyExpense(count = 2, date = first, intervalType = IntervalType.DAY)
+        createViewModel()
+        assertEquals(LocalDate.now(), viewModel.state.value.selectedDate)
+
+        viewModel.onEvent(ScheduledEvent.SelectDate(second))
+        advanceUntilIdle()
+        val projected = viewModel.state.value.selectedDayTransactions.single()
+        assertEquals(second, projected.realNextDate)
+        assertFalse(viewModel.state.value.isNextOccurrence(projected))
+        viewModel.onEvent(ScheduledEvent.AddTransaction(projected))
+        viewModel.onEvent(ScheduledEvent.SkipTransaction(projected))
+        advanceUntilIdle()
+        assertEquals(first, scheduledTransactions().single().plannedNextDate)
+        assertTrue(transactions().isEmpty())
+
+        viewModel.onEvent(ScheduledEvent.SkipTransaction(original))
+        advanceUntilIdle()
+        val next = viewModel.state.value.selectedDayTransactions.single()
+        assertTrue(viewModel.state.value.isNextOccurrence(next))
+        viewModel.onEvent(ScheduledEvent.OpenTransactionContextMenu(next))
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.showingContextMenu)
+        viewModel.onEvent(ScheduledEvent.AddTransaction(next))
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.selectedDayTransactions.isEmpty())
+        assertFalse(viewModel.state.value.showingContextMenu)
+        assertEquals(second, transactions().single().creationDate)
+
+        viewModel.onEvent(ScheduledEvent.NextMonth)
+        advanceUntilIdle()
+        assertEquals(first.plusMonths(1), viewModel.state.value.selectedDate)
+        viewModel.onEvent(ScheduledEvent.PreviousMonth)
+        advanceUntilIdle()
+        assertEquals(second, viewModel.state.value.selectedDate)
+    }
+
+    @Test
     fun `calendar can't go before the current month`() = dbTest {
         createViewModel()
         val currentMonth = YearMonth.now()
@@ -408,6 +448,7 @@ class ScheduledViewModelTest : DatabaseTest() {
         assertDecimalsEqual(BigDecimal.ZERO, calendar.income)
         assertTrue(calendar.dayTotals.isEmpty())
         assertDecimalsEqual(BigDecimal("70"), calendar.forecastBalance)
+        assertEquals(listOf(2), calendar.transactionsByDate.getValue(firstDay).map { it.id })
     }
 
     @Test

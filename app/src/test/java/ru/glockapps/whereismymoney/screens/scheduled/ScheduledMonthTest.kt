@@ -109,6 +109,24 @@ class ScheduledMonthTest {
     }
 
     @Test
+    fun `calendar keeps every occurrence moved onto the same working day`() {
+        val friday = july.atDay(2)
+        val series = scheduled(
+            friday,
+            intervalType = IntervalType.DAY,
+            count = 4,
+            holidayStrategy = HolidayStrategy.NEXT_WORKING_DAY,
+        )
+        val result = month(july, BigDecimal.ZERO, series)
+        val monday = friday.plusDays(3)
+        val payments = result.transactionsByDate.getValue(monday)
+        assertEquals(listOf(3, 4, 5), payments.map { it.plannedNextDate.dayOfMonth })
+        assertEquals(listOf(monday), payments.map { it.realNextDate }.distinct())
+        assertDecimalsEqual(BigDecimal("-30"), result.dayTotals.getValue(monday))
+        assertNull(result.transactionsByDate[friday.plusDays(1)])
+    }
+
+    @Test
     fun `weekly transaction repeats inside the month`() {
         val result = month(july, BigDecimal.ZERO, scheduled(LocalDate.of(2027, 7, 1), intervalType = IntervalType.WEEK))
 
