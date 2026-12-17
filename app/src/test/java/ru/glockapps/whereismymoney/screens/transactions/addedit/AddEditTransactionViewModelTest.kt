@@ -9,7 +9,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
+import ru.glockapps.whereismymoney.common.ext.toAmount
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
+import ru.glockapps.whereismymoney.model.database.entities.FxRate
+import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
+import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
@@ -23,6 +27,7 @@ import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransacti
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.PressNumericButton
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.PressPlusButton
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.ResetCalculator
+import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SelectRate
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SelectTargetAmount
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SetEditTransactionType
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SetParentCategoryId
@@ -460,6 +465,387 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         val transaction = transactions().single()
         assertEquals(TransactionType.REFUND, transaction.type)
         assertEquals(10, transaction.categoryId)
+    }
+
+    private val eur = Currency.getInstance("EUR")
+    private val usd = Currency.getInstance("USD")
+
+    private suspend fun TestScope.startTransfer() {
+        insertAccount(id = 1, balance = BigDecimal("100"), currency = eur)
+        insertAccount(id = 2, currency = usd)
+        createViewModel()
+        send(SetEditTransactionType(TransactionType.TRANSFER), SetSourceAccountId(1), SetTargetAccountId(2))
+    }
+
+    @Test
+    fun `transfer uses override and only reloads when either account changes`() = dbTest {
+        db.fxRateDao().insert(FxRate(baseCcy = eur, targetCcy = usd, rate = BigDecimal("2")))
+        db.fxRateOverrideDao().insert(listOf(FxRateOverride(baseCcy = eur, targetCcy = usd, rate = BigDecimal("1.25"))))
+        insertAccount(id = 3, currency = eur)
+        insertAccount(id = 4, currency = usd)
+        startTransfer()
+        press("10")
+        advanceUntilIdle()
+        assertEquals("1${DECIMAL_SEPARATOR}25", state.rate)
+        assertDecimalsEqual(BigDecimal("12.50"), state.targetAmount.toAmount())
+
+        send(SelectRate)
+        press("1.234567899")
+        advanceUntilIdle()
+        assertEquals("1${DECIMAL_SEPARATOR}23456789", state.rate)
+        assertDecimalsEqual(BigDecimal("12.35"), state.targetAmount.toAmount())
+        db.fxRateOverrideDao().deletePair(eur, usd)
+        advanceUntilIdle()
+        send(SetTargetAccountId(2), AddEditTransactionEvent.SelectAmount)
+        press("0")
+        advanceUntilIdle()
+        assertEquals("1${DECIMAL_SEPARATOR}23456789", state.rate)
+        assertDecimalsEqual(BigDecimal("123.46"), state.targetAmount.toAmount())
+
+        send(SetSourceAccountId(3))
+        advanceUntilIdle()
+        assertEquals("2", state.rate)
+        assertDecimalsEqual(BigDecimal("200"), state.targetAmount.toAmount())
+        send(SelectRate)
+        press("3")
+        send(SetTargetAccountId(4))
+        advanceUntilIdle()
+        assertEquals("2", state.rate)
+        assertDecimalsEqual(BigDecimal("200"), state.targetAmount.toAmount())
+    }
+
+    @Test
+    fun `latest direct quote wins regardless of insertion order and reverse pair`() = dbTest {
+        db.fxRateDao().insert(
+            listOf(
+                FxRate(baseCcy = eur, targetCcy = usd, rate = BigDecimal("1.125")),
+                FxRate(date = LocalDate.now().minusDays(1), baseCcy = eur, targetCcy = usd, rate = BigDecimal("2")),
+                FxRate(baseCcy = usd, targetCcy = eur, rate = BigDecimal("0.8")),
+            ),
+        )
+        startTransfer()
+        press("1")
+        advanceUntilIdle()
+        assertEquals("1${DECIMAL_SEPARATOR}125", state.rate)
+        assertDecimalsEqual(BigDecimal("1.12"), state.targetAmount.toAmount())
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("1.125"), transactions().single().fxRate!!)
+        assertDecimalsEqual(BigDecimal("1.12"), balanceOf(2))
+        assertDecimalsEqual(BigDecimal("99"), balanceOf(1))
+    }
+
+    @Test
+    fun `no quote defaults to one and rate calculator preserves fractional digits`() = dbTest {
+        startTransfer()
+        press("100")
+        advanceUntilIdle()
+        assertEquals("1", state.rate)
+        assertDecimalsEqual(BigDecimal("100"), state.targetAmount.toAmount())
+        send(SelectRate)
+        press("1/3=")
+        advanceUntilIdle()
+        assertEquals("0${DECIMAL_SEPARATOR}33333333", state.rate)
+        assertDecimalsEqual(BigDecimal("33.33"), state.targetAmount.toAmount())
+        send(ResetCalculator)
+        press("0")
+        save()
+        advanceUntilIdle()
+        assertEquals("", state.targetAmount)
+        assertTrue(transactions().isEmpty())
+        assertEquals(AppText.settings_fx_override_invalid_rate, lastSnackbarResource())
+        send(AddEditTransactionEvent.PressDecimalSeparatorButton)
+        press("255<")
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("25"), transactions().single().targetAmount!!)
+        assertTrue(db.fxRateOverrideDao().selectAllOnce().isEmpty())
+    }
+
+    @Test
+    fun `cancelling a target calculation keeps the exact quote instead of deriving it from cents`() = dbTest {
+        startTransfer()
+        press("1")
+        send(SelectRate)
+        press("1.125")
+        send(SelectTargetAmount)
+        press("++")
+        advanceUntilIdle()
+
+        assertEquals("1${DECIMAL_SEPARATOR}125", state.rate)
+        assertDecimalsEqual(BigDecimal("1.12"), state.targetAmount.toAmount())
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("1.125"), transactions().single().fxRate!!)
+    }
+
+    @Test
+    fun `switching fields restores the quote and target after an incomplete or invalid calculation`() = dbTest {
+        startTransfer()
+        press("1")
+        send(SelectRate)
+        press("1.125")
+        advanceUntilIdle()
+
+        for (calculation in listOf("+", "/0")) {
+            send(SelectTargetAmount)
+            press(calculation)
+            send(AddEditTransactionEvent.SelectAmount)
+            advanceUntilIdle()
+            assertEquals("1${DECIMAL_SEPARATOR}125", state.rate)
+            assertDecimalsEqual(BigDecimal("1.12"), state.targetAmount.toAmount())
+            assertEquals("", state.calcOperand)
+        }
+
+        press("0")
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("11.25"), state.targetAmount.toAmount())
+    }
+
+    @Test
+    fun `rate arithmetic preserves downloaded precision beyond the manual input limit`() = dbTest {
+        db.fxRateDao().insert(FxRate(baseCcy = eur, targetCcy = usd, rate = BigDecimal("0.0000000125")))
+        startTransfer()
+        press("100000000")
+        advanceUntilIdle()
+        send(SelectRate)
+        for (operation in listOf("*1=", "/1=", "+0=", "-0=")) {
+            press(operation)
+            advanceUntilIdle()
+            assertEquals("0${DECIMAL_SEPARATOR}0000000125", state.rate)
+            assertDecimalsEqual(BigDecimal("1.25"), state.targetAmount.toAmount())
+        }
+
+        press("/2=")
+        save()
+        advanceUntilIdle()
+        val stored = transactions().single()
+        assertDecimalsEqual(BigDecimal("0.00000000625"), stored.fxRate!!)
+        assertDecimalsEqual(BigDecimal("0.62"), stored.targetAmount!!)
+    }
+
+    @Test
+    fun `a quote arriving during a source calculation uses the original amount until equals`() = dbTest {
+        db.fxRateDao().insert(FxRate(baseCcy = eur, targetCcy = usd, rate = BigDecimal("1.125")))
+        startTransfer()
+        press("10+2")
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("11.25"), state.targetAmount.toAmount())
+
+        press("<+")
+        advanceUntilIdle()
+        assertEquals("10", state.amount)
+        assertDecimalsEqual(BigDecimal("11.25"), state.targetAmount.toAmount())
+        press("+1=")
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("12.38"), state.targetAmount.toAmount())
+    }
+
+    @Test
+    fun `dividing a tiny quote before entering the amount keeps a nonzero repeating result`() = dbTest {
+        db.fxRateDao().insert(FxRate(baseCcy = eur, targetCcy = usd, rate = BigDecimal("0.0000000001")))
+        startTransfer()
+        advanceUntilIdle()
+        send(SelectRate)
+        press("/3=")
+        send(AddEditTransactionEvent.SelectAmount)
+        press("10000000000")
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("0.33"), state.targetAmount.toAmount())
+    }
+
+    @Test
+    fun `entering the target first keeps it through all source digits and saves the implied quote`() = dbTest {
+        startTransfer()
+        advanceUntilIdle()
+        send(SelectTargetAmount)
+        press("110")
+        send(AddEditTransactionEvent.SelectAmount)
+        press("100")
+        advanceUntilIdle()
+
+        assertEquals("110", state.targetAmount)
+        assertEquals("1${DECIMAL_SEPARATOR}1", state.rate)
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("1.1"), transactions().single().fxRate!!)
+        assertDecimalsEqual(BigDecimal("110"), balanceOf(2))
+    }
+
+    @Test
+    fun `a target entered before the quote loads survives a fractional source until a manual rate replaces it`() = dbTest {
+        startTransfer()
+        send(SelectTargetAmount)
+        press("1.25")
+        send(AddEditTransactionEvent.SelectAmount)
+        press("0.5")
+        advanceUntilIdle()
+        assertEquals("2${DECIMAL_SEPARATOR}5", state.rate)
+        assertDecimalsEqual(BigDecimal("1.25"), state.targetAmount.toAmount())
+
+        send(SelectRate)
+        press("3")
+        send(AddEditTransactionEvent.SelectAmount)
+        press("5")
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("1.65"), state.targetAmount.toAmount())
+    }
+
+    @Test
+    fun `Arabic decimal separator works for both keypad limits and stored transfer amounts`() = dbTest {
+        val originalLocale = Locale.getDefault()
+        Locale.setDefault(Locale.forLanguageTag("ar-EG-u-nu-arab"))
+        try {
+            assertEquals("\u066B", DECIMAL_SEPARATOR)
+            startTransfer()
+            advanceUntilIdle()
+            press("10.253")
+            send(SelectRate)
+            press("1.234567899")
+            advanceUntilIdle()
+            assertEquals("10\u066B25", state.amount)
+            assertEquals("1\u066B23456789", state.rate)
+            assertEquals("12\u066B65", state.targetAmount)
+
+            save()
+            advanceUntilIdle()
+            val stored = transactions().single()
+            assertDecimalsEqual(BigDecimal("10.25"), stored.sourceAmount)
+            assertDecimalsEqual(BigDecimal("1.23456789"), stored.fxRate!!)
+            assertDecimalsEqual(BigDecimal("12.65"), stored.targetAmount!!)
+        } finally {
+            Locale.setDefault(originalLocale)
+        }
+    }
+
+    @Test
+    fun `manual input wins over pending lookup and switching to same currency clears conversion`() = dbTest {
+        insertAccount(id = 3, currency = eur)
+        startTransfer()
+        press("10")
+        send(SelectRate)
+        press("2")
+        advanceUntilIdle()
+        assertEquals("2", state.rate)
+        assertDecimalsEqual(BigDecimal("20"), state.targetAmount.toAmount())
+        send(SetTargetAccountId(3), SetTargetAccountId(2), SetTargetAccountId(3))
+        advanceUntilIdle()
+        assertEquals("", state.rate)
+        assertEquals("", state.targetAmount)
+        assertEquals(TransactionField.AMOUNT, state.activeField)
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal.TEN, balanceOf(3))
+        val stored = transactions().single()
+        assertNull(stored.fxRate)
+        assertEquals(eur, stored.sourceCurrency)
+        assertEquals(eur, stored.targetCurrency)
+        assertDecimalsEqual(stored.sourceAmount, stored.targetAmount!!)
+        assertTrue(db.fxRateOverrideDao().selectAllOnce().isEmpty())
+        assertTrue(db.fxRateDao().getFxRatesForDate(LocalDate.now()).isEmpty())
+    }
+
+    @Test
+    fun `editing transfer clears stored quote when source changes to target currency`() = dbTest {
+        insertAccount(id = 1, currency = eur)
+        insertAccount(id = 2, currency = usd, balance = BigDecimal("1.12"))
+        insertAccount(id = 3, currency = usd, balance = BigDecimal.TEN)
+        insertTransaction(
+            Transaction(
+                id = 5, accountId = 1, targetAccountId = 2, type = TransactionType.TRANSFER,
+                sourceAmount = BigDecimal.ONE, targetAmount = BigDecimal("1.12"),
+                sourceCurrency = eur, targetCurrency = usd, fxRate = BigDecimal("1.125"),
+            ),
+        )
+        createViewModel()
+        send(AddEditTransactionEvent.SetEditedTransactionId(5))
+        advanceUntilIdle()
+        assertEquals("1${DECIMAL_SEPARATOR}125", state.rate)
+        send(SetSourceAccountId(3))
+        advanceUntilIdle()
+        assertEquals("", state.rate)
+        save()
+        advanceUntilIdle()
+        val stored = transactions().single()
+        assertNull(stored.fxRate)
+        assertEquals(usd, stored.sourceCurrency)
+        assertEquals(usd, stored.targetCurrency)
+        assertDecimalsEqual(BigDecimal.ONE, stored.targetAmount!!)
+        assertDecimalsEqual(BigDecimal.ONE, balanceOf(2))
+    }
+
+    @Test
+    fun `editing a scheduled transfer clears stored quote for same currency`() = dbTest {
+        insertAccount(id = 1, currency = eur)
+        insertAccount(id = 2, currency = usd)
+        insertAccount(id = 3, currency = eur)
+        insertScheduled(
+            ScheduledTransaction(
+                id = 5, accountId = 1, targetAccountId = 2, type = TransactionType.TRANSFER,
+                sourceAmount = BigDecimal.TEN, targetAmount = BigDecimal("12"),
+                sourceCurrency = eur, targetCurrency = usd, fxRate = BigDecimal("1.2"),
+            ),
+        )
+        createViewModel()
+        send(AddEditTransactionEvent.SetEditedScheduledTransactionId(5))
+        advanceUntilIdle()
+        send(SetTargetAccountId(3))
+        advanceUntilIdle()
+        save()
+        advanceUntilIdle()
+        val stored = scheduledTransactions().single()
+        assertNull(stored.fxRate)
+        assertDecimalsEqual(BigDecimal.TEN, stored.targetAmount!!)
+    }
+
+    @Test
+    fun `editing an existing transfer derives its rate without replacing historical amounts`() = dbTest {
+        insertAccount(id = 1, currency = eur)
+        insertAccount(id = 2, currency = usd)
+        db.fxRateDao().insert(FxRate(baseCcy = eur, targetCcy = usd, rate = BigDecimal("2")))
+        insertTransaction(
+            Transaction(
+                id = 5, accountId = 1, targetAccountId = 2, type = TransactionType.TRANSFER,
+                sourceAmount = BigDecimal("100"), targetAmount = BigDecimal("110"),
+                sourceCurrency = eur, targetCurrency = usd,
+            ),
+        )
+        createViewModel()
+        send(AddEditTransactionEvent.SetEditedTransactionId(5))
+        advanceUntilIdle()
+        assertEquals("1${DECIMAL_SEPARATOR}1", state.rate)
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("110"), transactions().single().targetAmount!!)
+    }
+
+    @Test
+    fun `scheduled transfer converts an existing amount and preserves the downloaded precision`() = dbTest {
+        db.fxRateDao().insert(FxRate(baseCcy = eur, targetCcy = usd, rate = BigDecimal("0.0000000125")))
+        startTransfer()
+        send(AddEditTransactionEvent.SwitchSchedulingTransaction)
+        press("100000000")
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("1.25"), state.targetAmount.toAmount())
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("0.0000000125"), scheduledTransactions().single().fxRate!!)
+        assertDecimalsEqual(BigDecimal("1.25"), scheduledTransactions().single().targetAmount!!)
+        assertDecimalsEqual(BigDecimal.ZERO, balanceOf(2))
+    }
+
+    @Test
+    fun `manually entered target remains exact even for a tiny implied rate`() = dbTest {
+        startTransfer()
+        advanceUntilIdle()
+        press("100000000")
+        send(SelectTargetAmount)
+        press("0.01")
+        advanceUntilIdle()
+        assertEquals("0${DECIMAL_SEPARATOR}0000000001", state.rate)
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("0.01"), balanceOf(2))
     }
 
     @Test

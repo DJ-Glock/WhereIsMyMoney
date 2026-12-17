@@ -66,6 +66,7 @@ import ru.glockapps.whereismymoney.common.composable.DateRangePickerDialog
 import ru.glockapps.whereismymoney.common.composable.FilterMenu
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
 import ru.glockapps.whereismymoney.common.ext.isNegative
+import ru.glockapps.whereismymoney.common.ext.toTransferRateString
 import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
@@ -84,6 +85,7 @@ import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.database.entities.transferRate
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
@@ -528,6 +530,18 @@ fun TransferCard(transaction: Transaction, state: TransactionsState, onEvent: (T
                 val time = formatShortTime(transaction.creationTime)
                 val timeText = "$date $time"
                 Text(text = timeText, style = Typography.bodySmall)
+
+                transaction.transferRate()?.let { rate ->
+                    Text(
+                        text = stringResource(
+                            AppText.transfer_rate,
+                            transaction.sourceCurrency.currencyCode,
+                            rate.toTransferRateString(),
+                            transaction.targetCurrency.currencyCode,
+                        ),
+                        style = Typography.bodySmall,
+                    )
+                }
 
                 if (transaction.comment.isNotEmpty()) {
                     Text(text = transaction.comment, style = Typography.bodySmall, maxLines = 5)

@@ -6,6 +6,8 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
+import ru.glockapps.whereismymoney.common.ext.impliedRate
+import ru.glockapps.whereismymoney.common.ext.isPositive
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.model.serializers.CurrencyAsStringSerializer
@@ -63,3 +65,14 @@ data class Transaction(
     @ColumnInfo("CREATION_TIME") val creationTime: LocalDateTime = LocalDateTime.now(),
     @ColumnInfo("COMMENT") val comment: String = "",
 )
+
+/** Old transfers may only have amounts. Never use today's quote to reconstruct a historical rate. */
+fun Transaction.transferRate(): BigDecimal? {
+    if (type != TransactionType.TRANSFER || sourceCurrency == targetCurrency) return null
+    return fxRate?.takeIf { it.isPositive() } ?: impliedRate(sourceAmount, targetAmount)
+}
+
+fun ScheduledTransaction.transferRate(): BigDecimal? {
+    if (type != TransactionType.TRANSFER || sourceCurrency == targetCurrency) return null
+    return fxRate?.takeIf { it.isPositive() } ?: impliedRate(sourceAmount, targetAmount)
+}

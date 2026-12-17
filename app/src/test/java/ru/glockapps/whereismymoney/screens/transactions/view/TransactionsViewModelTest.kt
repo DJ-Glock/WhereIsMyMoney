@@ -13,6 +13,7 @@ import org.junit.Test
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.database.entities.transferRate
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
@@ -39,6 +40,25 @@ class TransactionsViewModelTest : DatabaseTest() {
         viewModel.onEvent(TransactionEvent.RemoveTransaction(transaction))
         repeat(confirmations) { viewModel.onEvent(TransactionEvent.RemoveTransactionConfirmed(transaction)) }
         advanceUntilIdle()
+    }
+
+    @Test
+    fun `history prefers saved rate over rounded amounts and handles old or incomplete transfers`() {
+        val transfer = Transaction(
+            type = TransactionType.TRANSFER,
+            sourceCurrency = DEFAULT_CURRENCY,
+            targetCurrency = Currency.getInstance("USD"),
+            sourceAmount = BigDecimal.ONE,
+            targetAmount = BigDecimal("1.12"),
+            fxRate = BigDecimal("1.125"),
+        )
+        assertDecimalsEqual(BigDecimal("1.125"), transfer.transferRate()!!)
+        val legacy = transfer.copy(fxRate = null)
+        assertDecimalsEqual(BigDecimal("1.12"), legacy.transferRate()!!)
+        assertNull(legacy.copy(sourceAmount = BigDecimal.ZERO).transferRate())
+        assertNull(legacy.copy(targetAmount = null).transferRate())
+        assertNull(transfer.copy(targetCurrency = transfer.sourceCurrency).transferRate())
+        assertNull(transfer.copy(type = TransactionType.EXPENSE).transferRate())
     }
 
     // region Removing

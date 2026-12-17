@@ -97,6 +97,7 @@
     <string name="new_income_transaction">Новый приход</string>
     <string name="new_expense_transaction">Новый расход</string>
     <string name="new_transfer_transaction">Новый перевод</string>
+    <string name="transfer_rate">Курс: %1$s = %2$s %3$s</string>
     <string name="new_refund_transaction">Новый возврат</string>
     <string name="new_correction_transaction">Новая коррекция баланса</string>
     <string name="edit_income_transaction">Изменить приход</string>
