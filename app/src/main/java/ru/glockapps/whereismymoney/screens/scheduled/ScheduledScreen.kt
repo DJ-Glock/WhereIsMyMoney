@@ -109,7 +109,7 @@ fun ScheduledScreenContent(
 
             when (state.viewMode) {
                 ScheduledViewMode.LIST -> ScheduledList(state, onEvent, navigateTo)
-                ScheduledViewMode.CALENDAR -> ScheduledCalendar(state, onEvent)
+                ScheduledViewMode.CALENDAR -> ScheduledCalendar(state, onEvent, navigateTo)
             }
         }
     }
@@ -163,28 +163,38 @@ private fun ScheduledList(
             }
 
             items(items = transactions) { transaction ->
-                Row(modifier = Modifier.padding(4.dp)) {
-                    when (transaction.type) {
-                        TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
-                            TransactionWithCategoryCard(transaction, state, onEvent)
-                        }
+                ScheduledTransactionRow(transaction, state, onEvent, navigateTo)
+            }
+        }
+    }
+}
 
-                        TransactionType.TRANSFER -> {
-                            TransferCard(transaction, state, onEvent)
-                        }
+@Composable
+internal fun ScheduledTransactionRow(
+    transaction: ScheduledTransaction,
+    state: ScheduledState,
+    onEvent: (ScheduledEvent) -> Unit,
+    navigateTo: (RoutingNames) -> Unit,
+) {
+    Row(modifier = Modifier.padding(4.dp)) {
+        when (transaction.type) {
+            TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
+                TransactionWithCategoryCard(transaction, state, onEvent)
+            }
 
-                        else -> {}
-                    }
+            TransactionType.TRANSFER -> {
+                TransferCard(transaction, state, onEvent)
+            }
 
-                    if (state.showingContextMenu && state.selectedTransaction?.id == transaction.id) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                        ) {
-                            TransactionContextMenu(state, onEvent, navigateTo)
-                        }
-                    }
-                }
+            else -> {}
+        }
+
+        if (state.showingContextMenu && state.selectedTransaction == transaction) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TransactionContextMenu(state, onEvent, navigateTo)
             }
         }
     }
@@ -412,28 +422,30 @@ fun TransactionContextMenu(
         onDismissRequest = { onEvent(ScheduledEvent.CloseTransactionContextMenu) },
     ) {
         state.selectedTransaction?.let { selectedTransaction ->
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        stringResource(AppText.scheduled_confirm),
-                        style = Typography.labelLarge,
-                    )
-                },
-                onClick = {
-                    onEvent(ScheduledEvent.AddTransaction(selectedTransaction))
-                },
-            )
-            DropdownMenuItem(
-                text = {
-                    Text(
-                        stringResource(AppText.scheduled_skip),
-                        style = Typography.labelLarge,
-                    )
-                },
-                onClick = {
-                    onEvent(ScheduledEvent.SkipTransaction(selectedTransaction))
-                },
-            )
+            if (state.isNextOccurrence(selectedTransaction)) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(AppText.scheduled_confirm),
+                            style = Typography.labelLarge,
+                        )
+                    },
+                    onClick = {
+                        onEvent(ScheduledEvent.AddTransaction(selectedTransaction))
+                    },
+                )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(AppText.scheduled_skip),
+                            style = Typography.labelLarge,
+                        )
+                    },
+                    onClick = {
+                        onEvent(ScheduledEvent.SkipTransaction(selectedTransaction))
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = {
                     Text(

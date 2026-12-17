@@ -1,8 +1,10 @@
 package ru.glockapps.whereismymoney.screens.scheduled
 
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
+import java.time.LocalDate
 
 sealed interface ScheduledEvent {
+    data class SelectDate(val date: LocalDate) : ScheduledEvent
     object CloseTransactionContextMenu : ScheduledEvent
     data class OpenTransactionContextMenu (val transaction: ScheduledTransaction) : ScheduledEvent
 

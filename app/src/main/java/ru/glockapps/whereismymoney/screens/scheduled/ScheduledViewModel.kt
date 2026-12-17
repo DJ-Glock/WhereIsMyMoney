@@ -66,24 +66,38 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
         state.copy(accounts = accounts, categories = categories, transactions = transactions, fxRates = fxRates)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScheduledState())
 
-    val state = combine(stateOne, settings, activeAccounts) { state, settings, activeAccounts ->
+    private val selectedDate = MutableStateFlow<LocalDate?>(null)
+    private val monthlyState = combine(stateOne, settings, activeAccounts) { state, settings, activeAccounts ->
         val withSettings = state.copy(settings = settings)
         // Calendar and forecast count only active accounts that are not hidden
         val balance = activeAccounts.sumUpBalance(settings.defaultCurrency, withSettings.fxRates)
         val visibleAccountIds = activeAccounts.filterNot { it.hidden }.map { it.id }.toSet()
         withSettings.copy(
             calendar = scheduledMonth(
-                transactions = withSettings.transactions,
+                transactions = withSettings.transactions.filter {
+                    it.accountId in visibleAccountIds ||
+                        (it.type == TransactionType.TRANSFER && it.targetAccountId in visibleAccountIds)
+                },
                 month = withSettings.calendarMonth,
                 balance = balance,
                 signedAmount = { withSettings.visibleSignedAmount(it, visibleAccountIds) },
                 balanceChange = { withSettings.visibleBalanceChange(it, visibleAccountIds) },
             ),
         )
+    }
+
+    // Selecting a cell only looks up the day, without rebuilding the forecast.
+    val state = combine(monthlyState, selectedDate) { state, selection ->
+        val date = selection?.takeIf { YearMonth.from(it) == state.calendarMonth }
+            ?: state.today.takeIf { YearMonth.from(it) == state.calendarMonth }
+            ?: state.calendarMonth.atDay(1)
+        state.copy(selectedDate = date)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScheduledState())
 
     fun onEvent(event: ScheduledEvent) {
         when (event) {
+            is ScheduledEvent.SelectDate -> selectedDate.value = event.date
+
             ScheduledEvent.SwitchViewMode -> {
                 val newMode = when (state.value.viewMode) {
                     ScheduledViewMode.LIST -> ScheduledViewMode.CALENDAR
@@ -112,7 +126,9 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
             }
 
             is ScheduledEvent.RemoveTransaction -> {
-                _state.update { it.copy(removingTransaction = true, selectedTransaction = event.scheduledTransaction) }
+                _state.update {
+                    it.copy(showingContextMenu = false, removingTransaction = true, selectedTransaction = event.scheduledTransaction)
+                }
             }
 
             is ScheduledEvent.RemoveTransactionCancelled -> {
@@ -129,6 +145,7 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
             is ScheduledEvent.SkipTransaction -> {
                 _state.update { it.copy(showingContextMenu = false) }
                 val scheduledTransaction = event.scheduledTransaction
+                if (!state.value.isNextOccurrence(scheduledTransaction)) return
 
                 launchOnce(scheduledTransaction.id) { moveToNextOccurrence(scheduledTransaction) }
             }
@@ -137,6 +154,7 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
                 // Menu stayed open before, so every further tap executed the same transaction again
                 _state.update { it.copy(showingContextMenu = false) }
                 val scheduledTransaction = event.scheduledTransaction
+                if (!state.value.isNextOccurrence(scheduledTransaction)) return
                 val creationTime = LocalDateTime.of(scheduledTransaction.realNextDate, LocalTime.now())
 
                 // Same scheduled transaction can't be executed again until it is moved to its next date

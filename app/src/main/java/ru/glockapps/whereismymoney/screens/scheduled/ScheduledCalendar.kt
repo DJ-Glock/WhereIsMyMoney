@@ -2,6 +2,7 @@ package ru.glockapps.whereismymoney.screens.scheduled
 
 import android.icu.text.CompactDecimalFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,11 +12,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Surface
@@ -36,10 +38,15 @@ import ru.glockapps.whereismymoney.common.composable.PeriodSelector
 import ru.glockapps.whereismymoney.common.ext.isNegative
 import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
+import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
+import ru.glockapps.whereismymoney.main.RoutingNames
+import ru.glockapps.whereismymoney.model.database.entities.Account
+import ru.glockapps.whereismymoney.model.database.entities.Category
+import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -48,17 +55,44 @@ import java.time.format.TextStyle
 import java.util.Locale
 import ru.glockapps.whereismymoney.R.string as AppText
 
-/** Calendar mode of the scheduled transactions screen: month grid with daily totals and the month summary */
 @Composable
-fun ScheduledCalendar(state: ScheduledState, onEvent: (ScheduledEvent) -> Unit) {
+fun ScheduledCalendar(
+    state: ScheduledState,
+    onEvent: (ScheduledEvent) -> Unit,
+    navigateTo: (RoutingNames) -> Unit,
+) {
+    val transactions = state.selectedDayTransactions
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
+        item { CalendarOverview(state, onEvent) }
+        item {
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+            Text(
+                text = formatShortDate(state.selectedDate),
+                style = Typography.titleMedium,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+        }
+        if (transactions.isEmpty()) {
+            item {
+                Text(
+                    text = stringResource(AppText.scheduled_day_empty),
+                    style = Typography.bodyMedium,
+                    color = colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                )
+            }
+        }
+        items(transactions, key = { "${it.id}:${it.plannedNextDate}" }) { transaction ->
+            ScheduledTransactionRow(transaction, state, onEvent, navigateTo)
+        }
+    }
+}
+
+@Composable
+private fun CalendarOverview(state: ScheduledState, onEvent: (ScheduledEvent) -> Unit) {
     val calendar = state.calendar
     val currencySymbol = state.settings.defaultCurrency.symbol
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState()),
-    ) {
+    Column {
         PeriodSelector(
             title = formatToMonthAndYear(state.calendarMonth.atDay(1)),
             onPrevious = { onEvent(ScheduledEvent.PreviousMonth) },
@@ -66,7 +100,9 @@ fun ScheduledCalendar(state: ScheduledState, onEvent: (ScheduledEvent) -> Unit) 
             previousEnabled = state.canShowPreviousMonth,
         )
 
-        CalendarGrid(month = state.calendarMonth, dayTotals = calendar.dayTotals, today = state.today)
+        CalendarGrid(state.calendarMonth, calendar.dayTotals, state.today, state.selectedDate) {
+            onEvent(ScheduledEvent.SelectDate(it))
+        }
 
         HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -90,7 +126,13 @@ fun ScheduledCalendar(state: ScheduledState, onEvent: (ScheduledEvent) -> Unit) 
 
 /** Month grid, weeks start on Monday */
 @Composable
-private fun CalendarGrid(month: YearMonth, dayTotals: Map<LocalDate, BigDecimal>, today: LocalDate) {
+private fun CalendarGrid(
+    month: YearMonth,
+    dayTotals: Map<LocalDate, BigDecimal>,
+    today: LocalDate,
+    selectedDate: LocalDate,
+    onSelect: (LocalDate) -> Unit,
+) {
     val locale = LocalConfiguration.current.locales[0]
     val offset = month.atDay(1).dayOfWeek.value - 1
     val weeks = (offset + month.lengthOfMonth() + DAYS_IN_WEEK - 1) / DAYS_IN_WEEK
@@ -114,7 +156,15 @@ private fun CalendarGrid(month: YearMonth, dayTotals: Map<LocalDate, BigDecimal>
                     val day = week * DAYS_IN_WEEK + weekDay - offset + 1
                     if (day in 1..month.lengthOfMonth()) {
                         val date = month.atDay(day)
-                        DayCell(date, dayTotals[date], isToday = date == today, isPast = date < today, locale)
+                        DayCell(
+                            date = date,
+                            total = dayTotals[date],
+                            isToday = date == today,
+                            isPast = date < today,
+                            selected = date == selectedDate,
+                            locale = locale,
+                            onClick = { onSelect(date) },
+                        )
                     } else {
                         Spacer(modifier = Modifier.weight(1f))
                     }
@@ -125,13 +175,24 @@ private fun CalendarGrid(month: YearMonth, dayTotals: Map<LocalDate, BigDecimal>
 }
 
 @Composable
-private fun RowScope.DayCell(date: LocalDate, total: BigDecimal?, isToday: Boolean, isPast: Boolean, locale: Locale) {
+private fun RowScope.DayCell(
+    date: LocalDate,
+    total: BigDecimal?,
+    isToday: Boolean,
+    isPast: Boolean,
+    selected: Boolean,
+    locale: Locale,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(6.dp)
     Column(
         modifier = Modifier
             .weight(1f)
             .heightIn(min = 56.dp)
             .padding(2.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(shape)
+            .then(if (selected) Modifier.border(1.dp, colorScheme.primary, shape) else Modifier)
+            .selectable(selected = selected, onClick = onClick)
             .background(if (isToday) colorScheme.primaryContainer else colorScheme.surfaceContainer)
             .padding(2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -198,6 +259,9 @@ fun ScheduledCalendarPreview() {
             ScheduledCalendar(
                 state = ScheduledState(
                     calendarMonth = month,
+                    selectedDate = month.atDay(15),
+                    accounts = listOf(Account(id = 1, name = "Cash")),
+                    categories = listOf(Category(id = 1, name = "Groceries")),
                     calendar = ScheduledMonth(
                         month = month,
                         dayTotals = mapOf(
@@ -206,12 +270,24 @@ fun ScheduledCalendarPreview() {
                             month.atDay(15) to -BigDecimal("48.5"),
                             month.atEndOfMonth() to BigDecimal("125000"),
                         ),
+                        transactionsByDate = mapOf(
+                            month.atDay(15) to listOf(
+                                ScheduledTransaction(
+                                    id = 1,
+                                    accountId = 1,
+                                    categoryId = 1,
+                                    plannedNextDate = month.atDay(15),
+                                    sourceAmount = BigDecimal("48.5"),
+                                ),
+                            ),
+                        ),
                         income = BigDecimal("128400"),
                         expense = BigDecimal("1298.5"),
                         forecastBalance = BigDecimal("131250.75"),
                     ),
                 ),
                 onEvent = {},
+                navigateTo = {},
             )
         }
     }

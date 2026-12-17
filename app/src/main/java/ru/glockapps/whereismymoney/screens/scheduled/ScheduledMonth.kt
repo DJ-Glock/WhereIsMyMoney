@@ -17,6 +17,7 @@ data class ScheduledMonth(
     val expense: BigDecimal = BigDecimal.ZERO,
     /** Current balance plus all scheduled balance changes up to the end of the month */
     val forecastBalance: BigDecimal = BigDecimal.ZERO,
+    val transactionsByDate: Map<LocalDate, List<ScheduledTransaction>> = emptyMap(),
 )
 
 /**
@@ -39,9 +40,8 @@ fun scheduledMonth(
         .flatMap { it.occurrences(until = monthEnd.plusDays(HOLIDAY_SHIFT_DAYS)) }
         .filter { it.realNextDate <= monthEnd }
 
-    val ofMonth = occurrences
-        .filter { YearMonth.from(it.realNextDate) == month }
-        .mapNotNull { occurrence -> signedAmount(occurrence)?.let { occurrence.realNextDate to it } }
+    val inMonth = occurrences.filter { YearMonth.from(it.realNextDate) == month }
+    val ofMonth = inMonth.mapNotNull { occurrence -> signedAmount(occurrence)?.let { occurrence.realNextDate to it } }
 
     return ScheduledMonth(
         month = month,
@@ -49,6 +49,7 @@ fun scheduledMonth(
         income = ofMonth.sumOf { (_, amount) -> if (amount.isPositive()) amount else BigDecimal.ZERO },
         expense = ofMonth.sumOf { (_, amount) -> if (amount.isNegative()) -amount else BigDecimal.ZERO },
         forecastBalance = balance + occurrences.sumOf(balanceChange),
+        transactionsByDate = inMonth.groupBy { it.realNextDate },
     )
 }
 

@@ -31,7 +31,15 @@ data class ScheduledState(
     /** Month shown in the calendar mode, not earlier than the current one */
     val calendarMonth: YearMonth = YearMonth.from(today),
     val calendar: ScheduledMonth = ScheduledMonth(calendarMonth),
+    val selectedDate: LocalDate = if (YearMonth.from(today) == calendarMonth) today else calendarMonth.atDay(1),
 ) {
+    val selectedDayTransactions: List<ScheduledTransaction>
+        get() = calendar.transactionsByDate[selectedDate].orEmpty()
+
+    // Advancing a projected repetition directly would discard earlier unpaid occurrences.
+    fun isNextOccurrence(transaction: ScheduledTransaction): Boolean =
+        transactions.any { it.id == transaction.id && it.plannedNextDate == transaction.plannedNextDate }
+
     val viewMode: ScheduledViewMode
         get() = settings.scheduledViewMode
 
