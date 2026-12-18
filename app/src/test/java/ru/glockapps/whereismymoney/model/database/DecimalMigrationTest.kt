@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.model.database
 
 import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import org.json.JSONObject
@@ -14,20 +15,49 @@ import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class DecimalMigrationTest {
+    private fun createSchema(db: SQLiteDatabase, version: Int) {
+        val schema = File("schemas/${AppDatabase::class.java.name}/$version.json")
+        val tables = JSONObject(schema.readText()).getJSONObject("database").getJSONArray("entities")
+        for (i in 0 until tables.length()) {
+            val table = tables.getJSONObject(i)
+            fun create(sql: String) = db.execSQL(sql.replace("\${TABLE_NAME}", table.getString("tableName")))
+            create(table.getString("createSql"))
+            val indices = table.optJSONArray("indices") ?: continue
+            for (j in 0 until indices.length()) create(indices.getJSONObject(j).getString("createSql"))
+        }
+        db.version = version
+    }
+
+    @Test
+    fun `version 11 holidays remain holidays and omitted flags default to true`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "holiday-migration-test.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            createSchema(db, 11)
+            db.execSQL("INSERT INTO HOLIDAY_CALENDAR (COUNTRY_CODE, DATE) VALUES ('DE', 20000)")
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val db = room.openHelper.writableDatabase
+            db.execSQL("INSERT INTO HOLIDAY_CALENDAR (COUNTRY_CODE, DATE) VALUES ('DE', 20001)")
+            db.query("SELECT COUNT(*) FROM HOLIDAY_CALENDAR WHERE IS_HOLIDAY = 1").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(2, it.getInt(0))
+            }
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test
     fun `upgrade keeps transfers schedules rates nullable values and foreign keys`() {
         val context = ApplicationProvider.getApplicationContext<Context>()
         val name = "decimal-migration-test.db"
-        val schema = File("schemas/${AppDatabase::class.java.name}/7.json")
-        val tables = JSONObject(schema.readText()).getJSONObject("database").getJSONArray("entities")
         context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
-            for (i in 0 until tables.length()) {
-                val table = tables.getJSONObject(i)
-                fun create(sql: String) = db.execSQL(sql.replace("\${TABLE_NAME}", table.getString("tableName")))
-                create(table.getString("createSql"))
-                val indices = table.optJSONArray("indices") ?: continue
-                for (j in 0 until indices.length()) create(indices.getJSONObject(j).getString("createSql"))
-            }
+            createSchema(db, 7)
             db.execSQL("INSERT INTO ACCOUNT_GROUP VALUES (0,'',0,0)")
             db.execSQL("INSERT INTO ACCOUNT VALUES (1,'A','EUR','CURRENT',0,-2.35,100,0,NULL,0,0,0,'',0)")
             db.execSQL("INSERT INTO ACCOUNT VALUES (2,'B','USD','CURRENT',0,3.01,0,0,NULL,0,0,0,'',0)")
@@ -42,7 +72,6 @@ class DecimalMigrationTest {
             db.execSQL("INSERT INTO FX_RATE VALUES (4,1,'USD','EUR',0.9)")
             db.execSQL("INSERT INTO FX_RATE_OVERRIDE VALUES (1,'USD','EUR',0.91234567)")
             db.execSQL("UPDATE sqlite_sequence SET seq=42 WHERE name='TRANSACTIONS'")
-            db.version = 7
         }
         val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
             .addMigrations(DecimalMigration, UniqueFxRateMigration)

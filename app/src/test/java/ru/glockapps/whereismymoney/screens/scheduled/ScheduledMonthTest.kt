@@ -152,6 +152,51 @@ class ScheduledMonthTest {
     }
 
     @Test
+    fun `a working Saturday stays in the forecast month while Sunday moves to Monday`() {
+        val saturday = july.atEndOfMonth()
+        val payment = scheduled(
+            saturday,
+            count = 2,
+            intervalType = IntervalType.DAY,
+            holidayStrategy = HolidayStrategy.NEXT_WORKING_DAY,
+        )
+        val result = scheduledMonth(
+            transactions = listOf(payment),
+            month = july,
+            balance = BigDecimal("100"),
+            signedAmount = signedAmount,
+            holidaysByAccount = mapOf(payment.accountId to mapOf(saturday to false)),
+            balanceChange = { -it.sourceAmount },
+        )
+        assertEquals(setOf(saturday), result.dayTotals.keys)
+        assertDecimalsEqual(BigDecimal("90"), result.forecastBalance)
+    }
+
+    @Test
+    fun `a January payment can move more than two days back into December`() {
+        val december = YearMonth.of(2026, 12)
+        val payment = scheduled(
+            LocalDate.of(2026, 12, 4),
+            count = 2,
+            holidayStrategy = HolidayStrategy.PREVIOUS_WORKING_DAY,
+        )
+        val holidays = mapOf(LocalDate.of(2027, 1, 1) to true, LocalDate.of(2027, 1, 4) to true)
+        fun forecast(month: YearMonth) = scheduledMonth(
+            transactions = listOf(payment),
+            month = month,
+            balance = BigDecimal("100"),
+            signedAmount = signedAmount,
+            holidaysByAccount = mapOf(payment.accountId to holidays),
+            balanceChange = { -it.sourceAmount },
+        )
+
+        val result = forecast(december)
+        assertEquals(setOf(december.atDay(4), december.atEndOfMonth()), result.dayTotals.keys)
+        assertDecimalsEqual(BigDecimal("80"), result.forecastBalance)
+        assertEquals(emptyMap<LocalDate, BigDecimal>(), forecast(december.plusMonths(1)).dayTotals)
+    }
+
+    @Test
     fun `forecast adds all occurrences up to the end of the month, including overdue ones`() {
         val salary = scheduled(LocalDate.of(2027, 7, 15), type = TransactionType.INCOME, amount = BigDecimal("500"))
         val overdue = scheduled(LocalDate.of(2027, 6, 20), amount = BigDecimal("100"), count = 1)

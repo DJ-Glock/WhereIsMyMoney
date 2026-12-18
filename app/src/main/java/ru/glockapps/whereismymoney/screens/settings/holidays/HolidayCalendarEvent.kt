@@ -7,6 +7,7 @@ sealed interface HolidayCalendarEvent {
     data object Add : HolidayCalendarEvent
     data class SetCountry(val countryCode: String?) : HolidayCalendarEvent
     data class SetDate(val date: LocalDate) : HolidayCalendarEvent
+    data class SetHoliday(val isHoliday: Boolean) : HolidayCalendarEvent
     data object Save : HolidayCalendarEvent
     data object Cancel : HolidayCalendarEvent
     data class RequestDeletion(val holiday: Holiday) : HolidayCalendarEvent

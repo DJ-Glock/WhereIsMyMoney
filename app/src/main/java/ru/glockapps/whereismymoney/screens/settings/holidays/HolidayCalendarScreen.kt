@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -21,6 +20,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -84,16 +84,29 @@ private fun HolidayCalendarContent(state: HolidayCalendarState, onEvent: (Holida
             HolidayRow(
                 country = { Text(stringResource(AppText.accounts_add_account_country), style = Typography.labelLarge) },
                 date = { Text(stringResource(AppText.holiday_date), style = Typography.labelLarge) },
+                flag = { Text(stringResource(AppText.holiday_flag), style = Typography.labelLarge) },
             )
             HorizontalDivider()
             LazyColumn(state = listState) {
                 items(state.holidays, key = { "${it.countryCode}-${it.date}" }) { holiday ->
                     val country = names[holiday.countryCode] ?: holiday.countryCode
                     val date = formatShortDate(holiday.date)
-                    val remove = stringResource(AppText.holiday_remove, date, country)
+                    val remove = stringResource(
+                        if (holiday.isHoliday) AppText.holiday_remove else AppText.working_day_remove,
+                        date,
+                        country,
+                    )
                     HolidayRow(
                         country = { Text(country, style = Typography.bodyLarge) },
                         date = { Text(date, style = Typography.bodyMedium) },
+                        flag = {
+                            val status = stringResource(if (holiday.isHoliday) AppText.holiday_flag else AppText.working_day)
+                            Checkbox(
+                                checked = holiday.isHoliday,
+                                onCheckedChange = null,
+                                modifier = Modifier.semantics { contentDescription = status },
+                            )
+                        },
                     ) {
                         OutlinedIconButton(
                             onClick = { onEvent(HolidayCalendarEvent.RequestDeletion(holiday)) },
@@ -125,11 +138,20 @@ private fun HolidayCalendarContent(state: HolidayCalendarState, onEvent: (Holida
                                     countryCode = draft.countryCode,
                                     usedCountryCodes = state.usedCountryCodes,
                                     countries = countries,
+                                    compact = true,
                                     modifier = Modifier.fillMaxWidth(),
                                     onSelect = { onEvent(HolidayCalendarEvent.SetCountry(it)) },
                                 )
                             },
                             date = { HolidayDateCell(draft.date, onEvent) },
+                            flag = {
+                                val label = stringResource(AppText.holiday_flag)
+                                Checkbox(
+                                    checked = draft.isHoliday,
+                                    onCheckedChange = { onEvent(HolidayCalendarEvent.SetHoliday(it)) },
+                                    modifier = Modifier.semantics { contentDescription = label },
+                                )
+                            },
                         ) {
                             FilledIconButton(onClick = { onEvent(HolidayCalendarEvent.Save) }, shape = CircleShape) {
                                 Icon(painterResource(AppIcon.ic_btn_check), stringResource(AppText.confirm))
@@ -143,9 +165,11 @@ private fun HolidayCalendarContent(state: HolidayCalendarState, onEvent: (Holida
 
     state.pendingDeletion?.let { holiday ->
         SimpleConfirmationDialog(
-            title = stringResource(AppText.holiday_remove_title),
+            title = stringResource(
+                if (holiday.isHoliday) AppText.holiday_remove_title else AppText.working_day_remove_title,
+            ),
             description = stringResource(
-                AppText.holiday_remove_confirmation,
+                if (holiday.isHoliday) AppText.holiday_remove_confirmation else AppText.working_day_remove_confirmation,
                 formatShortDate(holiday.date),
                 names[holiday.countryCode] ?: holiday.countryCode,
             ),
@@ -159,15 +183,17 @@ private fun HolidayCalendarContent(state: HolidayCalendarState, onEvent: (Holida
 private fun HolidayRow(
     country: @Composable () -> Unit,
     date: @Composable () -> Unit,
+    flag: @Composable () -> Unit,
     action: @Composable () -> Unit = {},
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Box(Modifier.weight(1.3f)) { country() }
+        Box(Modifier.weight(1.2f)) { country() }
         Box(Modifier.weight(1f)) { date() }
+        Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) { flag() }
         Box(Modifier.width(48.dp), contentAlignment = Alignment.Center) { action() }
     }
 }
@@ -175,22 +201,20 @@ private fun HolidayRow(
 @Composable
 private fun HolidayDateCell(date: LocalDate?, onEvent: (HolidayCalendarEvent) -> Unit) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
-    Row(
+    val label = stringResource(AppText.holiday_date)
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .background(colorScheme.surfaceContainerHighest, RoundedCornerShape(4.dp))
             .clickable(role = Role.Button) { showPicker = true }
-            .heightIn(min = 56.dp)
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .heightIn(min = 48.dp)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Text(
-            text = date?.let { formatShortDate(it) } ?: stringResource(AppText.accounts_add_account_country_unset),
-            modifier = Modifier.weight(1f),
-            style = Typography.bodyMedium,
-        )
-        Spacer(Modifier.width(4.dp))
-        Icon(painterResource(AppIcon.ic_btn_calendar), stringResource(AppText.holiday_date), Modifier.size(18.dp))
+        if (date == null) {
+            Icon(painterResource(AppIcon.ic_btn_calendar), contentDescription = null, modifier = Modifier.size(24.dp))
+        } else {
+            Text(formatShortDate(date), style = Typography.bodyMedium)
+        }
     }
     if (showPicker) {
         SingleDatePickerDialog(
@@ -210,7 +234,10 @@ private fun HolidayCalendarPreview() {
     WhereIsMyMoneyTheme {
         HolidayCalendarContent(
             state = HolidayCalendarState(
-                holidays = listOf(Holiday("DE", LocalDate.of(2027, 1, 1)), Holiday("GB", LocalDate.of(2027, 3, 26))),
+                holidays = listOf(
+                    Holiday("DE", LocalDate.of(2027, 1, 1), isHoliday = true),
+                    Holiday("GB", LocalDate.of(2027, 3, 27), isHoliday = false),
+                ),
                 draft = HolidayDraft(),
             ),
             onEvent = {},

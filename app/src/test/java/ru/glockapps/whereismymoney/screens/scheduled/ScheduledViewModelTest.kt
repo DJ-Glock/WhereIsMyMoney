@@ -1,12 +1,14 @@
 package ru.glockapps.whereismymoney.screens.scheduled
 
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ru.glockapps.whereismymoney.model.database.entities.Holiday
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.settings.ScheduledViewMode
@@ -288,6 +290,85 @@ class ScheduledViewModelTest : DatabaseTest() {
     }
 
     // endregion
+
+    @Test
+    fun `schedule and due indicator follow changes to holidays and account country`() = dbTest {
+        insertMonthlyExpense(count = 1, holidayStrategy = HolidayStrategy.NEXT_WORKING_DAY)
+        val account = db.accountDao().selectAccountByIdOnce(1)
+        val holiday = Holiday("DE", MONDAY)
+        val due = db.scheduledTransactionDao().scheduledTransactionsDueByDateExist(MONDAY)
+        createViewModel()
+        fun date() = viewModel.state.value.transactions.single().realNextDate
+
+        db.holidayDao().insert(holiday)
+        advanceUntilIdle()
+        assertEquals(MONDAY, date())
+        db.accountDao().update(account.copy(countryCode = "FR"))
+        advanceUntilIdle()
+        assertEquals(MONDAY, date())
+        db.accountDao().update(account.copy(countryCode = "DE"))
+        advanceUntilIdle()
+        assertEquals(MONDAY.plusDays(1), date())
+        assertFalse(due.first())
+
+        db.holidayDao().delete(holiday)
+        advanceUntilIdle()
+        assertEquals(MONDAY, date())
+        assertTrue(due.first())
+    }
+
+    @Test
+    fun `working Saturday only applies to its country in the list indicator and confirmation`() = dbTest {
+        val scheduled = insertMonthlyExpense(
+            date = SATURDAY,
+            intervalType = IntervalType.WEEK,
+            holidayStrategy = HolidayStrategy.NEXT_WORKING_DAY,
+        )
+        val account = db.accountDao().selectAccountByIdOnce(1)
+        val due = db.scheduledTransactionDao().scheduledTransactionsDueByDateExist(SATURDAY)
+        createViewModel()
+        for (week in 0L..1L) db.holidayDao().insert(Holiday("DE", SATURDAY.plusWeeks(week), isHoliday = false))
+        advanceUntilIdle()
+        assertFalse(due.first())
+        db.accountDao().update(account.copy(countryCode = "FR"))
+        advanceUntilIdle()
+        assertEquals(MONDAY, viewModel.state.value.transactions.single().realNextDate)
+
+        db.accountDao().update(account.copy(countryCode = "DE"))
+        advanceUntilIdle()
+        assertTrue(due.first())
+        assertEquals(SATURDAY, viewModel.state.value.transactions.single().realNextDate)
+        viewModel.onEvent(ScheduledEvent.AddTransaction(scheduled))
+        advanceUntilIdle()
+        assertEquals(SATURDAY, transactions().single().creationDate)
+        assertEquals(SATURDAY.plusWeeks(1), scheduledTransactions().single().realNextDate)
+    }
+
+    @Test
+    fun `confirm and skip use the calendar without shifting the planned series`() = dbTest {
+        val scheduled = insertMonthlyExpense(
+            date = MONDAY,
+            intervalType = IntervalType.WEEK,
+            holidayStrategy = HolidayStrategy.NEXT_WORKING_DAY,
+        )
+        val account = db.accountDao().selectAccountByIdOnce(1)
+        db.accountDao().update(account.copy(countryCode = "DE"))
+        for (week in 0L..2L) db.holidayDao().insert(Holiday("DE", MONDAY.plusWeeks(week)))
+        createViewModel()
+
+        viewModel.onEvent(ScheduledEvent.AddTransaction(scheduled))
+        advanceUntilIdle()
+        assertEquals(MONDAY.plusDays(1), transactions().single().creationDate)
+        assertEquals(MONDAY.plusDays(1), transactions().single().creationTime.toLocalDate())
+        val next = scheduledTransactions().single()
+        assertEquals(MONDAY.plusWeeks(1), next.plannedNextDate)
+        assertEquals(MONDAY.plusWeeks(1).plusDays(1), next.realNextDate)
+
+        viewModel.onEvent(ScheduledEvent.SkipTransaction(next))
+        advanceUntilIdle()
+        assertEquals(MONDAY.plusWeeks(2).plusDays(1), scheduledTransactions().single().realNextDate)
+        assertEquals(1, transactions().size)
+    }
 
     @Test
     fun `confirmed removal deletes the schedule`() = dbTest {

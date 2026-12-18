@@ -8,7 +8,6 @@ import androidx.room.PrimaryKey
 import kotlinx.serialization.Serializable
 import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
 import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
-import ru.glockapps.whereismymoney.common.ext.isWeekend
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
@@ -72,8 +71,18 @@ data class ScheduledTransaction(
     @ColumnInfo("PLANNED_DAY_OF_MONTH") val plannedDayOfMonth: Int? = null,
 )
 
+fun ScheduledTransaction.effectiveDate(holidays: HolidayCalendar): LocalDate =
+    holidayStrategy.effectiveDate(plannedNextDate, holidays)
+
+internal fun HolidayStrategy.effectiveDate(planned: LocalDate, holidays: HolidayCalendar): LocalDate =
+    when (this) {
+        HolidayStrategy.SAME_DAY -> planned
+        HolidayStrategy.PREVIOUS_WORKING_DAY -> planned.getPreviousWorkingDate(holidays)
+        HolidayStrategy.NEXT_WORKING_DAY -> planned.getNextWorkingDate(holidays)
+    }
+
 /** The same scheduled transaction moved to its next date */
-fun ScheduledTransaction.nextOccurrence(): ScheduledTransaction {
+fun ScheduledTransaction.nextOccurrence(holidays: HolidayCalendar = emptyMap()): ScheduledTransaction {
     val timeToAdd = interval.toLong()
     val plannedDay = plannedDayOfMonth ?: plannedNextDate.dayOfMonth
     val nextPlannedDate = when (intervalType) {
@@ -83,36 +92,29 @@ fun ScheduledTransaction.nextOccurrence(): ScheduledTransaction {
         IntervalType.YEAR -> plannedNextDate.plusYears(timeToAdd).withPlannedDay(plannedDay)
     }
 
-    val nextRealDate = when (nextPlannedDate.isWeekend()) {
-        true -> when (holidayStrategy) {
-            HolidayStrategy.PREVIOUS_WORKING_DAY -> nextPlannedDate.getPreviousWorkingDate()
-            HolidayStrategy.NEXT_WORKING_DAY -> nextPlannedDate.getNextWorkingDate()
-            else -> nextPlannedDate
-        }
-
-        else -> nextPlannedDate
-    }
-
-    return copy(
+    val next = copy(
         plannedNextDate = nextPlannedDate,
-        realNextDate = nextRealDate,
         count = if (count > 1) count - 1 else 0,
         plannedDayOfMonth = plannedDay,
     )
+    return next.copy(realNextDate = next.effectiveDate(holidays))
 }
 
 /**
- * This occurrence and the following ones while the count allows (count = 0 means no limit),
- * up to the planned date [until]. Stops when the date doesn't move forward (e.g. interval 0).
+ * Effective dates never decrease for a fixed strategy, even if several dates move to the same day.
+ * Stop on the first effective date after [until], or when the planned date stops advancing.
  */
-fun ScheduledTransaction.occurrences(until: LocalDate): Sequence<ScheduledTransaction> =
-    generateSequence(this) { current ->
+fun ScheduledTransaction.occurrences(
+    until: LocalDate,
+    holidays: HolidayCalendar = emptyMap(),
+): Sequence<ScheduledTransaction> =
+    generateSequence(copy(realNextDate = effectiveDate(holidays))) { current ->
         if (current.count == 1) {
             null
         } else {
-            current.nextOccurrence().takeIf { it.plannedNextDate > current.plannedNextDate }
+            current.nextOccurrence(holidays).takeIf { it.plannedNextDate > current.plannedNextDate }
         }
-    }.takeWhile { it.plannedNextDate <= until }
+    }.takeWhile { it.realNextDate <= until }
 
 /** Same month, but the planned day; the last day when the month is shorter */
 private fun LocalDate.withPlannedDay(day: Int): LocalDate = withDayOfMonth(minOf(day, lengthOfMonth()))

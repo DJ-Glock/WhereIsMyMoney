@@ -6,6 +6,7 @@ import java.time.LocalDate
 data class HolidayDraft(
     val countryCode: String? = null,
     val date: LocalDate? = null,
+    val isHoliday: Boolean = true,
 )
 
 data class HolidayCalendarState(

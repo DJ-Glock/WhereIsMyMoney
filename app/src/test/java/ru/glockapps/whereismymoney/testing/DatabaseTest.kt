@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.testing
 
 import androidx.room.Room
+import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -38,12 +39,16 @@ abstract class DatabaseTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     protected lateinit var db: AppDatabase
+    protected open val queryCallback: RoomDatabase.QueryCallback? = null
 
     @Before
     fun createDatabase() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), AppDatabase::class.java)
             .allowMainThreadQueries()
             .setQueryCoroutineContext(mainDispatcherRule.dispatcher)
+            .apply {
+                this@DatabaseTest.queryCallback?.let { setQueryCallback(mainDispatcherRule.dispatcher, it) }
+            }
             .addCallback(DatabaseService.DefaultRowsCallback)
             .build()
 
@@ -123,7 +128,7 @@ abstract class DatabaseTest {
     protected suspend fun transactions(): List<Transaction> = db.transactionDao().selectTransactions(null, null).first()
 
     protected suspend fun scheduledTransactions(): List<ScheduledTransaction> =
-        db.scheduledTransactionDao().selectAllTransactions().first()
+        db.scheduledTransactionDao().selectAllTransactionsOnce()
 
     /** String resource of the last snackbar shown, null if none */
     protected fun lastSnackbarResource(): Int? =

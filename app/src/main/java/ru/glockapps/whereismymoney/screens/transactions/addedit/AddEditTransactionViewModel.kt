@@ -18,13 +18,10 @@ import ru.glockapps.whereismymoney.common.ext.divideAmount
 import ru.glockapps.whereismymoney.common.ext.divideTransferRate
 import ru.glockapps.whereismymoney.common.ext.fitsIntegerLimit
 import ru.glockapps.whereismymoney.common.ext.fractionLength
-import ru.glockapps.whereismymoney.common.ext.getNextWorkingDate
-import ru.glockapps.whereismymoney.common.ext.getPreviousWorkingDate
 import ru.glockapps.whereismymoney.common.ext.impliedRate
 import ru.glockapps.whereismymoney.common.ext.isBoundedDecimalInput
 import ru.glockapps.whereismymoney.common.ext.isNegative
 import ru.glockapps.whereismymoney.common.ext.isPositive
-import ru.glockapps.whereismymoney.common.ext.isWeekend
 import ru.glockapps.whereismymoney.common.ext.isZero
 import ru.glockapps.whereismymoney.common.ext.normalizeDecimalSeparator
 import ru.glockapps.whereismymoney.common.ext.round
@@ -47,7 +44,6 @@ import ru.glockapps.whereismymoney.model.defaults.Constants.DIVIDE_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.MINUS_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.MULTIPLY_SYMBOL
 import ru.glockapps.whereismymoney.model.defaults.Constants.PLUS_SYMBOL
-import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import java.math.BigDecimal
 import javax.inject.Inject
@@ -347,17 +343,6 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
 
                     if (state.value.scheduledTransaction) {
                         val plannedDate = state.value.plannedDate
-                        val realNextDate = when (plannedDate.isWeekend()) {
-                            true -> {
-                                when (state.value.holidayStrategy) {
-                                    HolidayStrategy.SAME_DAY -> plannedDate
-                                    HolidayStrategy.PREVIOUS_WORKING_DAY -> plannedDate.getPreviousWorkingDate()
-                                    HolidayStrategy.NEXT_WORKING_DAY -> plannedDate.getNextWorkingDate()
-                                }
-                            }
-
-                            else -> plannedDate
-                        }
 
                         if (!state.value.editingTransaction) {
                             // Adding scheduled transaction
@@ -375,14 +360,13 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                             comment = state.value.comment,
                                             plannedNextDate = plannedDate,
                                             plannedDayOfMonth = plannedDate.dayOfMonth,
-                                            realNextDate = realNextDate,
                                             interval = state.value.intervalCount.toIntOrNull() ?: 1,
                                             intervalType = state.value.intervalType,
                                             count = state.value.repeatCount.toIntOrNull() ?: 0,
                                             holidayStrategy = state.value.holidayStrategy,
                                         )
 
-                                        launchCatching { scheduledTransactionDao.insert(scheduledTransaction) }
+                                        launchCatching { scheduledTransactionDao.save(scheduledTransaction) }
                                     }
 
                                     TransactionType.TRANSFER -> {
@@ -399,13 +383,12 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                                 comment = state.value.comment,
                                                 plannedNextDate = plannedDate,
                                                 plannedDayOfMonth = plannedDate.dayOfMonth,
-                                                realNextDate = realNextDate,
                                                 interval = state.value.intervalCount.toIntOrNull() ?: 1,
                                                 intervalType = state.value.intervalType,
                                                 count = state.value.repeatCount.toIntOrNull() ?: 0,
                                                 holidayStrategy = state.value.holidayStrategy,
                                             )
-                                            launchCatching { scheduledTransactionDao.insert(scheduledTransaction) }
+                                            launchCatching { scheduledTransactionDao.save(scheduledTransaction) }
                                         }
                                     }
 
@@ -426,14 +409,13 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                             comment = state.value.comment,
                                             plannedNextDate = plannedDate,
                                             plannedDayOfMonth = plannedDate.dayOfMonth,
-                                            realNextDate = realNextDate,
                                             interval = state.value.intervalCount.toIntOrNull() ?: 1,
                                             intervalType = state.value.intervalType,
                                             count = state.value.repeatCount.toIntOrNull() ?: 0,
                                             holidayStrategy = state.value.holidayStrategy,
                                         )
 
-                                        launchCatching { scheduledTransactionDao.update(scheduledTransaction) }
+                                        launchCatching { scheduledTransactionDao.save(scheduledTransaction) }
                                     }
 
                                     TransactionType.TRANSFER -> {
@@ -450,13 +432,12 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                                 comment = state.value.comment,
                                                 plannedNextDate = plannedDate,
                                                 plannedDayOfMonth = plannedDate.dayOfMonth,
-                                                realNextDate = realNextDate,
                                                 interval = state.value.intervalCount.toIntOrNull() ?: 1,
                                                 intervalType = state.value.intervalType,
                                                 count = state.value.repeatCount.toIntOrNull() ?: 0,
                                                 holidayStrategy = state.value.holidayStrategy,
                                             )
-                                            launchCatching { scheduledTransactionDao.update(scheduledTransaction) }
+                                            launchCatching { scheduledTransactionDao.save(scheduledTransaction) }
                                         }
                                     }
 

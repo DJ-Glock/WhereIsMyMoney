@@ -5,6 +5,7 @@ import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
+import ru.glockapps.whereismymoney.model.database.entities.HolidayCalendar
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.enums.scheduled.NextDateType
@@ -17,6 +18,7 @@ import java.util.Currency
 
 data class ScheduledState(
     val transactions: List<ScheduledTransaction> = emptyList(),
+    val holidaysByAccount: Map<Int, HolidayCalendar> = emptyMap(),
     val accounts: List<Account> = emptyList(),
     val categories: List<Category> = emptyList(),
     val fxRates: List<FxRate> = emptyList(),

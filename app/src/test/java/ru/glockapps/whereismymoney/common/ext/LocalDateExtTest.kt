@@ -35,10 +35,32 @@ class LocalDateExtTest {
 
     @Test
     fun `weekend detection`() {
-        assertTrue(saturday.isWeekend())
-        assertTrue(sunday.isWeekend())
-        assertFalse(friday.isWeekend())
-        assertFalse(monday.isWeekend())
+        assertTrue(saturday.isHoliday())
+        assertTrue(sunday.isHoliday())
+        assertFalse(friday.isHoliday())
+        assertFalse(monday.isHoliday())
+    }
+
+    @Test
+    fun `consecutive holidays on both sides of a weekend are skipped`() {
+        val holidays = mapOf(friday to true, nextMonday to true, nextMonday.plusDays(1) to true)
+        assertTrue(friday.isHoliday(holidays))
+        assertTrue(sunday.isHoliday(holidays))
+        assertFalse(thursday.isHoliday(holidays))
+        assertEquals(thursday, nextMonday.plusDays(1).getPreviousWorkingDate(holidays))
+        assertEquals(nextMonday.plusDays(2), friday.getNextWorkingDate(holidays))
+        assertEquals(thursday, thursday.getNextWorkingDate(holidays))
+    }
+
+    @Test
+    fun `working weekends override the week in both directions`() {
+        val calendar = mapOf(friday to true, saturday to false, sunday to false, nextMonday to true)
+        assertFalse(saturday.isHoliday(calendar))
+        assertFalse(sunday.isHoliday(calendar))
+        assertEquals(saturday, friday.getNextWorkingDate(calendar))
+        assertEquals(sunday, nextMonday.getPreviousWorkingDate(calendar))
+        assertEquals(saturday, saturday.getPreviousWorkingDate(calendar))
+        assertEquals(sunday, sunday.getNextWorkingDate(calendar))
     }
 
     @Test
