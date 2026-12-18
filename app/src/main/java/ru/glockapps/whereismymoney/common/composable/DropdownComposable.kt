@@ -7,6 +7,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
@@ -30,6 +31,7 @@ fun DropdownSelector(
     modifier: Modifier,
     colors: TextFieldColors = TextFieldDefaults.colors(),
     enabled: Boolean = true,
+    dividerBeforeIndex: Int? = null,
     onNewValue: (DropdownListItem) -> Unit,
 ) {
     var isExpanded by remember { mutableStateOf(false) }
@@ -53,7 +55,8 @@ fun DropdownSelector(
         )
 
         ExposedDropdownMenu(expanded = isExpanded, onDismissRequest = { isExpanded = false }) {
-            options.forEach { selectionOption ->
+            options.forEachIndexed { index, selectionOption ->
+                if (index == dividerBeforeIndex) HorizontalDivider()
                 DropdownMenuItem(
                     {
                         Text(text = selectionOption.key, style = Typography.bodyMedium)

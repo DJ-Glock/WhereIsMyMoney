@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.fromColorLong
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -62,6 +63,7 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelector
 import ru.glockapps.whereismymoney.common.composable.NumericTextField
 import ru.glockapps.whereismymoney.common.models.impl.AccountGroupDropdownListItem
+import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.main.RoutingNames
@@ -71,7 +73,9 @@ import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.ACCOUNT_ICON_NAMES
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.enums.account.AccountType
+import java.text.Collator
 import java.util.Currency
+import java.util.Locale
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -298,6 +302,30 @@ fun AddEditAccountScreenContent(
                             .padding(4.dp),
                         shape = RoundedCornerShape(8.dp),
                     ) {
+                        val locale = LocalConfiguration.current.locales[0]
+                        val unset = stringResource(AppText.accounts_add_account_country_unset)
+                        val countries = remember(locale, unset) { countryOptions(locale, unset) }
+                        val menu = remember(countries, state.usedCountryCodes) {
+                            groupCountryOptions(countries, state.usedCountryCodes)
+                        }
+                        DropdownSelector(
+                            label = AppText.accounts_add_account_country,
+                            options = menu.options,
+                            dividerBeforeIndex = menu.dividerBeforeIndex,
+                            selection = countries.firstOrNull { it.value == state.countryCode } ?: countries.first(),
+                            modifier = Modifier.fillMaxWidth(),
+                            onNewValue = {
+                                onEvent(AddEditAccountEvent.SetCountry((it.value as String).ifEmpty { null }))
+                            },
+                        )
+                    }
+
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(4.dp),
+                        shape = RoundedCornerShape(8.dp),
+                    ) {
                         val enabled = state.editingAccount.not()
                         NumericTextField(
                             text = "",
@@ -403,6 +431,34 @@ fun AddEditAccountScreenContent(
             }
         }
     }
+}
+
+internal fun countryOptions(locale: Locale, unset: String): List<GenericDropdownListItem> {
+    val language = if (locale.language == "ru") locale else Locale.ENGLISH
+    val collator = Collator.getInstance(language)
+    val countries = Locale.getISOCountries().map { code ->
+        val name = Locale.Builder().setRegion(code).build().getDisplayCountry(language)
+        GenericDropdownListItem(name, code)
+    }.sortedWith(compareBy(collator) { it.key })
+    return listOf(GenericDropdownListItem(unset, "")) + countries
+}
+
+internal data class CountryMenu(
+    val options: List<GenericDropdownListItem>,
+    val dividerBeforeIndex: Int? = null,
+)
+
+internal fun groupCountryOptions(
+    countries: List<GenericDropdownListItem>,
+    usedCodes: Set<String>,
+): CountryMenu {
+    if (usedCodes.isEmpty()) return CountryMenu(countries)
+
+    val unset = countries.first()
+    val (used, others) = countries.drop(1).partition { it.value as String in usedCodes }
+    if (used.isEmpty() || others.isEmpty()) return CountryMenu(countries)
+
+    return CountryMenu(listOf(unset) + used + others, dividerBeforeIndex = 1 + used.size)
 }
 
 @Preview(showBackground = true)

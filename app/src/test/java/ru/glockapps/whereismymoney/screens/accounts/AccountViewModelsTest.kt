@@ -1,9 +1,11 @@
 package ru.glockapps.whereismymoney.screens.accounts
 
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
@@ -12,14 +14,19 @@ import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountEvent
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountViewModel
+import ru.glockapps.whereismymoney.screens.accounts.addedit.countryOptions
+import ru.glockapps.whereismymoney.screens.accounts.addedit.groupCountryOptions
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountEvent
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountsViewModel
 import ru.glockapps.whereismymoney.testing.DatabaseTest
 import ru.glockapps.whereismymoney.testing.assertDecimalsEqual
 import java.math.BigDecimal
+import java.time.LocalDateTime
 import java.util.Currency
+import java.util.Locale
 import ru.glockapps.whereismymoney.R.string as AppText
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class AccountViewModelsTest : DatabaseTest() {
 
     private suspend fun allAccounts() = db.accountDao().selectAllAccounts().first()
@@ -54,11 +61,82 @@ class AccountViewModelsTest : DatabaseTest() {
 
         val account = allAccounts().single { it.id != 1 }
         assertEquals("Wallet", account.name)
+        assertNull(account.countryCode)
         assertDecimalsEqual(BigDecimal("150.5"), account.initialBalance)
         assertDecimalsEqual(BigDecimal("150.5"), account.balance)
         assertDecimalsEqual(BigDecimal("500"), account.creditLimit)
         assertEquals("USD", account.currency.currencyCode)
         assertEquals(2, account.position)
+    }
+
+    @Test
+    fun `country code is saved loaded and cleared`() = dbTest {
+        val creator = AddEditAccountViewModel(db)
+        keepCollecting(creator.state)
+        creator.onEvent(AddEditAccountEvent.SetName("Wallet"))
+        creator.onEvent(AddEditAccountEvent.SetCountry("DE"))
+        advanceUntilIdle()
+        creator.onEvent(AddEditAccountEvent.SaveAccount { true })
+        advanceUntilIdle()
+
+        val account = allAccounts().single()
+        assertEquals("DE", account.countryCode)
+        val editor = AddEditAccountViewModel(db)
+        keepCollecting(editor.state)
+        editor.onEvent(AddEditAccountEvent.SetEditingAccount(account.id))
+        advanceUntilIdle()
+        assertEquals("DE", editor.state.value.countryCode)
+
+        editor.onEvent(AddEditAccountEvent.SetCountry(null))
+        advanceUntilIdle()
+        editor.onEvent(AddEditAccountEvent.SaveAccount { true })
+        advanceUntilIdle()
+        assertNull(allAccounts().single().countryCode)
+    }
+
+    @Test
+    fun `country names follow the app language while ISO codes stay the same`() {
+        val english = countryOptions(Locale.ENGLISH, "Not set")
+        val russian = countryOptions(Locale.forLanguageTag("ru"), "Не задана")
+
+        assertEquals("Not set", english.first().key)
+        assertEquals("Не задана", russian.first().key)
+        assertEquals("Germany", english.single { it.value == "DE" }.key)
+        assertEquals("Германия", russian.single { it.value == "DE" }.key)
+        for (options in listOf(english, russian)) {
+            assertEquals(Locale.getISOCountries().toSet(), options.drop(1).map { it.value }.toSet())
+        }
+    }
+
+    @Test
+    fun `country menu groups saved countries once including hidden and archived accounts`() = dbTest {
+        val viewModel = AddEditAccountViewModel(db)
+        keepCollecting(viewModel.state)
+        val countries = countryOptions(Locale.ENGLISH, "Not set")
+        fun menu() = groupCountryOptions(countries, viewModel.state.value.usedCountryCodes)
+
+        insertAccount(id = 1)
+        advanceUntilIdle()
+        assertNull(menu().dividerBeforeIndex)
+
+        val first = insertAccount(id = 2)
+        val second = insertAccount(id = 3)
+        val archived = insertAccount(id = 4)
+        val hidden = insertAccount(id = 5, hidden = true)
+        db.accountDao().update(
+            listOf(
+                first.copy(countryCode = "US"),
+                second.copy(countryCode = "US"),
+                archived.copy(countryCode = "DE", closeTime = LocalDateTime.now()),
+                hidden.copy(countryCode = "FR"),
+            )
+        )
+        advanceUntilIdle()
+
+        val grouped = menu()
+        assertEquals(4, grouped.dividerBeforeIndex)
+        assertEquals(listOf("", "FR", "DE", "US"), grouped.options.take(4).map { it.value })
+        assertEquals(countries.filterNot { it.value in listOf("", "FR", "DE", "US") }, grouped.options.drop(4))
     }
 
     @Test

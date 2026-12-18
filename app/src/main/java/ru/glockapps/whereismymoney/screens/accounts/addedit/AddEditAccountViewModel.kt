@@ -42,11 +42,13 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
             accountsWithGroups,
             groups,
             activeGroups,
-        ) { state, accountsWithGroups, groups, activeGroups ->
+            accountDao.selectUsedCountryCodes(),
+        ) { state, accountsWithGroups, groups, activeGroups, usedCountryCodes ->
             state.copy(
                 accountsWithGroups = accountsWithGroups,
                 accountGroups = groups,
                 activeAccountGroups = activeGroups,
+                usedCountryCodes = usedCountryCodes.toSet(),
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), AddEditAccountState())
 
@@ -73,6 +75,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             accountType = account.type,
                             currency = account.currency,
                             currencyLocked = currencyLocked,
+                            countryCode = account.countryCode,
                             balance = account.balance.toPlainString(),
                             creditLimit = account.creditLimit.toPlainString(),
                             hidden = account.hidden,
@@ -105,6 +108,10 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
 
             is AddEditAccountEvent.SetCurrency -> {
                 _state.update { if (it.currencyLocked) it else it.copy(currency = event.currency) }
+            }
+
+            is AddEditAccountEvent.SetCountry -> {
+                _state.update { it.copy(countryCode = event.countryCode) }
             }
 
             is AddEditAccountEvent.SetBalance -> {
@@ -150,6 +157,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             id = 0,
                             name = state.value.accountName.trim(),
                             currency = state.value.currency,
+                            countryCode = state.value.countryCode,
                             type = state.value.accountType,
                             initialBalance = state.value.balance.toAmount(),
                             creditLimit = state.value.creditLimit.toAmount().abs(),
@@ -168,6 +176,7 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             val account = selectedAccount.copy(
                                 name = state.value.accountName.trim(),
                                 currency = state.value.currency,
+                                countryCode = state.value.countryCode,
                                 type = state.value.accountType,
                                 creditLimit = state.value.creditLimit.toAmount().abs(),
                                 hidden = state.value.hidden,

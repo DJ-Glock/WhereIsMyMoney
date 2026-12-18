@@ -49,6 +49,8 @@
     <string name="account_type_credit">Credit</string>
     <string name="account_type_debt">Debt</string>
     <string name="accounts_add_account_currency">Currency</string>
+    <string name="accounts_add_account_country">Country</string>
+    <string name="accounts_add_account_country_unset">Not set</string>
     <string name="accounts_add_account_currency_locked">Currency can\'t be changed: the account has transactions</string>
     <string name="accounts_add_account_balance">Balance</string>
     <string name="accounts_add_account_credit_limit">Credit limit</string>

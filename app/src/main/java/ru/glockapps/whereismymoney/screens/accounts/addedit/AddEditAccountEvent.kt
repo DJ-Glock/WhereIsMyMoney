@@ -13,6 +13,7 @@ sealed interface AddEditAccountEvent {
     data class SetColor(val color: Color) : AddEditAccountEvent
     data class SetName(val name: String) : AddEditAccountEvent
     data class SetCurrency(val currency: Currency) : AddEditAccountEvent
+    data class SetCountry(val countryCode: String?) : AddEditAccountEvent
     data class SetType(val type: AccountType) : AddEditAccountEvent
     data class SetBalance(val balance: String) : AddEditAccountEvent
     data class SetCreditLimit(val creditLimit: String) : AddEditAccountEvent

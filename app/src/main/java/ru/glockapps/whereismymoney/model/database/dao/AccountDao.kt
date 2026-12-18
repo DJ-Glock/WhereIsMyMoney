@@ -29,6 +29,9 @@ interface AccountDao {
     @Query("SELECT * FROM ACCOUNT A")
     fun selectAllAccounts(): Flow<List<Account>>
 
+    @Query("SELECT DISTINCT COUNTRY_CODE FROM ACCOUNT WHERE COUNTRY_CODE IS NOT NULL")
+    fun selectUsedCountryCodes(): Flow<List<String>>
+
     @Transaction
     @Query(
         """

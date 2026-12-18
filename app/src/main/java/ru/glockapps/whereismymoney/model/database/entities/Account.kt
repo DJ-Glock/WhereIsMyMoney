@@ -45,6 +45,7 @@ data class Account(
     @ColumnInfo("POSITION") val position: Int = 0,
     @ColumnInfo("ICON_NAME") val iconName: String = DEFAULT_ACCOUNT_ICON_NAME,
     @ColumnInfo("COLOR") val colorLong: Long = 0,
+    @ColumnInfo("COUNTRY_CODE") val countryCode: String? = null,
 ) {
     val creditLeft: BigDecimal
         get() {
