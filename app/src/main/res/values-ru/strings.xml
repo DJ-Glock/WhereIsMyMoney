@@ -49,6 +49,8 @@
     <string name="account_type_credit">Кредитный</string>
     <string name="account_type_debt">Долговый</string>
     <string name="accounts_add_account_currency">Валюта</string>
+    <string name="accounts_add_account_country">Страна</string>
+    <string name="accounts_add_account_country_unset">Не задана</string>
     <string name="accounts_add_account_currency_locked">Валюту нельзя изменить: по счёту есть операции</string>
     <string name="accounts_add_account_balance">Баланс</string>
     <string name="accounts_add_account_credit_limit">Кредитный лимит</string>

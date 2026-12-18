@@ -1,0 +1,786 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 10,
+    "identityHash": "0e92f81d1c47c61183fd859b6a31a82d",
+    "entities": [
+      {
+        "tableName": "ACCOUNT",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `NAME` TEXT NOT NULL, `CURRENCY` TEXT NOT NULL, `TYPE` TEXT NOT NULL, `INITIAL_BALANCE` TEXT NOT NULL, `BALANCE` TEXT NOT NULL, `CREDIT_LIMIT` TEXT NOT NULL, `OPEN_TIME` INTEGER NOT NULL, `CLOSE_TIME` INTEGER, `IS_HIDDEN` INTEGER NOT NULL, `GROUP_ID` INTEGER NOT NULL DEFAULT 0, `POSITION` INTEGER NOT NULL, `ICON_NAME` TEXT NOT NULL, `COLOR` INTEGER NOT NULL, `COUNTRY_CODE` TEXT, FOREIGN KEY(`GROUP_ID`) REFERENCES `ACCOUNT_GROUP`(`ID`) ON UPDATE NO ACTION ON DELETE SET DEFAULT )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "NAME",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currency",
+            "columnName": "CURRENCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "TYPE",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "initialBalance",
+            "columnName": "INITIAL_BALANCE",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "balance",
+            "columnName": "BALANCE",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creditLimit",
+            "columnName": "CREDIT_LIMIT",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "openTime",
+            "columnName": "OPEN_TIME",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "closeTime",
+            "columnName": "CLOSE_TIME",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "hidden",
+            "columnName": "IS_HIDDEN",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "groupId",
+            "columnName": "GROUP_ID",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "POSITION",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iconName",
+            "columnName": "ICON_NAME",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorLong",
+            "columnName": "COLOR",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "countryCode",
+            "columnName": "COUNTRY_CODE",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "ID"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_ACCOUNT_GROUP_ID",
+            "unique": false,
+            "columnNames": [
+              "GROUP_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_ACCOUNT_GROUP_ID` ON `${TABLE_NAME}` (`GROUP_ID`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "ACCOUNT_GROUP",
+            "onDelete": "SET DEFAULT",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "GROUP_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "ACCOUNT_GROUP",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `NAME` TEXT NOT NULL, `POSITION` INTEGER NOT NULL, `MINIMIZED` INTEGER NOT NULL DEFAULT 0)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "NAME",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "POSITION",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "minimized",
+            "columnName": "MINIMIZED",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "ID"
+          ]
+        }
+      },
+      {
+        "tableName": "CATEGORY",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `NAME` TEXT NOT NULL, `TYPE` TEXT NOT NULL, `PARENT_CATEGORY_ID` INTEGER, `POSITION` INTEGER NOT NULL, `ICON_NAME` TEXT NOT NULL, `COLOR` INTEGER NOT NULL, `ARCHIVED` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "NAME",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "TYPE",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "parentCategoryId",
+            "columnName": "PARENT_CATEGORY_ID",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "POSITION",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "iconName",
+            "columnName": "ICON_NAME",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "colorLong",
+            "columnName": "COLOR",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "archived",
+            "columnName": "ARCHIVED",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "ID"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_CATEGORY_NAME",
+            "unique": false,
+            "columnNames": [
+              "NAME"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CATEGORY_NAME` ON `${TABLE_NAME}` (`NAME`)"
+          },
+          {
+            "name": "index_CATEGORY_PARENT_CATEGORY_ID",
+            "unique": false,
+            "columnNames": [
+              "PARENT_CATEGORY_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_CATEGORY_PARENT_CATEGORY_ID` ON `${TABLE_NAME}` (`PARENT_CATEGORY_ID`)"
+          }
+        ]
+      },
+      {
+        "tableName": "FX_RATE",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `DATE` INTEGER NOT NULL, `BASE_CCY` TEXT NOT NULL, `TARGET_CCY` TEXT NOT NULL, `RATE` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "date",
+            "columnName": "DATE",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baseCcy",
+            "columnName": "BASE_CCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetCcy",
+            "columnName": "TARGET_CCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rate",
+            "columnName": "RATE",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "ID"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_FX_RATE_BASE_CCY",
+            "unique": false,
+            "columnNames": [
+              "BASE_CCY"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_FX_RATE_BASE_CCY` ON `${TABLE_NAME}` (`BASE_CCY`)"
+          },
+          {
+            "name": "index_FX_RATE_TARGET_CCY",
+            "unique": false,
+            "columnNames": [
+              "TARGET_CCY"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_FX_RATE_TARGET_CCY` ON `${TABLE_NAME}` (`TARGET_CCY`)"
+          },
+          {
+            "name": "index_FX_RATE_DATE",
+            "unique": false,
+            "columnNames": [
+              "DATE"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_FX_RATE_DATE` ON `${TABLE_NAME}` (`DATE`)"
+          },
+          {
+            "name": "index_FX_RATE_DATE_BASE_CCY_TARGET_CCY",
+            "unique": true,
+            "columnNames": [
+              "DATE",
+              "BASE_CCY",
+              "TARGET_CCY"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_FX_RATE_DATE_BASE_CCY_TARGET_CCY` ON `${TABLE_NAME}` (`DATE`, `BASE_CCY`, `TARGET_CCY`)"
+          }
+        ]
+      },
+      {
+        "tableName": "FX_RATE_OVERRIDE",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `BASE_CCY` TEXT NOT NULL, `TARGET_CCY` TEXT NOT NULL, `RATE` TEXT NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "baseCcy",
+            "columnName": "BASE_CCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetCcy",
+            "columnName": "TARGET_CCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rate",
+            "columnName": "RATE",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "ID"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_FX_RATE_OVERRIDE_BASE_CCY_TARGET_CCY",
+            "unique": true,
+            "columnNames": [
+              "BASE_CCY",
+              "TARGET_CCY"
+            ],
+            "orders": [],
+            "createSql": "CREATE UNIQUE INDEX IF NOT EXISTS `index_FX_RATE_OVERRIDE_BASE_CCY_TARGET_CCY` ON `${TABLE_NAME}` (`BASE_CCY`, `TARGET_CCY`)"
+          }
+        ]
+      },
+      {
+        "tableName": "SETTINGS",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER NOT NULL, `SHOW_ARCHIVED_ACCOUNTS` INTEGER NOT NULL DEFAULT 0, `DEFAULT_CURRENCY_CODE` TEXT NOT NULL DEFAULT 'EUR', `MAIN_SCREEN` TEXT NOT NULL DEFAULT 'ACCOUNTS', `SCHEDULED_VIEW_MODE` TEXT NOT NULL DEFAULT 'LIST', PRIMARY KEY(`ID`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "showArchived",
+            "columnName": "SHOW_ARCHIVED_ACCOUNTS",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
+          },
+          {
+            "fieldPath": "defaultCurrency",
+            "columnName": "DEFAULT_CURRENCY_CODE",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'EUR'"
+          },
+          {
+            "fieldPath": "mainScreen",
+            "columnName": "MAIN_SCREEN",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'ACCOUNTS'"
+          },
+          {
+            "fieldPath": "scheduledViewMode",
+            "columnName": "SCHEDULED_VIEW_MODE",
+            "affinity": "TEXT",
+            "notNull": true,
+            "defaultValue": "'LIST'"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "ID"
+          ]
+        }
+      },
+      {
+        "tableName": "SCHEDULED_TRANSACTIONS",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ACCOUNT_ID` INTEGER NOT NULL, `CATEGORY_ID` INTEGER, `TARGET_ACCOUNT_ID` INTEGER, `TYPE` TEXT NOT NULL, `SOURCE_AMOUNT` TEXT NOT NULL, `SOURCE_CURRENCY` TEXT NOT NULL, `TARGET_AMOUNT` TEXT, `TARGET_CURRENCY` TEXT NOT NULL, `FX_RATE` TEXT, `COMMENT` TEXT NOT NULL, `PLANNED_NEXT_DATE` INTEGER NOT NULL, `REAL_NEXT_DATE` INTEGER NOT NULL, `INTERVAL` INTEGER NOT NULL, `INTERVAL_TYPE` TEXT NOT NULL, `HOLIDAY_STRATEGY` TEXT NOT NULL, `COUNT` INTEGER NOT NULL, `PLANNED_DAY_OF_MONTH` INTEGER, FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`CATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accountId",
+            "columnName": "ACCOUNT_ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryId",
+            "columnName": "CATEGORY_ID",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "targetAccountId",
+            "columnName": "TARGET_ACCOUNT_ID",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "TYPE",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceAmount",
+            "columnName": "SOURCE_AMOUNT",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceCurrency",
+            "columnName": "SOURCE_CURRENCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetAmount",
+            "columnName": "TARGET_AMOUNT",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetCurrency",
+            "columnName": "TARGET_CURRENCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fxRate",
+            "columnName": "FX_RATE",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "comment",
+            "columnName": "COMMENT",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedNextDate",
+            "columnName": "PLANNED_NEXT_DATE",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "realNextDate",
+            "columnName": "REAL_NEXT_DATE",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "interval",
+            "columnName": "INTERVAL",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "intervalType",
+            "columnName": "INTERVAL_TYPE",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "holidayStrategy",
+            "columnName": "HOLIDAY_STRATEGY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "count",
+            "columnName": "COUNT",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "plannedDayOfMonth",
+            "columnName": "PLANNED_DAY_OF_MONTH",
+            "affinity": "INTEGER"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "ID"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_SCHEDULED_TRANSACTIONS_ACCOUNT_ID",
+            "unique": false,
+            "columnNames": [
+              "ACCOUNT_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_SCHEDULED_TRANSACTIONS_ACCOUNT_ID` ON `${TABLE_NAME}` (`ACCOUNT_ID`)"
+          },
+          {
+            "name": "index_SCHEDULED_TRANSACTIONS_CATEGORY_ID",
+            "unique": false,
+            "columnNames": [
+              "CATEGORY_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_SCHEDULED_TRANSACTIONS_CATEGORY_ID` ON `${TABLE_NAME}` (`CATEGORY_ID`)"
+          },
+          {
+            "name": "index_SCHEDULED_TRANSACTIONS_TARGET_ACCOUNT_ID",
+            "unique": false,
+            "columnNames": [
+              "TARGET_ACCOUNT_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_SCHEDULED_TRANSACTIONS_TARGET_ACCOUNT_ID` ON `${TABLE_NAME}` (`TARGET_ACCOUNT_ID`)"
+          },
+          {
+            "name": "index_SCHEDULED_TRANSACTIONS_TYPE",
+            "unique": false,
+            "columnNames": [
+              "TYPE"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_SCHEDULED_TRANSACTIONS_TYPE` ON `${TABLE_NAME}` (`TYPE`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "ACCOUNT",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "ACCOUNT_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          },
+          {
+            "table": "ACCOUNT",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "TARGET_ACCOUNT_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          },
+          {
+            "table": "CATEGORY",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "CATEGORY_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          }
+        ]
+      },
+      {
+        "tableName": "TRANSACTIONS",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ACCOUNT_ID` INTEGER NOT NULL, `CATEGORY_ID` INTEGER, `TARGET_ACCOUNT_ID` INTEGER, `TYPE` TEXT NOT NULL, `SOURCE_AMOUNT` TEXT NOT NULL, `SOURCE_CURRENCY` TEXT NOT NULL, `TARGET_AMOUNT` TEXT, `TARGET_CURRENCY` TEXT NOT NULL, `FX_RATE` TEXT, `CREATION_DATE` INTEGER NOT NULL, `CREATION_TIME` INTEGER NOT NULL, `COMMENT` TEXT NOT NULL, FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`CATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "accountId",
+            "columnName": "ACCOUNT_ID",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "categoryId",
+            "columnName": "CATEGORY_ID",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "targetAccountId",
+            "columnName": "TARGET_ACCOUNT_ID",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "type",
+            "columnName": "TYPE",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceAmount",
+            "columnName": "SOURCE_AMOUNT",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "sourceCurrency",
+            "columnName": "SOURCE_CURRENCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "targetAmount",
+            "columnName": "TARGET_AMOUNT",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "targetCurrency",
+            "columnName": "TARGET_CURRENCY",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "fxRate",
+            "columnName": "FX_RATE",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "creationDate",
+            "columnName": "CREATION_DATE",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "creationTime",
+            "columnName": "CREATION_TIME",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "comment",
+            "columnName": "COMMENT",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "ID"
+          ]
+        },
+        "indices": [
+          {
+            "name": "index_TRANSACTIONS_ACCOUNT_ID",
+            "unique": false,
+            "columnNames": [
+              "ACCOUNT_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_ACCOUNT_ID` ON `${TABLE_NAME}` (`ACCOUNT_ID`)"
+          },
+          {
+            "name": "index_TRANSACTIONS_CATEGORY_ID",
+            "unique": false,
+            "columnNames": [
+              "CATEGORY_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_CATEGORY_ID` ON `${TABLE_NAME}` (`CATEGORY_ID`)"
+          },
+          {
+            "name": "index_TRANSACTIONS_TARGET_ACCOUNT_ID",
+            "unique": false,
+            "columnNames": [
+              "TARGET_ACCOUNT_ID"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_TARGET_ACCOUNT_ID` ON `${TABLE_NAME}` (`TARGET_ACCOUNT_ID`)"
+          },
+          {
+            "name": "index_TRANSACTIONS_TYPE",
+            "unique": false,
+            "columnNames": [
+              "TYPE"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_TYPE` ON `${TABLE_NAME}` (`TYPE`)"
+          },
+          {
+            "name": "index_TRANSACTIONS_CREATION_DATE",
+            "unique": false,
+            "columnNames": [
+              "CREATION_DATE"
+            ],
+            "orders": [],
+            "createSql": "CREATE INDEX IF NOT EXISTS `index_TRANSACTIONS_CREATION_DATE` ON `${TABLE_NAME}` (`CREATION_DATE`)"
+          }
+        ],
+        "foreignKeys": [
+          {
+            "table": "ACCOUNT",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "ACCOUNT_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          },
+          {
+            "table": "ACCOUNT",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "TARGET_ACCOUNT_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          },
+          {
+            "table": "CATEGORY",
+            "onDelete": "CASCADE",
+            "onUpdate": "NO ACTION",
+            "columns": [
+              "CATEGORY_ID"
+            ],
+            "referencedColumns": [
+              "ID"
+            ]
+          }
+        ]
+      }
+    ],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0e92f81d1c47c61183fd859b6a31a82d')"
+    ]
+  }
+}

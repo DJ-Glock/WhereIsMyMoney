@@ -55,6 +55,7 @@ class DecimalMigrationTest {
                 cursor.getString(0)
             }
             assertEquals("-2.35", scalar("SELECT BALANCE FROM ACCOUNT WHERE ID=1"))
+            assertEquals("2", scalar("SELECT COUNT(*) FROM ACCOUNT WHERE COUNTRY_CODE IS NULL"))
             assertEquals("text", scalar("SELECT typeof(SOURCE_AMOUNT) FROM TRANSACTIONS"))
             assertEquals("3.01", scalar("SELECT TARGET_AMOUNT FROM TRANSACTIONS WHERE FX_RATE IS NULL"))
             assertEquals("0.01", scalar("SELECT SOURCE_AMOUNT FROM SCHEDULED_TRANSACTIONS WHERE TARGET_AMOUNT IS NULL"))
