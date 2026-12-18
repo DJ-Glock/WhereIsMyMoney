@@ -2,6 +2,7 @@ package ru.glockapps.whereismymoney.screens.scheduled
 
 import ru.glockapps.whereismymoney.common.ext.isNegative
 import ru.glockapps.whereismymoney.common.ext.isPositive
+import ru.glockapps.whereismymoney.model.database.entities.HolidayCalendar
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.occurrences
 import java.math.BigDecimal
@@ -32,13 +33,13 @@ fun scheduledMonth(
     month: YearMonth,
     balance: BigDecimal,
     signedAmount: (ScheduledTransaction) -> BigDecimal?,
+    holidaysByAccount: Map<Int, HolidayCalendar> = emptyMap(),
     balanceChange: (ScheduledTransaction) -> BigDecimal,
 ): ScheduledMonth {
     val monthEnd = month.atEndOfMonth()
-    // A weekend date can move to the previous working day, so occurrences planned right after the month are checked too
-    val occurrences = transactions
-        .flatMap { it.occurrences(until = monthEnd.plusDays(HOLIDAY_SHIFT_DAYS)) }
-        .filter { it.realNextDate <= monthEnd }
+    val occurrences = transactions.flatMap {
+        it.occurrences(until = monthEnd, holidays = holidaysByAccount[it.accountId].orEmpty())
+    }
 
     val inMonth = occurrences.filter { YearMonth.from(it.realNextDate) == month }
     val ofMonth = inMonth.mapNotNull { occurrence -> signedAmount(occurrence)?.let { occurrence.realNextDate to it } }
@@ -52,5 +53,3 @@ fun scheduledMonth(
         transactionsByDate = inMonth.groupBy { it.realNextDate },
     )
 }
-
-private const val HOLIDAY_SHIFT_DAYS = 2L

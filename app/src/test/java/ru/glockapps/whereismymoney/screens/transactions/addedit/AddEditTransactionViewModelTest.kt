@@ -13,6 +13,7 @@ import ru.glockapps.whereismymoney.common.ext.toAmount
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
+import ru.glockapps.whereismymoney.model.database.entities.Holiday
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
@@ -1056,6 +1057,42 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         assertEquals(1, transactions().size)
         assertDecimalsEqual(BigDecimal("75"), balanceOf(1))
         assertEquals(1, navigateUpCalls)
+    }
+
+    @Test
+    fun `scheduled transfer uses the source country and recalculates on edit`() = dbTest {
+        val source = insertAccount(id = 1)
+        val target = insertAccount(id = 2)
+        db.accountDao().update(source.copy(countryCode = "DE"))
+        db.accountDao().update(target.copy(countryCode = "FR"))
+        val friday = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.FRIDAY))
+        db.holidayDao().insert(Holiday("DE", friday))
+        db.holidayDao().insert(Holiday("FR", friday.plusDays(3)))
+        createViewModel()
+        send(SetEditTransactionType(TransactionType.TRANSFER), AddEditTransactionEvent.SwitchSchedulingTransaction)
+        advanceUntilIdle()
+        send(
+            SetSourceAccountId(1),
+            SetTargetAccountId(2),
+            AddEditTransactionEvent.SetDateTime(friday.atTime(12, 0)),
+            AddEditTransactionEvent.SetHolidayStrategy(HolidayStrategy.NEXT_WORKING_DAY),
+        )
+        press("40")
+        advanceUntilIdle()
+        save()
+        advanceUntilIdle()
+        val scheduled = scheduledTransactions().single()
+        assertEquals(friday, scheduled.plannedNextDate)
+        assertEquals(friday.plusDays(3), scheduled.realNextDate)
+
+        createViewModel()
+        send(AddEditTransactionEvent.SetEditedScheduledTransactionId(scheduled.id))
+        advanceUntilIdle()
+        send(AddEditTransactionEvent.SetHolidayStrategy(HolidayStrategy.SAME_DAY))
+        advanceUntilIdle()
+        save()
+        advanceUntilIdle()
+        assertEquals(friday, scheduledTransactions().single().realNextDate)
     }
 
     @Test

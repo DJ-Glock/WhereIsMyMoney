@@ -42,6 +42,31 @@ class HolidayCalendarViewModelTest : DatabaseTest() {
     }
 
     @Test
+    fun `a working day can be saved and the next draft defaults to a holiday`() = dbTest {
+        val viewModel = HolidayCalendarViewModel(db)
+        keepCollecting(viewModel.state)
+        val saturday = date.plusDays(1)
+        viewModel.onEvent(HolidayCalendarEvent.Add)
+        viewModel.onEvent(HolidayCalendarEvent.SetCountry("DE"))
+        viewModel.onEvent(HolidayCalendarEvent.SetDate(saturday))
+        viewModel.onEvent(HolidayCalendarEvent.SetHoliday(false))
+        viewModel.onEvent(HolidayCalendarEvent.Save)
+        advanceUntilIdle()
+        val workingDay = Holiday("DE", saturday, isHoliday = false)
+        assertEquals(workingDay, db.holidayDao().selectHolidays().first().single())
+
+        viewModel.onEvent(HolidayCalendarEvent.Add)
+        advanceUntilIdle()
+        assertTrue(viewModel.state.value.draft!!.isHoliday)
+        viewModel.onEvent(HolidayCalendarEvent.SetCountry("DE"))
+        viewModel.onEvent(HolidayCalendarEvent.SetDate(saturday))
+        viewModel.onEvent(HolidayCalendarEvent.Save)
+        advanceUntilIdle()
+        assertEquals(AppText.holiday_duplicate, lastSnackbarResource())
+        assertEquals(workingDay, viewModel.state.value.holidays.single())
+    }
+
+    @Test
     fun `duplicate keeps draft and changing country allows the same date`() = dbTest {
         val later = Holiday("DE", date.plusDays(2))
         db.holidayDao().insert(later)

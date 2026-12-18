@@ -34,6 +34,7 @@ class HolidayCalendarViewModel @Inject constructor(appDatabase: AppDatabase) : W
             HolidayCalendarEvent.Add -> draft.update { it ?: HolidayDraft() }
             is HolidayCalendarEvent.SetCountry -> draft.update { it?.copy(countryCode = event.countryCode) }
             is HolidayCalendarEvent.SetDate -> draft.update { it?.copy(date = event.date) }
+            is HolidayCalendarEvent.SetHoliday -> draft.update { it?.copy(isHoliday = event.isHoliday) }
             HolidayCalendarEvent.Cancel -> draft.value = null
             HolidayCalendarEvent.Save -> save()
             is HolidayCalendarEvent.RequestDeletion -> pendingDeletion.value = event.holiday
@@ -54,7 +55,7 @@ class HolidayCalendarViewModel @Inject constructor(appDatabase: AppDatabase) : W
             code.isNullOrBlank() -> SnackbarManager.showMessage(AppText.holiday_country_required)
             date == null -> SnackbarManager.showMessage(AppText.holiday_date_required)
             else -> launchOnce(HolidayCalendarEvent.Save) {
-                if (holidayDao.insert(Holiday(code, date)) == -1L) {
+                if (holidayDao.insert(Holiday(code, date, isHoliday = current.isHoliday)) == -1L) {
                     SnackbarManager.showMessage(AppText.holiday_duplicate)
                 } else {
                     draft.compareAndSet(current, null)

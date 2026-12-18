@@ -1,5 +1,6 @@
 package ru.glockapps.whereismymoney.common.ext
 
+import ru.glockapps.whereismymoney.model.database.entities.HolidayCalendar
 import ru.glockapps.whereismymoney.model.enums.scheduled.NextDateType
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -20,22 +21,21 @@ fun LocalDate.getStartOfYear(): LocalDate =
 fun LocalDate.getEndOfMonth(): LocalDate =
     this.plusMonths(1).withDayOfMonth(1).minusDays(1)
 
-fun LocalDate.isWeekend(): Boolean =
-    listOf(DayOfWeek.SATURDAY, DayOfWeek.SUNDAY).contains(this.dayOfWeek)
+/** Explicit entries, including working weekends, override the normal week for the account's country. */
+fun LocalDate.isHoliday(holidays: HolidayCalendar = emptyMap()): Boolean =
+    holidays[this] ?: (dayOfWeek == DayOfWeek.SATURDAY || dayOfWeek == DayOfWeek.SUNDAY)
 
-fun LocalDate.getPreviousWorkingDate(): LocalDate =
-    when (this.dayOfWeek) {
-        DayOfWeek.SATURDAY -> this.minusDays(1)
-        DayOfWeek.SUNDAY -> this.minusDays(2)
-        else -> this
-    }
+fun LocalDate.getPreviousWorkingDate(holidays: HolidayCalendar = emptyMap()): LocalDate {
+    var date = this
+    while (date.isHoliday(holidays)) date = date.minusDays(1)
+    return date
+}
 
-fun LocalDate.getNextWorkingDate(): LocalDate =
-    when (this.dayOfWeek) {
-        DayOfWeek.SATURDAY -> this.plusDays(2)
-        DayOfWeek.SUNDAY -> this.plusDays(1)
-        else -> this
-    }
+fun LocalDate.getNextWorkingDate(holidays: HolidayCalendar = emptyMap()): LocalDate {
+    var date = this
+    while (date.isHoliday(holidays)) date = date.plusDays(1)
+    return date
+}
 
 fun LocalDate.getNextDateType(): NextDateType {
     val today = LocalDate.now()

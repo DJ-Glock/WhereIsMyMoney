@@ -12,10 +12,13 @@ import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.dao.Schedule
 import ru.glockapps.whereismymoney.model.database.dao.applyToBalances
+import ru.glockapps.whereismymoney.model.database.entities.HolidayCalendar
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.database.entities.effectiveDate
 import ru.glockapps.whereismymoney.model.database.entities.nextOccurrence
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
 import ru.glockapps.whereismymoney.model.database.entities.transferRate
@@ -45,8 +48,8 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
     private val categories = categoryDao.selectAllCategories()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-    private val transactions = scheduledTransactionDao.selectAllTransactions()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    private val schedule = scheduledTransactionDao.observeSchedule()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Schedule())
 
     private val fxRates = fxRateDao.getLatestFxRates()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -60,10 +63,16 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
         _state,
         accounts,
         categories,
-        transactions,
+        schedule,
         fxRates,
-    ) { state, accounts, categories, transactions, fxRates ->
-        state.copy(accounts = accounts, categories = categories, transactions = transactions, fxRates = fxRates)
+    ) { state, accounts, categories, schedule, fxRates ->
+        state.copy(
+            accounts = accounts,
+            categories = categories,
+            transactions = schedule.transactions,
+            holidaysByAccount = schedule.holidaysByAccount,
+            fxRates = fxRates,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ScheduledState())
 
     private val selectedDate = MutableStateFlow<LocalDate?>(null)
@@ -78,6 +87,7 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
                     it.accountId in visibleAccountIds ||
                         (it.type == TransactionType.TRANSFER && it.targetAccountId in visibleAccountIds)
                 },
+                holidaysByAccount = withSettings.holidaysByAccount,
                 month = withSettings.calendarMonth,
                 balance = balance,
                 signedAmount = { withSettings.visibleSignedAmount(it, visibleAccountIds) },
@@ -147,7 +157,9 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
                 val scheduledTransaction = event.scheduledTransaction
                 if (!state.value.isNextOccurrence(scheduledTransaction)) return
 
-                launchOnce(scheduledTransaction.id) { moveToNextOccurrence(scheduledTransaction) }
+                launchOnce(scheduledTransaction.id) {
+                    appDatabase.withTransaction { moveToNextOccurrence(scheduledTransaction) }
+                }
             }
 
             is ScheduledEvent.AddTransaction -> {
@@ -155,11 +167,12 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
                 _state.update { it.copy(showingContextMenu = false) }
                 val scheduledTransaction = event.scheduledTransaction
                 if (!state.value.isNextOccurrence(scheduledTransaction)) return
-                val creationTime = LocalDateTime.of(scheduledTransaction.realNextDate, LocalTime.now())
 
                 // Same scheduled transaction can't be executed again until it is moved to its next date
                 launchOnce(scheduledTransaction.id) {
                     appDatabase.withTransaction {
+                        val holidays = scheduledTransactionDao.holidayCalendar(scheduledTransaction.accountId)
+                        val date = scheduledTransaction.effectiveDate(holidays)
                         val targetAmount = scheduledTransaction.targetAccountId
                             ?.takeIf { scheduledTransaction.type == TransactionType.TRANSFER }
                             ?.let { targetAccountId ->
@@ -182,15 +195,15 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
                             targetAmount = targetAmount,
                             targetCurrency = scheduledTransaction.targetCurrency,
                             fxRate = scheduledTransaction.transferRate(),
-                            creationDate = scheduledTransaction.realNextDate,
-                            creationTime = creationTime,
+                            creationDate = date,
+                            creationTime = LocalDateTime.of(date, LocalTime.now()),
                             comment = scheduledTransaction.comment,
                         )
 
                         transactionDao.insert(transaction)
                         accountDao.applyToBalances(transaction)
 
-                        moveToNextOccurrence(scheduledTransaction)
+                        moveToNextOccurrence(scheduledTransaction, holidays)
                     }
 
                     SnackbarManager.showMessage(AppText.scheduled_transaction_added)
@@ -199,12 +212,16 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
         }
     }
 
-    private suspend fun moveToNextOccurrence(scheduledTransaction: ScheduledTransaction) {
+    private suspend fun moveToNextOccurrence(
+        scheduledTransaction: ScheduledTransaction,
+        holidays: HolidayCalendar? = null,
+    ) {
         if (scheduledTransaction.count == 1) {
             // Remove last occurrence
             scheduledTransactionDao.delete(scheduledTransaction)
         } else {
-            scheduledTransactionDao.update(scheduledTransaction.nextOccurrence())
+            val dates = holidays ?: scheduledTransactionDao.holidayCalendar(scheduledTransaction.accountId)
+            scheduledTransactionDao.update(scheduledTransaction.nextOccurrence(dates))
         }
     }
 }
