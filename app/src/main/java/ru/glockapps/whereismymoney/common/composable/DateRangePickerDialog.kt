@@ -2,14 +2,15 @@ package ru.glockapps.whereismymoney.common.composable
 
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DateRangePicker
 import androidx.compose.material3.DateRangePickerDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberDateRangePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -29,7 +30,6 @@ import ru.glockapps.whereismymoney.R.string as AppText
  * OK is enabled once both dates are selected. Nothing is preselected when initial dates are null.
  * When [onClear] is set, an "All time" button is shown to remove the period.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DateRangePickerDialog(
     initialStart: LocalDate?,
@@ -96,6 +96,34 @@ fun DateRangePickerDialog(
             },
             modifier = Modifier.weight(1f),
         )
+    }
+}
+
+@Composable
+fun SingleDatePickerDialog(
+    initialDate: LocalDate?,
+    onConfirm: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val pickerState = rememberDatePickerState(initialSelectedDateMillis = initialDate?.toPickerMillis())
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            val selected = pickerState.selectedDateMillis
+            TextButton(
+                enabled = selected != null,
+                onClick = { selected?.let { onConfirm(it.toPickerDate()) } },
+            ) {
+                Text(stringResource(AppText.ok))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(AppText.cancel))
+            }
+        },
+    ) {
+        DatePicker(state = pickerState)
     }
 }
 

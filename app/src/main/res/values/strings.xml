@@ -125,7 +125,7 @@
     <string name="WEEK">week</string>
     <string name="MONTH">month</string>
     <string name="YEAR">year</string>
-    <string name="when_weekend">If weekend, then add on the</string>
+    <string name="when_holiday">If holiday, then add on the</string>
     <string name="SAME_DAY">same day</string>
     <string name="PREVIOUS_WORKING_DAY">previous working day</string>
     <string name="NEXT_WORKING_DAY">next working day</string>
@@ -152,6 +152,15 @@
     <string name="statistics_no_subcategory_amounts">No subcategory amounts match the current filters.</string>
     <string name="statistics_all_category_transactions">All category transactions</string>
     <string name="settings">Settings</string>
+    <string name="holiday_calendar">Holiday Calendar</string>
+    <string name="holiday_date">Date</string>
+    <string name="holiday_add">Add holiday</string>
+    <string name="holiday_remove">Delete holiday on %1$s (%2$s)</string>
+    <string name="holiday_remove_title">Delete holiday</string>
+    <string name="holiday_remove_confirmation">Confirm deletion of the holiday on %1$s for %2$s.</string>
+    <string name="holiday_country_required">Select a country</string>
+    <string name="holiday_date_required">Select a date</string>
+    <string name="holiday_duplicate">This country already has a holiday on the selected date</string>
     <string name="settings_version">Version: %1$s</string>
     <string name="more">More</string>
     <string name="settings_default_currency">Default currency</string>

@@ -28,8 +28,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -44,7 +42,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -76,6 +73,7 @@ import androidx.lifecycle.withResumed
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelectorNoLabel
+import ru.glockapps.whereismymoney.common.composable.SingleDatePickerDialog
 import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
 import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
@@ -110,11 +108,8 @@ import ru.glockapps.whereismymoney.model.enums.transaction.IntervalType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.screens.categories.CategoriesPopup
 import java.math.BigDecimal
-import java.time.Instant
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.ZoneId
-import java.time.ZoneOffset
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
 import ru.glockapps.whereismymoney.R.string as AppText
@@ -616,7 +611,7 @@ fun AddTransactionScreenContent(
                         horizontalArrangement = Arrangement.Start,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        val whenHoliday = stringResource(AppText.when_weekend)
+                        val whenHoliday = stringResource(AppText.when_holiday)
 
                         Text(
                             text = whenHoliday,
@@ -689,37 +684,15 @@ fun AddTransactionScreenContent(
                         else -> state.dateTime.toLocalDate()
                     }
 
-                    val datePickerState = rememberDatePickerState(
-                        initialSelectedDateMillis = currentDate
-                            .atStartOfDay(ZoneId.of(ZoneOffset.UTC.id))
-                            .toInstant()
-                            .toEpochMilli(),
+                    SingleDatePickerDialog(
+                        initialDate = currentDate,
+                        onConfirm = { date ->
+                            val dateTime = LocalDateTime.of(date, state.dateTime.toLocalTime())
+                            onEvent(AddEditTransactionEvent.SetDateTime(dateTime))
+                            onEvent(AddEditTransactionEvent.CloseDatePicker)
+                        },
+                        onDismiss = { onEvent(AddEditTransactionEvent.CloseDatePicker) },
                     )
-
-                    DatePickerDialog(
-                        onDismissRequest = { onEvent(AddEditTransactionEvent.CloseDatePicker) },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                val date = datePickerState.selectedDateMillis
-                                    ?.let { Instant.ofEpochMilli(it).atZone(ZoneOffset.UTC).toLocalDate() }
-                                    ?: currentDate
-                                val time = state.dateTime.toLocalTime()
-                                val dateTime = LocalDateTime.of(date, time)
-
-                                onEvent(AddEditTransactionEvent.SetDateTime(dateTime))
-                                onEvent(AddEditTransactionEvent.CloseDatePicker)
-                            }) {
-                                Text(stringResource(AppText.ok))
-                            }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { onEvent(AddEditTransactionEvent.CloseDatePicker) }) {
-                                Text(stringResource(AppText.cancel))
-                            }
-                        },
-                    ) {
-                        DatePicker(state = datePickerState)
-                    }
                 }
 
                 if (state.showingTimePicker) {

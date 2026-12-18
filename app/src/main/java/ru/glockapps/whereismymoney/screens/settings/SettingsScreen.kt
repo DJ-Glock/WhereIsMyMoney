@@ -72,12 +72,18 @@ import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 @ExperimentalMaterial3Api
-fun SettingsScreen(roomBackup: RoomBackup, appContext: Context, viewModel: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(
+    roomBackup: RoomBackup,
+    appContext: Context,
+    onHolidayCalendar: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
     val state: SettingsState by viewModel.state.collectAsState()
 
     SettingsScreenContent(
         state = state,
         onEvent = viewModel::onEvent,
+        onHolidayCalendar = onHolidayCalendar,
         onBackup = { viewModel.onEvent(SettingsEvent.BackupDatabase(roomBackup, appContext)) },
         onRestore = { viewModel.onEvent(SettingsEvent.RestoreDatabase(roomBackup, appContext)) },
     )
@@ -89,6 +95,7 @@ fun SettingsScreen(roomBackup: RoomBackup, appContext: Context, viewModel: Setti
 fun SettingsScreenContent(
     state: SettingsState,
     onEvent: (SettingsEvent) -> Unit,
+    onHolidayCalendar: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
 ) {
@@ -125,6 +132,21 @@ fun SettingsScreenContent(
                     shape = RoundedCornerShape(8.dp),
                 ) {
                     FxRateOverridesTable(state, onEvent)
+                }
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    BasicButton(
+                        text = AppText.holiday_calendar,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(8.dp),
+                        action = onHolidayCalendar,
+                    )
                 }
 
                 Card(
@@ -368,6 +390,7 @@ fun SettingsScreenPreview() {
                 ),
             ),
             onEvent = {},
+            onHolidayCalendar = {},
             onBackup = {},
             onRestore = {},
         )

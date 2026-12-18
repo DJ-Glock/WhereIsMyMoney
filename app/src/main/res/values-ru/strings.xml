@@ -125,7 +125,7 @@
     <string name="WEEK">неделю</string>
     <string name="MONTH">месяц</string>
     <string name="YEAR">год</string>
-    <string name="when_weekend">Если выходные, добавлять</string>
+    <string name="when_holiday">Если выходной, добавлять</string>
     <string name="SAME_DAY">в тот же день</string>
     <string name="PREVIOUS_WORKING_DAY">в предыдущий рабочий день</string>
     <string name="NEXT_WORKING_DAY">на следующий рабочий день</string>
@@ -152,6 +152,15 @@
     <string name="statistics_no_subcategory_amounts">По текущим фильтрам нет сумм для разбивки по подкатегориям.</string>
     <string name="statistics_all_category_transactions">Все операции категории</string>
     <string name="settings">Настройки</string>
+    <string name="holiday_calendar">Календарь праздников</string>
+    <string name="holiday_date">Дата</string>
+    <string name="holiday_add">Добавить праздник</string>
+    <string name="holiday_remove">Удалить праздник %1$s (%2$s)</string>
+    <string name="holiday_remove_title">Удаление праздника</string>
+    <string name="holiday_remove_confirmation">Подтвердите удаление праздника %1$s для страны %2$s</string>
+    <string name="holiday_country_required">Выберите страну</string>
+    <string name="holiday_date_required">Выберите дату</string>
+    <string name="holiday_duplicate">Для этой страны уже есть праздник на выбранную дату</string>
     <string name="settings_version">Версия: %1$s</string>
     <string name="more">Ещё</string>
     <string name="settings_default_currency">Основная валюта</string>
