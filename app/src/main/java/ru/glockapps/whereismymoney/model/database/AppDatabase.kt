@@ -20,6 +20,7 @@ import ru.glockapps.whereismymoney.model.database.dao.AccountGroupDao
 import ru.glockapps.whereismymoney.model.database.dao.CategoryDao
 import ru.glockapps.whereismymoney.model.database.dao.FxRateDao
 import ru.glockapps.whereismymoney.model.database.dao.FxRateOverrideDao
+import ru.glockapps.whereismymoney.model.database.dao.HolidayDao
 import ru.glockapps.whereismymoney.model.database.dao.ScheduledTransactionDao
 import ru.glockapps.whereismymoney.model.database.dao.SettingsDao
 import ru.glockapps.whereismymoney.model.database.dao.TransactionDao
@@ -28,6 +29,7 @@ import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
+import ru.glockapps.whereismymoney.model.database.entities.Holiday
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
@@ -39,11 +41,12 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
         Category::class,
         FxRate::class,
         FxRateOverride::class,
+        Holiday::class,
         Settings::class,
         ScheduledTransaction::class,
         Transaction::class,
     ],
-    version = 10,
+    version = 11,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),
@@ -52,6 +55,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
         AutoMigration(from = 5, to = 6),
         AutoMigration(from = 6, to = 7),
         AutoMigration(from = 9, to = 10),
+        AutoMigration(from = 10, to = 11),
     ],
 )
 @TypeConverters(
@@ -76,6 +80,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun fxRateDao(): FxRateDao
 
     abstract fun fxRateOverrideDao(): FxRateOverrideDao
+
+    abstract fun holidayDao(): HolidayDao
 
     abstract fun settingsDao(): SettingsDao
 

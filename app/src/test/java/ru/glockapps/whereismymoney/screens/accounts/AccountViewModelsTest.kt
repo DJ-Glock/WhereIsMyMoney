@@ -8,14 +8,14 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import ru.glockapps.whereismymoney.common.composable.countryOptions
+import ru.glockapps.whereismymoney.common.composable.groupCountryOptions
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountEvent
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountViewModel
-import ru.glockapps.whereismymoney.screens.accounts.addedit.countryOptions
-import ru.glockapps.whereismymoney.screens.accounts.addedit.groupCountryOptions
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountEvent
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountsViewModel
 import ru.glockapps.whereismymoney.testing.DatabaseTest
