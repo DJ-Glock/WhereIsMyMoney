@@ -1,7 +1,8 @@
 # WhereIsMyMoney
 
 WhereIsMyMoney is an Android app for tracking personal finances across multiple currencies, managing accounts, scheduling transactions, and viewing spending statistics.
-It is offline first application! Data is stored only on a smartphone. No sync between devices (however manual backup and import is possible). Internet is used for getting FX rates from Frankfurter API.
+
+The app works offline and stores your financial data on your device. You can back up and import data manually. The app does not sync data between devices.
 
 WhereIsMyMoney was inspired by personal finance applications such as CoinKeeper, MoneyWiz and 1Money.
 
@@ -11,6 +12,13 @@ WhereIsMyMoney is an independent project and is not affiliated with, endorsed by
 or their respective owners.
 
 All trademarks belong to their respective owners.
+
+## External APIs
+
+The app uses the internet to download exchange rates and holidays.
+
+- **[Frankfurter API](https://frankfurter.dev/)** provides daily exchange rates. When you open or return to the app, it downloads the previous day’s rates for your default currency if they are missing.
+- **[Nager API](https://nagerholidays.com/api)** provides holidays by country and year. Downloads are manual. Under **Settings → Holiday Calendar**, open the three-dot menu and select **Download holidays from API**. Choose a country and year, then tap **Download**. You can remove unwanted dates before saving.
 
 ## AI usage
 All icons in WhereIsMyMoney were generated with the help of two AI tools, Claude and ChatGPT.
