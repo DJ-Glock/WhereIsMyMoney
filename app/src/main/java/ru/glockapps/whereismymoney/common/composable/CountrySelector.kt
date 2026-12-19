@@ -26,6 +26,7 @@ internal fun CountrySelector(
     modifier: Modifier = Modifier,
     countries: List<GenericDropdownListItem> = rememberCountryOptions(),
     compact: Boolean = false,
+    enabled: Boolean = true,
     onSelect: (String?) -> Unit,
 ) {
     val menu = remember(countries, usedCountryCodes) { groupCountryOptions(countries, usedCountryCodes) }
@@ -34,6 +35,7 @@ internal fun CountrySelector(
         options = menu.options,
         dividerBeforeIndex = menu.dividerBeforeIndex,
         compact = compact,
+        enabled = enabled,
         selection = countries.firstOrNull { it.value == countryCode } ?: countries.first(),
         modifier = modifier,
         onNewValue = { onSelect((it.value as String).ifEmpty { null }) },

@@ -153,6 +153,19 @@
     <string name="statistics_all_category_transactions">Все операции категории</string>
     <string name="settings">Настройки</string>
     <string name="holiday_calendar">Календарь праздников</string>
+    <string name="holiday_import_menu">Загрузить праздники из API</string>
+    <string name="holiday_import_title">Загрузка праздников из API</string>
+    <string name="holiday_import_source">Загрузка праздников из nagerholidays.com API.</string>
+    <string name="holiday_import_year">Год</string>
+    <string name="holiday_import_download">Загрузить</string>
+    <string name="holiday_import_preview">Праздники за %1$d год</string>
+    <string name="holiday_import_failed">Не удалось загрузить праздники. Проверьте подключение или выберите другую страну.</string>
+    <string name="holiday_import_empty">Для этой страны и года праздники не найдены.</string>
+    <string name="holiday_import_wrong_year">В ответе API есть даты за другой год. Повторите загрузку.</string>
+    <string name="holiday_import_none">Для сохранения не осталось праздников.</string>
+    <string name="holiday_import_exclude">Исключить %1$s (%2$s) из загрузки</string>
+    <string name="holidays_saved">Праздники сохранены</string>
+    <string name="holidays_saved_past_hidden">Праздники сохранены. Прошедшие даты скрыты.</string>
     <string name="hide_past_holidays">Скрывать прошедшие праздники</string>
     <string name="holiday_date">Дата</string>
     <string name="holiday_flag">Праздник</string>
@@ -190,6 +203,8 @@
     <string name="statistics_filter_clear">Очистить</string>
     <string name="filter_all_categories">Все категории</string>
     <string name="filter_all_accounts">Все счета</string>
+    <string name="filter_all_countries">Все страны</string>
+    <string name="holiday_country_filter">Фильтр по стране</string>
     <string name="statistics_filter_apply">Применить</string>
 
     <string name="scheduled_transactions_full">Запланированные операции</string>
