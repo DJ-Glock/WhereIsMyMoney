@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.screens.transactions.addedit
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -22,19 +23,24 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyHorizontalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme.colorScheme
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -47,11 +53,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
@@ -60,6 +69,8 @@ import androidx.compose.ui.graphics.toColorLong
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -67,10 +78,14 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.withResumed
 import androidx.navigation.NavController
+import kotlinx.coroutines.flow.first
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelectorNoLabel
 import ru.glockapps.whereismymoney.common.composable.SingleDatePickerDialog
@@ -131,7 +146,7 @@ fun AddTransactionScreen(
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
     LaunchedEffect(Unit) {
-        if (!viewLoaded) {
+        if (!viewLoaded && state.lines.size == 1) {
             // Pickers are opened with withResumed: the screen is resumed once its opening transition is finished
             if (refundedTransactionId != null) {
                 viewModel.onEvent(AddEditTransactionEvent.SetRefundedTransactionId(refundedTransactionId))
@@ -151,7 +166,7 @@ fun AddTransactionScreen(
                     lifecycle.withResumed {
                         when (transactionType) {
                             TransactionType.EXPENSE, TransactionType.REFUND, TransactionType.INCOME -> {
-                                viewModel.onEvent(AddEditTransactionEvent.OpenCategoriesPopup)
+                                viewModel.onEvent(AddEditTransactionEvent.OpenCategoriesPopup())
                             }
 
                             TransactionType.TRANSFER -> {
@@ -172,9 +187,19 @@ fun AddTransactionScreen(
         }
     }
 
+    LaunchedEffect(state.saveState, lifecycle, navController) {
+        if (state.saveState == TransactionSaveState.SAVED) {
+            lifecycle.navigateAfterSave { navController.navigateUpOnce() }
+        }
+    }
     val navigateUp = { navController.navigateUpOnce() }
 
     AddTransactionScreenContent(state, viewModel::onEvent, navigateUp)
+}
+
+internal suspend fun Lifecycle.navigateAfterSave(navigateUp: () -> Boolean) {
+    // A save can finish while this destination is paused. Retry a refused pop on the next resume.
+    currentStateFlow.first { it == Lifecycle.State.RESUMED && navigateUp() }
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter", "DiscouragedApi")
@@ -212,7 +237,7 @@ fun AddTransactionScreenContent(
             }
 
             BasicToolbar(title = title, actions = {
-                if (!state.editingTransaction) {
+                if (!state.editingTransaction && state.lines.size == 1) {
                     Row {
                         if (!listOf(
                                 TransactionType.CORRECTION,
@@ -275,98 +300,13 @@ fun AddTransactionScreenContent(
                 verticalArrangement = Arrangement.Bottom,
             ) {
                 HorizontalDivider(color = colorScheme.primary)
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .height(50.dp),
-                ) {
-                    Column(modifier = Modifier.fillMaxWidth(0.5f)) {
-                        AccountBox(
-                            account = state.sourceAccount,
-                            focusManager = focusManager,
-                            onEvent = { onEvent(AddEditTransactionEvent.OpenSourceAccountPopup) },
-                        )
-                    }
-
-                    VerticalDivider(color = colorScheme.primary)
-
-                    Column(modifier = Modifier.fillMaxWidth()) {
-                        when (state.transactionType) {
-                            TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
-                                CategoryBox(
-                                    transactionType = state.transactionType,
-                                    category = state.parentCategory,
-                                    focusManager = focusManager,
-                                    onEvent = onEvent,
-                                )
-                            }
-
-                            TransactionType.TRANSFER -> {
-                                AccountBox(
-                                    account = state.targetAccount,
-                                    focusManager = focusManager,
-                                    onEvent = { onEvent(AddEditTransactionEvent.OpenTargetAccountPopup) },
-                                )
-                            }
-
-                            TransactionType.CORRECTION -> {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(colorScheme.background),
-                                ) { }
-                            }
-                        }
-                    }
+                state.lines.forEach { line ->
+                    key(line.id) { TransactionFields(state, line, onEvent) }
                 }
-
-                if ((
-                        state.transactionType == TransactionType.EXPENSE ||
-                            state.transactionType == TransactionType.INCOME ||
-                            state.transactionType == TransactionType.REFUND
-                        ) &&
-                    state.childCategories.isNotEmpty()
-                ) {
-                    ChildCategoriesBox(
-                        selectedChildCategory = state.childCategory,
-                        childCategories = state.childCategories,
-                        onEvent = onEvent,
-                        focusManager,
-                    )
-                }
-
-                if (state.transactionType == TransactionType.TRANSFER && !state.editingTransaction) {
-                    HorizontalDivider(color = colorScheme.primary)
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(50.dp),
-                    ) {
-                        Column(modifier = Modifier.fillMaxWidth(0.5f)) {
-                            BalanceBox(state.sourceAccount, focusManager)
-                        }
-                        VerticalDivider(color = colorScheme.primary)
-                        Column {
-                            BalanceBox(state.targetAccount, focusManager)
-                        }
-                    }
-                }
-                HorizontalDivider(color = colorScheme.primary)
+                if (state.lines.size > 1) TransactionsTotal(state)
 
                 val source = state.sourceAccount
                 val target = state.targetAccount
-                val sourceActive = state.activeField == TransactionField.AMOUNT
-                CalculatorField(
-                    text = amountText(
-                        state,
-                        state.amount,
-                        source?.currency?.symbol ?: DEFAULT_CURRENCY.symbol,
-                        sourceActive,
-                    ),
-                    active = sourceActive,
-                    focusManager = focusManager,
-                ) { onEvent(AddEditTransactionEvent.SelectAmount) }
-
                 if (state.transactionType == TransactionType.TRANSFER && source != null && target != null &&
                     source.currency != target.currency
                 ) {
@@ -771,6 +711,15 @@ fun AddTransactionScreenContent(
         }
     }
 
+    if (state.saveState == TransactionSaveState.SAVING) {
+        Dialog(
+            onDismissRequest = {},
+            properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+        ) {
+            CircularProgressIndicator()
+        }
+    }
+
     if (state.showingSubcategoryRequiredDialog) {
         val dismiss = { onEvent(AddEditTransactionEvent.DismissSubcategoryRequiredDialog) }
         AlertDialog(
@@ -787,11 +736,167 @@ fun AddTransactionScreenContent(
 }
 
 @Composable
+private fun TransactionFields(
+    state: AddEditTransactionState,
+    line: TransactionLine,
+    onEvent: (AddEditTransactionEvent) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    val first = line.id == state.lines.first().id
+    val active = state.activeLineId == line.id && state.activeField == TransactionField.AMOUNT
+    val requester = remember { BringIntoViewRequester() }
+    // The active line may have been scrolled off screen since the previous validation.
+    LaunchedEffect(active, state.lines.size, line.parentCategoryId, state.validationAttempt) {
+        if (active && state.lines.size > 1) {
+            withFrameNanos { }
+            requester.bringIntoView()
+        }
+    }
+    Column(Modifier.bringIntoViewRequester(requester)) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .height(50.dp),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth(0.5f)) {
+                AccountBox(
+                    account = state.sourceAccount,
+                    enabled = first,
+                    focusManager = focusManager,
+                    onEvent = { onEvent(AddEditTransactionEvent.OpenSourceAccountPopup) },
+                )
+            }
+
+            VerticalDivider(color = colorScheme.primary)
+
+            Column(modifier = Modifier.fillMaxWidth()) {
+                when (state.transactionType) {
+                    TransactionType.EXPENSE, TransactionType.INCOME, TransactionType.REFUND -> {
+                        CategoryBox(
+                            transactionType = state.transactionType,
+                            category = state.parentOf(line),
+                            focusManager = focusManager,
+                            onSelect = { onEvent(AddEditTransactionEvent.OpenCategoriesPopup(line.id)) },
+                        )
+                    }
+
+                    TransactionType.TRANSFER -> {
+                        AccountBox(
+                            account = state.targetAccount,
+                            focusManager = focusManager,
+                            onEvent = { onEvent(AddEditTransactionEvent.OpenTargetAccountPopup) },
+                        )
+                    }
+
+                    TransactionType.CORRECTION -> {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(colorScheme.background),
+                        ) { }
+                    }
+                }
+            }
+        }
+
+        val children = state.childrenOf(line)
+        if (state.transactionType != TransactionType.TRANSFER &&
+            state.transactionType != TransactionType.CORRECTION && children.isNotEmpty()
+        ) {
+            ChildCategoriesBox(
+                selectedChildCategory = line.childCategory,
+                childCategories = children,
+                focusManager = focusManager,
+                onSelect = { onEvent(AddEditTransactionEvent.SetChildCategory(it, line.id)) },
+            )
+        }
+
+        if (state.transactionType == TransactionType.TRANSFER && !state.editingTransaction) {
+            HorizontalDivider(color = colorScheme.primary)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(50.dp),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth(0.5f)) {
+                    BalanceBox(state.sourceAccount, focusManager)
+                }
+                VerticalDivider(color = colorScheme.primary)
+                Column {
+                    BalanceBox(state.targetAccount, focusManager)
+                }
+            }
+        }
+        HorizontalDivider(color = colorScheme.primary)
+        CalculatorField(
+            text = amountText(state, line.amount, state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol, active),
+            active = active,
+            focusManager = focusManager,
+            trailingAction = if (state.canAddLines) {
+                {
+                    if (first) {
+                        FilledIconButton(
+                            onClick = {
+                                focusManager.clearFocus()
+                                onEvent(AddEditTransactionEvent.AddLine)
+                            },
+                            shape = CircleShape,
+                        ) {
+                            Icon(painterResource(AppIcon.ic_btn_plus), stringResource(AppText.add_transaction_line))
+                        }
+                    } else {
+                        val removeLabel = stringResource(AppText.remove_transaction_line)
+                        OutlinedIconButton(
+                            onClick = {
+                                focusManager.clearFocus()
+                                onEvent(AddEditTransactionEvent.RemoveLine(line.id))
+                            },
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, colorScheme.error),
+                            modifier = Modifier.semantics {
+                                contentDescription = removeLabel
+                            },
+                        ) {
+                            Box(Modifier.size(16.dp, 2.dp).background(colorScheme.error))
+                        }
+                    }
+                }
+            } else null,
+        ) {
+            if (state.canAddLines) onEvent(AddEditTransactionEvent.SelectLine(line.id))
+            else onEvent(AddEditTransactionEvent.SelectAmount)
+        }
+    }
+}
+
+@Composable
+private fun TransactionsTotal(state: AddEditTransactionState) {
+    val symbol = state.sourceAccount?.currency?.symbol ?: DEFAULT_CURRENCY.symbol
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+            .background(colorScheme.primaryContainer).padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(stringResource(AppText.transactions_total), style = Typography.titleMedium)
+        Text(
+            text = state.totalAmount?.let { PriceFormatter.formatPrice(it, symbol) } ?: "—",
+            style = Typography.titleLarge,
+            maxLines = 1,
+            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+            textAlign = TextAlign.End,
+        )
+    }
+    HorizontalDivider(color = colorScheme.primary)
+}
+
+@Composable
 private fun CalculatorField(
     text: String,
     active: Boolean,
     focusManager: FocusManager,
     style: TextStyle = Typography.titleLarge,
+    trailingAction: (@Composable () -> Unit)? = null,
     onSelect: () -> Unit,
 ) {
     Row(
@@ -806,12 +911,18 @@ private fun CalculatorField(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = text,
-            style = style,
-            maxLines = 1,
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-        )
+        Box(
+            modifier = Modifier.weight(1f).padding(start = if (trailingAction == null) 0.dp else 48.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = text,
+                style = style,
+                maxLines = 1,
+                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            )
+        }
+        trailingAction?.invoke()
     }
     HorizontalDivider(color = colorScheme.primary)
 }
@@ -843,7 +954,7 @@ fun CalculatorRow(
 
                 CLOSE_SYMBOL -> navigateUp()
 
-                ENTER_SYMBOL -> onEvent(AddEditTransactionEvent.SaveTransaction(navigateUp))
+                ENTER_SYMBOL -> onEvent(AddEditTransactionEvent.SaveTransaction)
 
                 DECIMAL_SEPARATOR -> onEvent(AddEditTransactionEvent.PressDecimalSeparatorButton)
 
@@ -907,12 +1018,14 @@ fun CalculatorRow(
 }
 
 @Composable
-fun AccountBox(account: Account? = null, focusManager: FocusManager, onEvent: () -> Unit) {
+fun AccountBox(account: Account? = null, focusManager: FocusManager, enabled: Boolean = true, onEvent: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .background(colorScheme.background)
+            .alpha(if (enabled) 1f else 0.6f)
             .clickable(
+                enabled = enabled,
                 onClick = {
                     focusManager.clearFocus()
                     onEvent()
@@ -976,7 +1089,7 @@ fun CategoryBox(
     transactionType: TransactionType,
     category: Category? = null,
     focusManager: FocusManager,
-    onEvent: (AddEditTransactionEvent) -> Unit,
+    onSelect: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -985,7 +1098,7 @@ fun CategoryBox(
             .clickable(
                 onClick = {
                     focusManager.clearFocus()
-                    onEvent(AddEditTransactionEvent.OpenCategoriesPopup)
+                    onSelect()
                 },
             ),
     ) {
@@ -1087,8 +1200,8 @@ fun BalanceBox(account: Account? = null, focusManager: FocusManager) {
 fun ChildCategoriesBox(
     selectedChildCategory: Category?,
     childCategories: List<Category>,
-    onEvent: (AddEditTransactionEvent) -> Unit,
     focusManager: FocusManager,
+    onSelect: (Category) -> Unit,
 ) {
     HorizontalDivider(color = colorScheme.primary)
     Row(
@@ -1115,7 +1228,7 @@ fun ChildCategoriesBox(
                             .fillMaxHeight()
                             .clickable {
                                 focusManager.clearFocus()
-                                onEvent(AddEditTransactionEvent.SetChildCategory(childCategory))
+                                onSelect(childCategory)
                             },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -1239,7 +1352,11 @@ fun AddTransactionScreenContentPreview() {
     WhereIsMyMoneyTheme {
         AddTransactionScreenContent(
             state = AddEditTransactionState(
-                amount = "123456${DECIMAL_SEPARATOR}19",
+                lines = listOf(
+                    TransactionLine(parentCategoryId = 1, amount = "123456${DECIMAL_SEPARATOR}19"),
+                    TransactionLine(id = 1, amount = "45"),
+                ),
+                activeLineId = 1,
                 transactionType = TransactionType.EXPENSE,
                 sourceAccount = Account(
                     1,
@@ -1260,48 +1377,13 @@ fun AddTransactionScreenContentPreview() {
                 targetAccount = Account(1, "N26 Main", Currency.getInstance("EUR"), AccountType.CURRENT),
                 comment = "Test comment",
                 scheduledTransaction = false,
-                parentCategory = Category(
-                    name = "Home",
-                    position = 1,
-                    iconName = "ic_exp_home",
-                    colorLong = Color.Yellow.toColorLong(),
+                parentCategories = listOf(
+                    Category(id = 1, name = "Home", iconName = "ic_exp_home", colorLong = Color.Yellow.toColorLong()),
                 ),
-                childCategory = Category(
-                    name = "Utilities",
-                    position = 5,
-                    iconName = "ic_exp_electrical_services",
-                    colorLong = Color.DarkGray.toColorLong(),
-                ),
-                childCategories = listOf(
-                    Category(
-                        name = "Food",
-                        position = 4,
-                        iconName = "ic_exp_grocery",
-                        colorLong = Color.Gray.toColorLong(),
-                    ),
-                    Category(
-                        name = "Utilities",
-                        position = 5,
-                        iconName = "ic_exp_electrical_services",
-                        colorLong = Color.DarkGray.toColorLong(),
-                    ),
-                    Category(
-                        name = "Restaurants",
-                        position = 6,
-                        iconName = "ic_exp_restaurant",
-                        colorLong = Color.Magenta.toColorLong(),
-                    ),
-                    Category(
-                        name = "Travel",
-                        position = 7,
-                        iconName = "ic_exp_travel_luggage_and_bags",
-                        colorLong = Color.Blue.toColorLong(),
-                    ),
-                    Category(
-                        name = "Pet",
-                        position = 8,
-                        iconName = "ic_exp_pets",
-                        colorLong = Color.Green.toColorLong(),
+                childrenByParent = mapOf(
+                    1 to listOf(
+                        Category(id = 2, name = "Food", parentCategoryId = 1, iconName = "ic_exp_grocery"),
+                        Category(id = 3, name = "Utilities", parentCategoryId = 1, iconName = "ic_exp_electrical_services"),
                     ),
                 ),
             ),

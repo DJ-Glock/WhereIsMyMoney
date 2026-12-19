@@ -1,6 +1,10 @@
 package ru.glockapps.whereismymoney.screens.transactions.addedit
 
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
@@ -19,6 +23,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
+import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.AddLine
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.PressBackspaceButton
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.PressDivideButton
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.PressEqualsButton
@@ -27,7 +32,9 @@ import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransacti
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.PressNegativeButton
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.PressNumericButton
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.PressPlusButton
+import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.RemoveLine
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.ResetCalculator
+import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SelectLine
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SelectRate
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SelectTargetAmount
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddEditTransactionEvent.SetEditTransactionType
@@ -48,7 +55,6 @@ import ru.glockapps.whereismymoney.R.string as AppText
 class AddEditTransactionViewModelTest : DatabaseTest() {
 
     private lateinit var viewModel: AddEditTransactionViewModel
-    private var navigateUpCalls = 0
 
     private val state: AddEditTransactionState
         get() = viewModel.state.value
@@ -76,12 +82,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         )
     }
 
-    private fun save() = viewModel.onEvent(
-        AddEditTransactionEvent.SaveTransaction {
-            navigateUpCalls++
-            true
-        },
-    )
+    private fun save() = send(AddEditTransactionEvent.SaveTransaction)
 
     // region Calculator
 
@@ -125,7 +126,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         advanceUntilIdle()
         assertEquals(AppText.enter_correct_amount, lastSnackbarResource())
         assertTrue(transactions().isEmpty())
-        assertEquals(0, navigateUpCalls)
+        assertEquals(TransactionSaveState.IDLE, state.saveState)
 
         press("<1=")
         advanceUntilIdle()
@@ -268,7 +269,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
         assertEquals(AppText.select_correct_account, lastSnackbarResource())
         assertTrue(transactions().isEmpty())
-        assertEquals(0, navigateUpCalls)
+        assertEquals(TransactionSaveState.IDLE, state.saveState)
     }
 
     @Test
@@ -318,7 +319,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         assertTrue(state.showingSubcategoryRequiredDialog)
         assertTrue(transactions().isEmpty())
         assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
-        assertEquals(0, navigateUpCalls)
+        assertEquals(TransactionSaveState.IDLE, state.saveState)
 
         send(AddEditTransactionEvent.DismissSubcategoryRequiredDialog)
         advanceUntilIdle()
@@ -330,7 +331,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
         assertEquals(child.id, transactions().single().categoryId)
         assertDecimalsEqual(BigDecimal("75"), balanceOf(1))
-        assertEquals(1, navigateUpCalls)
+        assertEquals(TransactionSaveState.SAVED, state.saveState)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -354,7 +355,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
         assertTrue(state.showingSubcategoryRequiredDialog)
         assertTrue(scheduledTransactions().isEmpty())
-        assertEquals(0, navigateUpCalls)
+        assertEquals(TransactionSaveState.IDLE, state.saveState)
     }
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -415,6 +416,282 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
     // region Saving
 
     @Test
+    fun `total previews the expression committed by save without equals`() = dbTest {
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertCategory(id = 10)
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        press("10")
+        send(AddLine, SetParentCategoryId(10))
+        press("20*3")
+        advanceUntilIdle()
+        val preview = requireNotNull(state.totalAmount)
+        assertDecimalsEqual(BigDecimal("70"), preview)
+        assertEquals("3", state.amount)
+
+        save()
+        advanceUntilIdle()
+        assertDecimalsEqual(preview, transactions().sumOf { it.sourceAmount })
+        assertDecimalsEqual(BigDecimal("30"), balanceOf(1))
+    }
+
+    @Test
+    fun `total uses calculator rounding and hides incomplete or invalid results`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        press("10")
+        send(AddLine, SetParentCategoryId(10))
+        advanceUntilIdle()
+
+        for (expression in listOf("1/", "1/0", "9".repeat(20) + "*2")) {
+            send(ResetCalculator)
+            press(expression)
+            advanceUntilIdle()
+            assertNull(state.totalAmount)
+            save()
+            advanceUntilIdle()
+            assertTrue(transactions().isEmpty())
+            assertEquals(TransactionSaveState.IDLE, state.saveState)
+        }
+        send(ResetCalculator)
+        press("1/8")
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("10.12"), requireNotNull(state.totalAmount))
+        send(PressEqualsButton)
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal("10.12"), requireNotNull(state.totalAmount))
+    }
+
+    @Test
+    fun `failed second insert rolls back both lines and unlocks the draft for retry`() = dbTest {
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertCategory(id = 10)
+        insertCategory(id = 20)
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        press("10")
+        send(AddLine, SetParentCategoryId(20))
+        press("5")
+        advanceUntilIdle()
+        val draft = state.lines
+        db.openHelper.writableDatabase.execSQL(
+            """CREATE TRIGGER reject_second BEFORE INSERT ON TRANSACTIONS WHEN NEW.CATEGORY_ID = 20
+               BEGIN SELECT RAISE(ABORT, 'second insert failed'); END""",
+        )
+
+        save()
+        press("9")
+        send(AddLine)
+        advanceUntilIdle()
+        assertEquals(TransactionSaveState.IDLE, state.saveState)
+        assertEquals(draft, state.lines)
+        assertTrue(transactions().isEmpty())
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
+
+        db.openHelper.writableDatabase.execSQL("DROP TRIGGER reject_second")
+        press("0")
+        save()
+        advanceUntilIdle()
+        assertEquals(TransactionSaveState.SAVED, state.saveState)
+        assertEquals(2, transactions().size)
+        assertDecimalsEqual(BigDecimal("40"), balanceOf(1))
+    }
+
+    @Test
+    fun `navigation waits for resume and stops after the first successful pop`() = dbTest {
+        val owner = object : LifecycleOwner {
+            override val lifecycle = LifecycleRegistry.createUnsafe(this)
+        }
+        val lifecycle = owner.lifecycle
+        lifecycle.currentState = Lifecycle.State.STARTED
+        var attempts = 0
+        val navigation = launch {
+            lifecycle.navigateAfterSave {
+                attempts++
+                attempts == 2
+            }
+        }
+        advanceUntilIdle()
+        assertEquals(0, attempts)
+        lifecycle.currentState = Lifecycle.State.RESUMED
+        advanceUntilIdle()
+        assertEquals(1, attempts)
+        assertTrue(navigation.isActive)
+
+        repeat(2) {
+            lifecycle.currentState = Lifecycle.State.STARTED
+            advanceUntilIdle()
+            lifecycle.currentState = Lifecycle.State.RESUMED
+            advanceUntilIdle()
+        }
+        assertTrue(navigation.isCompleted)
+        assertEquals(2, attempts)
+    }
+
+    @Test
+    fun `validation requests scrolling on every failure even for the active line`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        createViewModel()
+        send(SetParentCategoryId(10))
+        press("5")
+        send(AddLine)
+        advanceUntilIdle()
+        val second = state.activeLineId
+        save()
+        advanceUntilIdle()
+        assertEquals(state.lines.first().id, state.activeLineId)
+        send(SetSourceAccountId(1))
+        advanceUntilIdle()
+
+        repeat(2) {
+            val previousAttempt = state.validationAttempt
+            save()
+            advanceUntilIdle()
+            assertEquals(second, state.activeLineId)
+            assertEquals(previousAttempt + 1, state.validationAttempt)
+            assertEquals(AppText.enter_correct_amount, lastSnackbarResource())
+        }
+        assertTrue(transactions().isEmpty())
+    }
+
+    @Test
+    fun `expense lines use the same account and save once as independently editable transactions`() = dbTest {
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertAccount(id = 2, balance = BigDecimal("50"))
+        insertCategory(id = 10)
+        insertCategory(id = 20)
+        val child = insertCategory(id = 21, parentCategoryId = 20)
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        press("3.15+2")
+        send(AddLine, SetParentCategoryId(20), AddEditTransactionEvent.SetChildCategory(child))
+        press("4.85")
+        send(SetSourceAccountId(2), AddEditTransactionEvent.SetNote("Shared"))
+        advanceUntilIdle()
+        assertDecimalsEqual(BigDecimal.TEN, requireNotNull(state.totalAmount))
+        val timestamp = state.dateTime.withNano(0)
+        send(AddEditTransactionEvent.SetDateTime(timestamp))
+        save()
+        send(RemoveLine(state.activeLineId), AddEditTransactionEvent.SetNote("Too late"))
+        save()
+        advanceUntilIdle()
+        press("7")
+        send(AddLine)
+        save()
+        advanceUntilIdle()
+        assertEquals("Shared", state.comment)
+        assertEquals(2, state.lines.size)
+        assertDecimalsEqual(BigDecimal.TEN, requireNotNull(state.totalAmount))
+
+        val rows = transactions()
+        assertEquals(2, rows.size)
+        val first = rows.single { it.categoryId == 10 }
+        val second = rows.single { it.categoryId == 21 }
+        assertTrue(first.id != second.id)
+        assertTrue(rows.all { it.accountId == 2 && it.comment == "Shared" && it.creationTime == timestamp })
+        assertDecimalsEqual(BigDecimal("5.15"), first.sourceAmount)
+        assertDecimalsEqual(BigDecimal("4.85"), second.sourceAmount)
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
+        assertDecimalsEqual(BigDecimal("40"), balanceOf(2))
+        assertEquals(TransactionSaveState.SAVED, state.saveState)
+
+        createViewModel()
+        send(AddEditTransactionEvent.SetEditedTransactionId(second.id))
+        advanceUntilIdle()
+        send(AddLine, ResetCalculator)
+        press("1")
+        advanceUntilIdle()
+        assertEquals(1, state.lines.size)
+        save()
+        advanceUntilIdle()
+        assertEquals(first, transactions().single { it.id == first.id })
+        assertDecimalsEqual(BigDecimal("43.85"), balanceOf(2))
+    }
+
+    @Test
+    fun `each line requires a valid amount category and any active subcategory before any write`() = dbTest {
+        insertAccount(id = 1, balance = BigDecimal("100"))
+        insertCategory(id = 10)
+        insertCategory(id = 20)
+        val child = insertCategory(id = 21, parentCategoryId = 20)
+        createViewModel()
+        send(SetSourceAccountId(1), SetParentCategoryId(10))
+        press("15")
+        send(AddLine)
+        advanceUntilIdle()
+        save()
+        assertEquals(AppText.enter_correct_amount, lastSnackbarResource())
+        press("5")
+        save()
+        assertEquals(AppText.select_correct_category, lastSnackbarResource())
+        send(SetParentCategoryId(20), SelectLine(0))
+        save()
+        advanceUntilIdle()
+        assertTrue(state.showingSubcategoryRequiredDialog)
+        assertEquals(20, state.activeLine.parentCategoryId)
+        assertTrue(state.childrenOf(state.lines.first()).isEmpty())
+        assertTrue(transactions().isEmpty())
+        assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
+        assertEquals(TransactionSaveState.IDLE, state.saveState)
+
+        send(AddEditTransactionEvent.DismissSubcategoryRequiredDialog, AddEditTransactionEvent.SetChildCategory(child))
+        save()
+        advanceUntilIdle()
+        assertEquals(setOf(10, 21), transactions().map { it.categoryId }.toSet())
+        assertDecimalsEqual(BigDecimal("80"), balanceOf(1))
+    }
+
+    @Test
+    fun `removing a middle income line keeps the selected line and calculator independent`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 30, type = CategoryType.INCOME)
+        createViewModel()
+        send(SetEditTransactionType(TransactionType.INCOME), SetSourceAccountId(1), SetParentCategoryId(30))
+        press("1")
+        send(AddLine)
+        press("99")
+        advanceUntilIdle()
+        val middle = state.activeLineId
+        send(AddLine, SetParentCategoryId(30))
+        press("3")
+        send(RemoveLine(middle), RemoveLine(0))
+        press(".5")
+        send(SelectLine(0))
+        press("0")
+        advanceUntilIdle()
+        assertEquals(2, state.lines.size)
+        assertDecimalsEqual(BigDecimal("13.5"), requireNotNull(state.totalAmount))
+        save()
+        advanceUntilIdle()
+        assertEquals(2, transactions().size)
+        assertTrue(transactions().all { it.type == TransactionType.INCOME })
+        assertDecimalsEqual(BigDecimal("13.5"), balanceOf(1))
+    }
+
+    @Test
+    fun `multiple lines only apply to new unscheduled income or expenses`() = dbTest {
+        createViewModel()
+        send(AddLine, SetEditTransactionType(TransactionType.TRANSFER), AddEditTransactionEvent.SwitchSchedulingTransaction)
+        advanceUntilIdle()
+        assertEquals(TransactionType.EXPENSE, state.transactionType)
+        assertFalse(state.scheduledTransaction)
+        send(RemoveLine(state.activeLineId), AddEditTransactionEvent.SwitchSchedulingTransaction, AddLine)
+        advanceUntilIdle()
+        assertTrue(state.scheduledTransaction)
+        assertEquals(1, state.lines.size)
+        send(AddEditTransactionEvent.SwitchSchedulingTransaction)
+        for (type in listOf(TransactionType.REFUND, TransactionType.TRANSFER, TransactionType.CORRECTION)) {
+            send(SetEditTransactionType(type), AddLine)
+            advanceUntilIdle()
+            assertFalse(state.canAddLines)
+            assertEquals(1, state.lines.size)
+        }
+    }
+
+    @Test
     fun `new expense debits the account and closes the screen`() = dbTest {
         insertAccount(id = 1, balance = BigDecimal("100"))
         insertCategory(id = 10)
@@ -431,7 +708,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         assertEquals(TransactionType.EXPENSE, transaction.type)
         assertDecimalsEqual(BigDecimal("25"), transaction.sourceAmount)
         assertEquals(10, transaction.categoryId)
-        assertEquals(1, navigateUpCalls)
+        assertEquals(TransactionSaveState.SAVED, state.saveState)
     }
 
     @Test
@@ -1056,7 +1333,7 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
 
         assertEquals(1, transactions().size)
         assertDecimalsEqual(BigDecimal("75"), balanceOf(1))
-        assertEquals(1, navigateUpCalls)
+        assertEquals(TransactionSaveState.SAVED, state.saveState)
     }
 
     @Test
@@ -1149,6 +1426,22 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
         assertEquals(11, state.childCategory?.id)
         // A new transaction is created, the expense itself is not edited
         assertNull(state.editedTransaction)
+    }
+
+    @Test
+    fun `a prefilled refund keeps the archived subcategory of its expense`() = dbTest {
+        insertAccount(id = 1)
+        insertCategory(id = 10)
+        val child = insertCategory(id = 11, parentCategoryId = 10)
+        insertTransaction(Transaction(id = 5, accountId = 1, categoryId = 11, sourceAmount = BigDecimal("40")))
+        db.categoryDao().update(child.copy(archived = true))
+        createViewModel()
+        send(AddEditTransactionEvent.SetRefundedTransactionId(5))
+        advanceUntilIdle()
+        save()
+        advanceUntilIdle()
+
+        assertEquals(11, transactions().single { it.type == TransactionType.REFUND }.categoryId)
     }
 
     @Test

@@ -110,6 +110,9 @@
     <string name="select_account">Select account</string>
     <string name="select_category">Select category</string>
     <string name="note">Note</string>
+    <string name="add_transaction_line">Add another transaction</string>
+    <string name="remove_transaction_line">Remove transaction</string>
+    <string name="transactions_total">Total</string>
     <string name="enter_correct_amount">Please enter correct amount</string>
     <string name="select_correct_category">Please select category</string>
     <string name="select_subcategory">Select a subcategory</string>

@@ -11,19 +11,16 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.MAX_INTEGER_DIGITS
-import ru.glockapps.whereismymoney.common.ext.divideAmount
-import ru.glockapps.whereismymoney.common.ext.divideTransferRate
 import ru.glockapps.whereismymoney.common.ext.fitsIntegerLimit
 import ru.glockapps.whereismymoney.common.ext.fractionLength
 import ru.glockapps.whereismymoney.common.ext.impliedRate
 import ru.glockapps.whereismymoney.common.ext.isBoundedDecimalInput
 import ru.glockapps.whereismymoney.common.ext.isNegative
 import ru.glockapps.whereismymoney.common.ext.isPositive
-import ru.glockapps.whereismymoney.common.ext.isZero
-import ru.glockapps.whereismymoney.common.ext.normalizeDecimalSeparator
 import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.ext.toAmount
 import ru.glockapps.whereismymoney.common.ext.toAmountString
@@ -59,34 +56,31 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
     private val scheduledTransactionDao = appDatabase.scheduledTransactionDao()
     private val settingsDao = appDatabase.settingsDao()
 
-    private val parentCategoryId = MutableStateFlow<Int?>(null)
+    private var nextLineId = 1
     private val sourceAccountId = MutableStateFlow<Int?>(null)
     private val targetAccountId = MutableStateFlow<Int?>(null)
     private val _state = MutableStateFlow(AddEditTransactionState())
 
-    /** Screen closes after a successful save, repeated taps (double tap on a slow device) must not save again */
-    private var saved = false
     private var rateLookup: Job? = null
     private var replaceOnNextDigit = false
 
-    @OptIn(ExperimentalCoroutinesApi::class)
     private val _state1 = combine(
         flow = _state,
-        flow2 = parentCategoryId.flatMapLatest { id ->
-            if (id == null) {
-                flowOf(null)
-            } else {
-                combine(categoryDao.selectCategoryById(id), categoryDao.selectActiveChildCategories(id), ::Pair)
-            }
+        flow2 = categoryDao.selectAllCategories().map { categories ->
+            val parents = categories.filter { it.parentCategoryId == null }
+            val children = categories.filter { !it.archived && it.parentCategoryId != null }
+                .sortedBy { it.position }
+                .groupBy { requireNotNull(it.parentCategoryId) }
+            parents to children
         },
         flow3 = settingsDao.selectSettings()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), Settings()),
         flow4 = fxRateDao.getLatestFxRates()
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()),
-    ) { state, categoryAndChildren, settings, fxRates ->
+    ) { state, categories, settings, fxRates ->
         state.copy(
-            parentCategory = categoryAndChildren?.first,
-            childCategories = categoryAndChildren?.second.orEmpty().sortedBy { it.position },
+            parentCategories = categories.first,
+            childrenByParent = categories.second,
             settings = settings,
             fxRates = fxRates,
         )
@@ -96,17 +90,15 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
     val state = combine(
         flow = _state1,
         flow2 = accountDao.selectActiveAccountsWithGroups(),
-        flow3 = categoryDao.selectActiveParentCategories(),
-        flow4 = sourceAccountId.flatMapLatest {
+        flow3 = sourceAccountId.flatMapLatest {
             it?.let(accountDao::selectAccountById) ?: flowOf(null)
         },
-        flow5 = targetAccountId.flatMapLatest {
+        flow4 = targetAccountId.flatMapLatest {
             it?.let(accountDao::selectAccountById) ?: flowOf(null)
         },
-    ) { state, accountsWithGroups, parentCategories, sourceAccount, targetAccount ->
+    ) { state, accountsWithGroups, sourceAccount, targetAccount ->
         state.copy(
             groupsAndAccounts = accountsWithGroups,
-            parentCategories = parentCategories,
             sourceAccount = sourceAccount,
             targetAccount = targetAccount,
         )
@@ -115,15 +107,15 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
     /** Selects the category of an existing transaction: its parent category and, if it is a child one, itself */
     private suspend fun selectCategory(transactionCategoryId: Int) {
         val parentCategory = categoryDao.selectParentCategoryOrSelfByIdOnce(transactionCategoryId)
-        parentCategoryId.value = parentCategory.id
-
-        if (transactionCategoryId != parentCategory.id) {
-            val childCategory = categoryDao.selectCategoryByIdOnce(transactionCategoryId)
-            _state.update { it.copy(childCategory = childCategory) }
+        val child = if (transactionCategoryId == parentCategory.id) null
+            else categoryDao.selectCategoryByIdOnce(transactionCategoryId)
+        _state.update { state ->
+            state.updateLine { it.copy(parentCategoryId = parentCategory.id, childCategory = child) }
         }
     }
 
     fun onEvent(event: AddEditTransactionEvent) {
+        if (_state.value.saveState != TransactionSaveState.IDLE) return
         when (event) {
             is AddEditTransactionEvent.SetEditedTransactionId -> {
                 launchCatching {
@@ -136,7 +128,8 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                             transactionType = transaction.type,
                             editedTransaction = transaction,
                             rate = transaction.transferRate()?.toTransferRateString().orEmpty(),
-                            amount = transaction.sourceAmount.toAmountString(),
+                            activeLineId = 0,
+                            lines = listOf(TransactionLine(amount = transaction.sourceAmount.toAmountString())),
                             targetAmount = transaction.targetAmount?.toAmountString() ?: "",
                             comment = transaction.comment,
                             dateTime = transaction.creationTime,
@@ -157,7 +150,8 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                     _state.update {
                         it.copy(
                             transactionType = TransactionType.REFUND,
-                            amount = expense.sourceAmount.toAmountString(),
+                            activeLineId = 0,
+                            lines = listOf(TransactionLine(amount = expense.sourceAmount.toAmountString())),
                             comment = expense.comment,
                         )
                     }
@@ -177,7 +171,8 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                             transactionType = transaction.type,
                             editedScheduledTransaction = transaction,
                             rate = transaction.transferRate()?.toTransferRateString().orEmpty(),
-                            amount = transaction.sourceAmount.toAmountString(),
+                            activeLineId = 0,
+                            lines = listOf(TransactionLine(amount = transaction.sourceAmount.toAmountString())),
                             targetAmount = transaction.targetAmount?.toAmountString() ?: "",
                             comment = transaction.comment,
                             plannedDate = transaction.plannedNextDate,
@@ -194,8 +189,9 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
             }
 
             is AddEditTransactionEvent.SetParentCategoryId -> {
-                parentCategoryId.value = event.id
-                _state.update { it.copy(childCategory = null) }
+                _state.update { state ->
+                    state.updateLine { it.copy(parentCategoryId = event.id, childCategory = null) }
+                }
             }
 
             is AddEditTransactionEvent.SetSourceAccountId -> selectAccount(sourceAccountId, event.id)
@@ -239,13 +235,36 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
             is AddEditTransactionEvent.SetTargetAccount -> selectAccount(targetAccountId, event.account.id)
 
             is AddEditTransactionEvent.SetChildCategory -> {
-                _state.update { it.copy(childCategory = event.category) }
+                if (event.lineId != null && !selectLine(event.lineId)) return
+                _state.update { state -> state.updateLine { it.copy(childCategory = event.category) } }
             }
 
             is AddEditTransactionEvent.SetNote -> {
                 _state.update { it.copy(comment = event.text) }
             }
 
+            AddEditTransactionEvent.AddLine -> {
+                if (!_state.value.canAddLines || !finishLine()) return
+                val line = TransactionLine(id = nextLineId++)
+                _state.update { it.copy(lines = it.lines + line, activeLineId = line.id) }
+            }
+
+            is AddEditTransactionEvent.RemoveLine -> {
+                val current = _state.value
+                val index = current.lines.indexOfFirst { it.id == event.id }
+                if (index <= 0) return
+                val remaining = current.lines.filterNot { it.id == event.id }
+                _state.value = if (event.id == current.activeLineId) {
+                    current.copy(
+                        lines = remaining,
+                        activeLineId = remaining[index - 1].id,
+                        calcOperand = "",
+                        calcOperation = "",
+                    )
+                } else current.copy(lines = remaining)
+            }
+
+            is AddEditTransactionEvent.SelectLine -> selectLine(event.id)
             AddEditTransactionEvent.SelectAmount -> switchActiveAmount(TransactionField.AMOUNT)
 
             AddEditTransactionEvent.SelectRate -> switchActiveAmount(TransactionField.RATE)
@@ -286,6 +305,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
             AddEditTransactionEvent.ResetCalculator -> editValue("", reset = true)
 
             AddEditTransactionEvent.SwitchSchedulingTransaction -> {
+                if (_state.value.lines.size > 1) return
                 val newState = _state.value.scheduledTransaction.not()
                 _state.update { it.copy(scheduledTransaction = newState) }
             }
@@ -294,21 +314,13 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                 _state.update { it.copy(showingSubcategoryRequiredDialog = false) }
             }
 
-            is AddEditTransactionEvent.SaveTransaction -> {
-                if (saved || _state.value.showingSubcategoryRequiredDialog) return
-
-                calculateAmount()
+            AddEditTransactionEvent.SaveTransaction -> {
+                if (_state.value.showingSubcategoryRequiredDialog || !finishLine()) return
 
                 val editorState = state.value
-                val requiresCategory = when (_state.value.transactionType) {
-                    TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> true
-                    TransactionType.TRANSFER, TransactionType.CORRECTION -> false
-                }
-                val parent = editorState.parentCategory?.takeIf { it.id == parentCategoryId.value }
-                val child = _state.value.childCategory?.takeIf { parent != null && it.parentCategoryId == parent.id }
-                val categoryId = child?.id ?: parent?.id
-
+                val current = _state.value
                 if (editorState.sourceAccount == null || editorState.sourceAccount.id != sourceAccountId.value) {
+                    focusInvalidLine(current.lines.first().id)
                     SnackbarManager.showMessage(
                         ResourceSnackbar(AppText.select_correct_account),
                     )
@@ -318,22 +330,11 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                     SnackbarManager.showMessage(ResourceSnackbar(AppText.select_correct_target_account))
                 } else if (needsTargetAmount() && !_state.value.rate.rateValue().isPositive()) {
                     SnackbarManager.showMessage(ResourceSnackbar(AppText.settings_fx_override_invalid_rate))
-                } else if (!hasValidAmounts()) {
-                    SnackbarManager.showMessage(
-                        ResourceSnackbar(AppText.enter_correct_amount),
-                    )
-                } else if (requiresCategory && categoryId == null) {
-                    SnackbarManager.showMessage(
-                        ResourceSnackbar(AppText.select_correct_category),
-                    )
-                } else if (requiresCategory && !editorState.editingTransaction &&
-                    child == null && editorState.childCategories.isNotEmpty()
-                ) {
-                    _state.update { it.copy(showingSubcategoryRequiredDialog = true) }
                 } else {
-                    saved = true
+                    val entries = validateLines(current, editorState) ?: return
 
-                    val amount = _state.value.amount.toAmount()
+                    val amount = entries.first().amount
+                    val categoryId = entries.first().categoryId
                     val rate = if (needsTargetAmount()) _state.value.rate.rateValue() else null
                     val targetAmount = when {
                         _state.value.transactionType != TransactionType.TRANSFER -> null
@@ -366,7 +367,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                             holidayStrategy = state.value.holidayStrategy,
                                         )
 
-                                        launchCatching { scheduledTransactionDao.save(scheduledTransaction) }
+                                        persist { scheduledTransactionDao.save(scheduledTransaction) }
                                     }
 
                                     TransactionType.TRANSFER -> {
@@ -388,7 +389,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                                 count = state.value.repeatCount.toIntOrNull() ?: 0,
                                                 holidayStrategy = state.value.holidayStrategy,
                                             )
-                                            launchCatching { scheduledTransactionDao.save(scheduledTransaction) }
+                                            persist { scheduledTransactionDao.save(scheduledTransaction) }
                                         }
                                     }
 
@@ -415,7 +416,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                             holidayStrategy = state.value.holidayStrategy,
                                         )
 
-                                        launchCatching { scheduledTransactionDao.save(scheduledTransaction) }
+                                        persist { scheduledTransactionDao.save(scheduledTransaction) }
                                     }
 
                                     TransactionType.TRANSFER -> {
@@ -437,7 +438,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                                 count = state.value.repeatCount.toIntOrNull() ?: 0,
                                                 holidayStrategy = state.value.holidayStrategy,
                                             )
-                                            launchCatching { scheduledTransactionDao.save(scheduledTransaction) }
+                                            persist { scheduledTransactionDao.save(scheduledTransaction) }
                                         }
                                     }
 
@@ -447,68 +448,44 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                         }
                     } else {
                         if (!state.value.editingTransaction) {
-                            // New transaction
-                            state.value.sourceAccount?.let { sourceAccount ->
-                                var transaction = Transaction()
+                            val source = editorState.sourceAccount
+                            val base = Transaction(
+                                accountId = source.id,
+                                type = current.transactionType,
+                                sourceCurrency = source.currency,
+                                comment = current.comment,
+                                creationTime = current.dateTime,
+                                creationDate = current.dateTime.toLocalDate(),
+                            )
+                            val transactions = when (current.transactionType) {
+                                TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND ->
+                                    entries.map { base.copy(categoryId = it.categoryId, sourceAmount = it.amount.abs()) }
 
-                                when (state.value.transactionType) {
-                                    TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> {
-                                        transaction = transaction.copy(
-                                            accountId = sourceAccount.id,
-                                            categoryId = categoryId,
-                                            type = state.value.transactionType,
+                                TransactionType.TRANSFER -> {
+                                    val target = requireNotNull(editorState.targetAccount)
+                                    listOf(
+                                        base.copy(
+                                            targetAccountId = target.id,
                                             sourceAmount = amount.abs(),
-                                            sourceCurrency = sourceAccount.currency,
-                                            comment = state.value.comment,
-                                            creationTime = state.value.dateTime,
-                                            creationDate = state.value.dateTime.toLocalDate(),
+                                            targetAmount = targetAmount,
+                                            fxRate = rate,
+                                            targetCurrency = target.currency,
                                         )
-                                    }
-
-                                    TransactionType.TRANSFER -> {
-                                        state.value.targetAccount?.let { targetAccount ->
-                                            transaction = transaction.copy(
-                                                accountId = sourceAccount.id,
-                                                targetAccountId = targetAccount.id,
-                                                type = state.value.transactionType,
-                                                sourceAmount = amount.abs(),
-                                                sourceCurrency = sourceAccount.currency,
-                                                targetAmount = targetAmount,
-                                                fxRate = rate,
-                                                targetCurrency = targetAccount.currency,
-                                                comment = state.value.comment,
-                                                creationTime = state.value.dateTime,
-                                                creationDate = state.value.dateTime.toLocalDate(),
-                                            )
-                                        }
-                                    }
-
-                                    TransactionType.CORRECTION -> {
-                                        transaction = transaction.copy(
-                                            accountId = sourceAccount.id,
-                                            type = state.value.transactionType,
-                                            sourceCurrency = sourceAccount.currency,
-                                            comment = state.value.comment,
-                                            creationTime = state.value.dateTime,
-                                            creationDate = state.value.dateTime.toLocalDate(),
-                                        )
-                                    }
+                                    )
                                 }
 
-                                launchCatching {
-                                    appDatabase.withTransaction {
-                                        val newTransaction = when (transaction.type) {
-                                            // Correction stores the difference with the balance it replaces
-                                            TransactionType.CORRECTION -> {
-                                                val balance = accountDao.selectAccountByIdOnce(sourceAccount.id).balance
-                                                transaction.copy(sourceAmount = (amount - balance).round(2))
-                                            }
+                                TransactionType.CORRECTION -> listOf(base)
+                            }
 
-                                            else -> transaction
-                                        }
-
-                                        transactionDao.insert(newTransaction)
-                                        accountDao.applyToBalances(newTransaction)
+                            persist {
+                                appDatabase.withTransaction {
+                                    for (transaction in transactions) {
+                                        val record = if (transaction.type == TransactionType.CORRECTION) {
+                                            val balance = accountDao.selectAccountByIdOnce(source.id).balance
+                                            transaction.copy(sourceAmount = (amount - balance).round(2))
+                                        } else transaction
+                                        transactionDao.insert(record)
+                                        accountDao.applyToBalances(record)
                                     }
                                 }
                             }
@@ -530,7 +507,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                         creationDate = state.value.dateTime.toLocalDate(),
                                     )
 
-                                    launchCatching {
+                                    persist {
                                         appDatabase.withTransaction {
                                             transactionDao.update(updatedTransaction)
                                             accountDao.applyToBalances(transaction, sign = -1)
@@ -541,8 +518,6 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                             }
                         }
                     }
-
-                    event.navigateUp()
                 }
             }
 
@@ -558,8 +533,8 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                 _state.update { it.copy(choosingSourceAccount = false, choosingTargetAccount = false) }
             }
 
-            AddEditTransactionEvent.OpenCategoriesPopup -> {
-                _state.update { it.copy(showingCategoriesPopup = true) }
+            is AddEditTransactionEvent.OpenCategoriesPopup -> {
+                if (selectLine(event.lineId)) _state.update { it.copy(showingCategoriesPopup = true) }
             }
 
             AddEditTransactionEvent.CloseCategoriesPopup -> {
@@ -619,26 +594,82 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
             source != null && target != null && source.currency != target.currency
     }
 
-    /** Only corrections may be negative. Unfinished calculations include overflow and division by zero. */
-    private fun hasValidAmounts(): Boolean {
-        val current = _state.value
-        val amountIsValid = current.amount.isBoundedDecimalInput() && current.amount.any(Char::isDigit) &&
-            current.calcOperand.isEmpty() &&
-            (current.transactionType == TransactionType.CORRECTION || !current.amount.toAmount().isNegative())
-        return amountIsValid && (!needsTargetAmount() || current.targetAmount.toAmount().isPositive())
+    private fun persist(write: suspend () -> Unit) {
+        // Lock synchronously, before the next tap can reach the editor.
+        _state.update { it.copy(saveState = TransactionSaveState.SAVING) }
+        launchCatching {
+            try {
+                write()
+                _state.update { it.copy(saveState = TransactionSaveState.SAVED) }
+            } catch (e: Exception) {
+                _state.update { it.copy(saveState = TransactionSaveState.IDLE) }
+                throw e
+            }
+        }
+    }
+
+    private data class ValidatedLine(val amount: BigDecimal, val categoryId: Int?)
+
+    private fun focusInvalidLine(id: Int, subcategoryRequired: Boolean = false) {
+        _state.update {
+            it.copy(
+                activeLineId = id,
+                validationAttempt = it.validationAttempt + 1,
+                showingSubcategoryRequiredDialog = subcategoryRequired,
+            )
+        }
+    }
+
+    private fun validateLines(
+        current: AddEditTransactionState,
+        editor: AddEditTransactionState,
+    ): List<ValidatedLine>? {
+        val requiresCategory = when (current.transactionType) {
+            TransactionType.INCOME, TransactionType.EXPENSE, TransactionType.REFUND -> true
+            TransactionType.TRANSFER, TransactionType.CORRECTION -> false
+        }
+        if (needsTargetAmount() && !current.targetAmount.toAmount().isPositive()) {
+            SnackbarManager.showMessage(AppText.enter_correct_amount)
+            return null
+        }
+        return current.lines.map { line ->
+            val amount = line.amount.toAmount()
+            if (!line.amount.isBoundedDecimalInput() || !line.amount.any(Char::isDigit) ||
+                (current.transactionType != TransactionType.CORRECTION && amount.isNegative())
+            ) {
+                focusInvalidLine(line.id)
+                SnackbarManager.showMessage(AppText.enter_correct_amount)
+                return null
+            }
+            val parent = editor.parentOf(line)
+            if (requiresCategory && parent == null) {
+                focusInvalidLine(line.id)
+                SnackbarManager.showMessage(AppText.select_correct_category)
+                return null
+            }
+            val children = editor.childrenOf(line)
+            val child = line.childCategory?.takeIf { category ->
+                parent != null && category.parentCategoryId == parent.id &&
+                    (editor.editingTransaction || current.transactionType == TransactionType.REFUND ||
+                        children.any { it.id == category.id })
+            }
+            if (requiresCategory && !editor.editingTransaction && child == null && children.isNotEmpty()) {
+                focusInvalidLine(line.id, subcategoryRequired = true)
+                return null
+            }
+            ValidatedLine(amount, child?.id ?: parent?.id)
+        }
     }
 
     private fun setTransactionType(type: TransactionType) {
-        if (_state.value.transactionType == type) return
+        if (_state.value.transactionType == type || _state.value.lines.size > 1) return
         switchActiveAmount(TransactionField.AMOUNT)
-        parentCategoryId.value = null
         targetAccountId.value = null
         rateLookup?.cancel()
         _state.update {
             it.copy(
                 transactionType = type,
-                parentCategory = null,
-                childCategory = null,
+                lines = listOf(TransactionLine(amount = it.amount)),
                 rate = "",
                 targetAmount = "",
                 keepTargetAmount = false,
@@ -667,8 +698,6 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
         }
     }
 
-    private fun String.rateValue() = normalizeDecimalSeparator().toBigDecimalOrNull() ?: BigDecimal.ZERO
-
     private fun AddEditTransactionState.convertAmount(): AddEditTransactionState {
         val quote = rate.rateValue()
         // A quote can arrive while the user is typing the second operand.
@@ -682,15 +711,27 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
         return copy(targetAmount = converted)
     }
 
-    private fun AddEditTransactionState.activeAmount(): String = when (activeField) {
-        TransactionField.AMOUNT -> amount
-        TransactionField.RATE -> rate
-        TransactionField.TARGET_AMOUNT -> targetAmount
+    private fun AddEditTransactionState.updateLine(change: (TransactionLine) -> TransactionLine) =
+        copy(lines = lines.map { if (it.id == activeLineId) change(it) else it })
+
+    private fun finishLine(): Boolean {
+        calculateAmount()
+        if (_state.value.calcOperand.isEmpty()) return true
+        focusInvalidLine(_state.value.activeLineId)
+        SnackbarManager.showMessage(AppText.enter_correct_amount)
+        return false
+    }
+
+    private fun selectLine(id: Int): Boolean {
+        if (id == _state.value.activeLineId) return true
+        if (_state.value.lines.none { it.id == id } || !finishLine()) return false
+        _state.update { it.copy(activeLineId = id) }
+        return true
     }
 
     /** The second operand is temporary. Only a committed value may change the other two fields. */
     private fun AddEditTransactionState.withFieldText(value: String): AddEditTransactionState = when (activeField) {
-        TransactionField.AMOUNT -> copy(amount = value)
+        TransactionField.AMOUNT -> updateLine { it.copy(amount = value) }
         TransactionField.RATE -> copy(rate = value)
         TransactionField.TARGET_AMOUNT -> copy(targetAmount = value)
     }
@@ -770,41 +811,17 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
 
     private fun calculateAmount() {
         val current = _state.value
-        val activeAmount = current.activeAmount()
-        if (current.calcOperation.isEmpty() || current.calcOperand.isEmpty() || activeAmount.isEmpty()) return
-
-        fun parse(value: String) =
-            if (current.activeField == TransactionField.RATE) value.rateValue() else value.toAmount()
-
-        val firstOperand = parse(current.calcOperand)
-        val secondOperand = parse(activeAmount)
-        val isRate = current.activeField == TransactionField.RATE
-        val result = when (current.calcOperation) {
-            PLUS_SYMBOL -> firstOperand + secondOperand
-
-            MINUS_SYMBOL -> firstOperand - secondOperand
-
-            MULTIPLY_SYMBOL -> firstOperand * secondOperand
-
-            DIVIDE_SYMBOL -> {
-                if (secondOperand.isZero()) return
-                if (isRate) {
-                    firstOperand.divideTransferRate(secondOperand, current.amount.toAmount())
-                } else {
-                    firstOperand.divideAmount(secondOperand)
-                }
-            }
-
-            else -> return
-        }
-
-        val rounded = if (isRate) result else result.round(MAX_DECIMAL_LENGTH)
+        val rounded = current.calculationResult() ?: return
         if (!rounded.fitsIntegerLimit()) {
             // Keep both operands so the user can correct the expression before saving.
             SnackbarManager.showMessage(ResourceSnackbar(AppText.enter_correct_amount))
             return
         }
-        val value = if (isRate) rounded.toTransferRateString() else rounded.toAmountString()
+        val value = if (current.activeField == TransactionField.RATE) {
+            rounded.toTransferRateString()
+        } else {
+            rounded.toAmountString()
+        }
         _state.update { it.commitValue(value) }
     }
 }

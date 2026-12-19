@@ -25,7 +25,7 @@ sealed interface AddEditTransactionEvent {
     object OpenTargetAccountPopup : AddEditTransactionEvent
     object CloseAccountsPopup : AddEditTransactionEvent
 
-    object OpenCategoriesPopup : AddEditTransactionEvent
+    class OpenCategoriesPopup(val lineId: Int = 0) : AddEditTransactionEvent
     object CloseCategoriesPopup : AddEditTransactionEvent
 
     class SetDateTime(val date: LocalDateTime) : AddEditTransactionEvent
@@ -36,13 +36,16 @@ sealed interface AddEditTransactionEvent {
 
     class SetSourceAccount(val account: Account) : AddEditTransactionEvent
     class SetTargetAccount(val account: Account) : AddEditTransactionEvent
-    class SetChildCategory(val category: Category) : AddEditTransactionEvent
+    class SetChildCategory(val category: Category, val lineId: Int? = null) : AddEditTransactionEvent
     class SetNote(val text: String) : AddEditTransactionEvent
     class SetIntervalType(val type: IntervalType) : AddEditTransactionEvent
     class SetIntervalCount(val text: String) : AddEditTransactionEvent
     class SetRepeatCount(val text: String) : AddEditTransactionEvent
     class SetHolidayStrategy(val strategy: HolidayStrategy) : AddEditTransactionEvent
 
+    data object AddLine : AddEditTransactionEvent
+    class RemoveLine(val id: Int) : AddEditTransactionEvent
+    class SelectLine(val id: Int) : AddEditTransactionEvent
     object SelectAmount : AddEditTransactionEvent
     object SelectRate : AddEditTransactionEvent
     object SelectTargetAmount : AddEditTransactionEvent
@@ -58,5 +61,5 @@ sealed interface AddEditTransactionEvent {
     object PressEqualsButton : AddEditTransactionEvent
     object ResetCalculator : AddEditTransactionEvent
     object DismissSubcategoryRequiredDialog : AddEditTransactionEvent
-    class SaveTransaction(val navigateUp: () -> Boolean) : AddEditTransactionEvent
+    object SaveTransaction : AddEditTransactionEvent
 }
