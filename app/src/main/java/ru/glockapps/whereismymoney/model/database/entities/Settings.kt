@@ -19,4 +19,6 @@ data class Settings(
     val mainScreen: MainScreen = MainScreen.ACCOUNTS,
     @ColumnInfo("SCHEDULED_VIEW_MODE", defaultValue = "LIST")
     val scheduledViewMode: ScheduledViewMode = ScheduledViewMode.LIST,
+    @ColumnInfo("HIDE_PAST_HOLIDAYS", defaultValue = "1")
+    val hidePastHolidays: Boolean = true,
 )

@@ -24,4 +24,7 @@ interface SettingsDao {
 
     @Query("UPDATE SETTINGS SET SCHEDULED_VIEW_MODE = :viewMode WHERE ID = 1")
     suspend fun updateScheduledViewMode(viewMode: ScheduledViewMode)
+
+    @Query("UPDATE SETTINGS SET HIDE_PAST_HOLIDAYS = :hide WHERE ID = 1")
+    suspend fun updateHidePastHolidays(hide: Boolean)
 }

@@ -153,6 +153,7 @@
     <string name="statistics_all_category_transactions">Все операции категории</string>
     <string name="settings">Настройки</string>
     <string name="holiday_calendar">Календарь праздников</string>
+    <string name="hide_past_holidays">Скрывать прошедшие праздники</string>
     <string name="holiday_date">Дата</string>
     <string name="holiday_flag">Праздник</string>
     <string name="working_day">Рабочий день</string>
