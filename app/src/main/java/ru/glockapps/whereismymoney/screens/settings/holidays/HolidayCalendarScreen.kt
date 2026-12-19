@@ -23,12 +23,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Text
@@ -53,6 +50,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import ru.glockapps.whereismymoney.common.composable.BasicButton
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.CountrySelector
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
@@ -88,23 +86,7 @@ private fun HolidayCalendarContent(state: HolidayCalendarState, onEvent: (Holida
     }
 
     Column(Modifier.fillMaxSize()) {
-        BasicToolbar(title = AppText.holiday_calendar) {
-            var menuOpen by remember { mutableStateOf(false) }
-            Box {
-                IconButton(onClick = { menuOpen = true }) {
-                    Icon(painterResource(AppIcon.ic_btn_vertical_dots), stringResource(AppText.more))
-                }
-                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(AppText.holiday_import_menu)) },
-                        onClick = {
-                            menuOpen = false
-                            onEvent(HolidayCalendarEvent.OpenImport)
-                        },
-                    )
-                }
-            }
-        }
+        BasicToolbar(title = AppText.holiday_calendar)
         Card(
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false).padding(4.dp),
             shape = RoundedCornerShape(8.dp),
@@ -180,6 +162,12 @@ private fun HolidayCalendarContent(state: HolidayCalendarState, onEvent: (Holida
         ) {
             Checkbox(checked = state.hidePastHolidays, onCheckedChange = null)
             Text(stringResource(AppText.hide_past_holidays), style = Typography.bodyLarge)
+        }
+        BasicButton(
+            text = AppText.holiday_import_action,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+        ) {
+            onEvent(HolidayCalendarEvent.OpenImport)
         }
     }
 

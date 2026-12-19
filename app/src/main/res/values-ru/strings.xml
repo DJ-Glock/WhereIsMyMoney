@@ -156,7 +156,7 @@
     <string name="statistics_all_category_transactions">Все операции категории</string>
     <string name="settings">Настройки</string>
     <string name="holiday_calendar">Календарь праздников</string>
-    <string name="holiday_import_menu">Загрузить праздники из API</string>
+    <string name="holiday_import_action">Загрузить праздники из API</string>
     <string name="holiday_import_title">Загрузка праздников из API</string>
     <string name="holiday_import_source">Загрузка праздников из nagerholidays.com API.</string>
     <string name="holiday_import_year">Год</string>

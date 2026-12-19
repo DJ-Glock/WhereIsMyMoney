@@ -18,7 +18,7 @@ All trademarks belong to their respective owners.
 The app uses the internet to download exchange rates and holidays.
 
 - **[Frankfurter API](https://frankfurter.dev/)** provides daily exchange rates. When you open or return to the app, it downloads the previous day’s rates for your default currency if they are missing.
-- **[Nager API](https://nagerholidays.com/api)** provides holidays by country and year. Downloads are manual. Under **Settings → Holiday Calendar**, open the three-dot menu and select **Download holidays from API**. Choose a country and year, then tap **Download**. You can remove unwanted dates before saving.
+- **[Nager API](https://nagerholidays.com/api)** provides holidays by country and year. Downloads are manual. Under **Settings → Holiday Calendar**, tap **Download holidays from API** below the **Hide past holidays** checkbox. Choose a country and year, then tap **Download**. You can remove unwanted dates before saving.
 
 ## AI usage
 All icons in WhereIsMyMoney were generated with the help of two AI tools, Claude and ChatGPT.
