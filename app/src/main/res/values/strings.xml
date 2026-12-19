@@ -153,6 +153,19 @@
     <string name="statistics_all_category_transactions">All category transactions</string>
     <string name="settings">Settings</string>
     <string name="holiday_calendar">Holiday Calendar</string>
+    <string name="holiday_import_menu">Download holidays from API</string>
+    <string name="holiday_import_title">Download holidays from API</string>
+    <string name="holiday_import_source">Download holidays from the nagerholidays.com API.</string>
+    <string name="holiday_import_year">Year</string>
+    <string name="holiday_import_download">Download</string>
+    <string name="holiday_import_preview">Holidays for %1$d</string>
+    <string name="holiday_import_failed">Could not download holidays. Check your connection or try another country.</string>
+    <string name="holiday_import_empty">No holidays found for this country and year.</string>
+    <string name="holiday_import_wrong_year">The API returned dates for a different year. Try again.</string>
+    <string name="holiday_import_none">No holidays left to save.</string>
+    <string name="holiday_import_exclude">Exclude %1$s (%2$s) from import</string>
+    <string name="holidays_saved">Holidays saved</string>
+    <string name="holidays_saved_past_hidden">Holidays saved. Past dates are hidden.</string>
     <string name="hide_past_holidays">Hide past holidays</string>
     <string name="holiday_date">Date</string>
     <string name="holiday_flag">Holiday</string>
@@ -192,6 +205,8 @@
     <string name="statistics_filter_clear">Clear</string>
     <string name="filter_all_categories">All categories</string>
     <string name="filter_all_accounts">All accounts</string>
+    <string name="filter_all_countries">All countries</string>
+    <string name="holiday_country_filter">Filter by country</string>
     <string name="statistics_filter_apply">Apply</string>
 
     <string name="scheduled_transactions_full">Scheduled transactions</string>
