@@ -4,6 +4,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Holiday
 import java.time.LocalDate
 
 sealed interface HolidayCalendarEvent {
+    data class SetHidePastHolidays(val hide: Boolean) : HolidayCalendarEvent
     data object Add : HolidayCalendarEvent
     data class SetCountry(val countryCode: String?) : HolidayCalendarEvent
     data class SetDate(val date: LocalDate) : HolidayCalendarEvent

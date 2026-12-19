@@ -7,11 +7,12 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.Holiday
+import java.time.LocalDate
 
 @Dao
 interface HolidayDao {
-    @Query("SELECT * FROM HOLIDAY_CALENDAR ORDER BY DATE, COUNTRY_CODE")
-    fun selectHolidays(): Flow<List<Holiday>>
+    @Query("SELECT * FROM HOLIDAY_CALENDAR WHERE DATE >= :fromDate ORDER BY DATE, COUNTRY_CODE")
+    fun selectHolidays(fromDate: LocalDate = LocalDate.MIN): Flow<List<Holiday>>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(holiday: Holiday): Long

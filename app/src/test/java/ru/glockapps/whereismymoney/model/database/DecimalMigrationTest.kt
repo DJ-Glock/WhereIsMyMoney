@@ -34,6 +34,7 @@ class DecimalMigrationTest {
         val name = "holiday-migration-test.db"
         context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
             createSchema(db, 11)
+            db.execSQL("INSERT INTO SETTINGS (ID, SHOW_ARCHIVED_ACCOUNTS) VALUES (1, 1)")
             db.execSQL("INSERT INTO HOLIDAY_CALENDAR (COUNTRY_CODE, DATE) VALUES ('DE', 20000)")
         }
         val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
@@ -42,6 +43,11 @@ class DecimalMigrationTest {
         try {
             val db = room.openHelper.writableDatabase
             db.execSQL("INSERT INTO HOLIDAY_CALENDAR (COUNTRY_CODE, DATE) VALUES ('DE', 20001)")
+            db.query("SELECT HIDE_PAST_HOLIDAYS, SHOW_ARCHIVED_ACCOUNTS FROM SETTINGS WHERE ID = 1").use {
+                assertTrue(it.moveToFirst())
+                assertEquals(1, it.getInt(0))
+                assertEquals(1, it.getInt(1))
+            }
             db.query("SELECT COUNT(*) FROM HOLIDAY_CALENDAR WHERE IS_HOLIDAY = 1").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(2, it.getInt(0))

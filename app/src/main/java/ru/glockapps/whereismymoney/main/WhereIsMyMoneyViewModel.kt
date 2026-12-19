@@ -46,7 +46,7 @@ open class WhereIsMyMoneyViewModel @Inject constructor(private val appDatabase: 
     // Emits current date on start, at every midnight and on every refresh request.
     // Timer alone is not enough: delay doesn't count time while device is sleeping
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val today = dateRefreshTrigger
+    protected val today = dateRefreshTrigger
         .flatMapLatest {
             flow {
                 while (true) {

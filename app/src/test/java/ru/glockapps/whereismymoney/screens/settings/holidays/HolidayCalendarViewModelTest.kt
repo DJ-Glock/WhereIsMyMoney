@@ -4,18 +4,51 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.advanceUntilIdle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.glockapps.whereismymoney.model.database.entities.Holiday
 import ru.glockapps.whereismymoney.testing.DatabaseTest
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.temporal.TemporalAdjusters
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class HolidayCalendarViewModelTest : DatabaseTest() {
-    private val date = LocalDate.of(2027, 1, 1)
+    private val date = LocalDate.now().with(TemporalAdjusters.next(DayOfWeek.FRIDAY))
     private val holiday = Holiday("DE", date)
+
+    @Test
+    fun `hide past holidays keeps today and persists across screen openings`() = dbTest {
+        val today = LocalDate.now()
+        val past = Holiday("DE", today.minusDays(2))
+        val pastWorkingDay = Holiday("DE", today.minusDays(1), isHoliday = false)
+        val current = Holiday("DE", today)
+        val upcoming = Holiday("FR", today.plusDays(1))
+        val all = listOf(past, pastWorkingDay, current, upcoming)
+        all.reversed().forEach { db.holidayDao().insert(it) }
+
+        val viewModel = HolidayCalendarViewModel(db)
+        keepCollecting(viewModel.state)
+        assertTrue(viewModel.state.value.hidePastHolidays)
+        assertEquals(listOf(current, upcoming), viewModel.state.value.holidays)
+
+        viewModel.onEvent(HolidayCalendarEvent.SetHidePastHolidays(false))
+        advanceUntilIdle()
+        assertFalse(db.settingsDao().selectSettingsOnce().hidePastHolidays)
+        assertEquals(all, viewModel.state.value.holidays)
+
+        val reopened = HolidayCalendarViewModel(db)
+        keepCollecting(reopened.state)
+        assertFalse(reopened.state.value.hidePastHolidays)
+        assertEquals(all, reopened.state.value.holidays)
+        reopened.onEvent(HolidayCalendarEvent.SetHidePastHolidays(true))
+        advanceUntilIdle()
+        assertEquals(listOf(current, upcoming), reopened.state.value.holidays)
+        assertEquals(all, db.holidayDao().selectHolidays().first())
+    }
 
     @Test
     fun `draft starts empty and missing fields prevent saving`() = dbTest {

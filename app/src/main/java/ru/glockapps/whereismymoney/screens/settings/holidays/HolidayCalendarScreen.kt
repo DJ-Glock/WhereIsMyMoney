@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
@@ -45,6 +46,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.CountrySelector
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
@@ -60,6 +64,10 @@ import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 fun HolidayCalendarScreen(viewModel: HolidayCalendarViewModel = hiltViewModel()) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, viewModel) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { viewModel.trackCurrentDate() }
+    }
     val state by viewModel.state.collectAsState()
     HolidayCalendarContent(state, viewModel::onEvent)
 }
@@ -78,7 +86,7 @@ private fun HolidayCalendarContent(state: HolidayCalendarState, onEvent: (Holida
     Column(Modifier.fillMaxSize()) {
         BasicToolbar(title = AppText.holiday_calendar)
         Card(
-            modifier = Modifier.fillMaxWidth().padding(4.dp),
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false).padding(4.dp),
             shape = RoundedCornerShape(8.dp),
         ) {
             HolidayRow(
@@ -160,6 +168,22 @@ private fun HolidayCalendarContent(state: HolidayCalendarState, onEvent: (Holida
                     }
                 }
             }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = state.hidePastHolidays,
+                    role = Role.Checkbox,
+                    onValueChange = { onEvent(HolidayCalendarEvent.SetHidePastHolidays(it)) },
+                )
+                .heightIn(min = 48.dp)
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Checkbox(checked = state.hidePastHolidays, onCheckedChange = null)
+            Text(stringResource(AppText.hide_past_holidays), style = Typography.bodyLarge)
         }
     }
 

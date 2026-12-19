@@ -14,4 +14,5 @@ data class HolidayCalendarState(
     val usedCountryCodes: Set<String> = emptySet(),
     val draft: HolidayDraft? = null,
     val pendingDeletion: Holiday? = null,
+    val hidePastHolidays: Boolean = true,
 )
