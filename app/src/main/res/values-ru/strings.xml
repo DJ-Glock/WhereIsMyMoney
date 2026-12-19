@@ -110,6 +110,9 @@
     <string name="select_account">Выберите аккаунт</string>
     <string name="select_category">Выберите категорию</string>
     <string name="note">Заметка</string>
+    <string name="add_transaction_line">Добавить ещё одну операцию</string>
+    <string name="remove_transaction_line">Убрать операцию</string>
+    <string name="transactions_total">Итого</string>
     <string name="enter_correct_amount">Пожалауйста введите сумму</string>
     <string name="select_correct_category">Пожалуйста выберите категорию</string>
     <string name="select_subcategory">Выберите подкатегорию</string>
