@@ -35,3 +35,6 @@ WhereIsMyMoney is free software. You may redistribute it and modify it under the
 The program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY, including the implied warranties of MERCHANTABILITY and FITNESS FOR A PARTICULAR PURPOSE.
 
 The license covers the project's original source code and artwork. See the [full license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Repo
+https://github.com/DJ-Glock/WhereIsMyMoney

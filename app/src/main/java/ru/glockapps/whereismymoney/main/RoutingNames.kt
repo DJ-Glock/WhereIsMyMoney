@@ -49,6 +49,12 @@ sealed class RoutingNames {
     object SettingsScreen : RoutingNames()
 
     @Serializable
+    data object HelpScreen : RoutingNames()
+
+    @Serializable
+    data object CreditsScreen : RoutingNames()
+
+    @Serializable
     object HolidayCalendarScreen : RoutingNames()
 
     /** Accounts opened from the "More" menu, regardless of the first tab mode */

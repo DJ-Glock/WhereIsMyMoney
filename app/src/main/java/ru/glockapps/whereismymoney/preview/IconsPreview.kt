@@ -96,6 +96,9 @@ private val buttonIconsToPreview = listOf(
     AppIcon.ic_btn_transactions,
     AppIcon.ic_btn_statistics,
     AppIcon.ic_btn_settings,
+    AppIcon.ic_btn_help,
+    AppIcon.ic_btn_app_menu,
+    AppIcon.ic_btn_credits,
 )
 
 /** Single-color button icons, tinted: large and 32dp as in the navigation bar */
