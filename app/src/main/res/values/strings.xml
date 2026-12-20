@@ -16,8 +16,8 @@
     <string name="email">Email</string>
     <string name="password">Password</string>
     <string name="repeat_password">Repeat password</string>
-    <string name="generic_error">Something wrong happened. Please try again.</string>
-    <string name="email_error">Please enter a valid email.</string>
+    <string name="generic_error">Something went wrong. Please try again.</string>
+    <string name="email_error">Please enter a valid email address.</string>
     <string name="cancel">Cancel</string>
     <string name="ok">OK</string>
     <string name="save">Save</string>
@@ -28,8 +28,8 @@
     <string name="date_range_all_time">All time</string>
     <string name="dateRangePickerStartHeadline">Start date</string>
     <string name="DateRangePickerEndHeadline">End date</string>
-    <string name="datePickerNoSelectionDescription">The Start or end date of period has not been chosen.</string>
-    <string name="dateInputNoInputDescription">The start or end date of the period has not been entered.</string>
+    <string name="datePickerNoSelectionDescription">The start or end date has not been selected.</string>
+    <string name="dateInputNoInputDescription">The start or end date has not been entered.</string>
 
     <string name="archive">Archive</string>
     <string name="accounts">Accounts</string>
@@ -46,6 +46,7 @@
     <string name="accounts_context_menu_change_groups">Account groups</string>
 
     <string name="accounts_add_new_title">Add new account</string>
+    <string name="accounts_edit_title">Edit account</string>
     <string name="accounts_add_account_name">Name</string>
     <string name="accounts_add_account_type">Type</string>
     <string name="account_type_current">Current</string>
@@ -57,46 +58,46 @@
     <string name="accounts_add_account_balance">Balance</string>
     <string name="accounts_add_account_credit_limit">Credit limit</string>
     <string name="accounts_add_account_hidden">Hidden account</string>
-    <string name="accounts_add_account_name_empty">Enter account name</string>
+    <string name="accounts_add_account_name_empty">Enter an account name</string>
 
     <string name="account_group_title">Account groups</string>
     <string name="account_group">Group</string>
-    <string name="account_group_add_account_group_title">Enter group name</string>
+    <string name="account_group_add_account_group_title">Enter a group name</string>
     <string name="account_group_edit_account_group_title">Rename group</string>
     <string name="category_context_menu_convert_to_parent">Convert to category</string>
     <string name="category_context_menu_convert_to_child">Convert to subcategory</string>
     <string name="account_group_group_already_exists">Group already exists</string>
     <string name="account_group_name_empty">Group name is empty</string>
     <string name="account_group_remove_title">Remove account group?</string>
-    <string name="account_group_remove_description">Accounts will be moved to default group.</string>
-    <string name="accounts_archive_title">Account archiving</string>
-    <string name="accounts_archive_description">Account will be marked as archived. Transactions will remain in database.</string>
-    <string name="accounts_unarchive_title">Account unarchiving</string>
-    <string name="accounts_unarchive_description">Account will be activated back.</string>
-    <string name="accounts_remove_title">Account removal</string>
-    <string name="accounts_remove_description">All account data, including transactions, will be removed forever!</string>
+    <string name="account_group_remove_description">Accounts in this group will move to the default group.</string>
+    <string name="accounts_archive_title">Archive account?</string>
+    <string name="accounts_archive_description">The account will move to the archive. Its transaction history will be preserved.</string>
+    <string name="accounts_unarchive_title">Unarchive account?</string>
+    <string name="accounts_unarchive_description">The account will return to the list of active accounts.</string>
+    <string name="accounts_remove_title">Remove account?</string>
+    <string name="accounts_remove_description">The account and all its transactions will be permanently deleted.</string>
 
     <string name="categories">Categories</string>
     <string name="expenses">Expenses</string>
-    <string name="incomes">Incomes</string>
+    <string name="incomes">Income</string>
     <string name="income">Income</string>
     <string name="expense">Expense</string>
     <string name="expenses_add_category">Add</string>
     <string name="expenses_add_subcategory">Add subcategory</string>
     <string name="expenses_add_category_title">New expense category</string>
     <string name="expenses_category_name">Name</string>
-    <string name="expenses_category_name_empty">Enter category name</string>
+    <string name="expenses_category_name_empty">Enter a category name</string>
     <string name="income_add_category">Add</string>
     <string name="income_add_category_title">New income category</string>
     <string name="edit_category_title">Edit</string>
     <string name="remove_category_title">Remove %1$s?</string>
-    <string name="remove_category_description">All subcategories and related transactions will be removed! This action cannot be undone!\nFor hiding category, use archiving option.</string>
+    <string name="remove_category_description">All subcategories and related transactions will be permanently deleted.\nTo hide the category, archive it instead.</string>
     <string name="archive_category_title">Archive %1$s?</string>
-    <string name="archive_category_description">Category will be hidden. Transactions will remain in the history.</string>
+    <string name="archive_category_description">The category will be hidden. Its transactions will remain in your history.</string>
     <string name="unarchive_category_title">Restore %1$s?</string>
-    <string name="unarchive_category_description">Category will be restored from archived and will be available again.</string>
-    <string name="convert_category_to_parent_title">Convert %1$s to category?</string>
-    <string name="convert_category_to_parent_description">Subcategory will be converted to category.</string>
+    <string name="unarchive_category_description">The category will be available again.</string>
+    <string name="convert_category_to_parent_title">Convert %1$s to a category?</string>
+    <string name="convert_category_to_parent_description">The subcategory will become a separate category.</string>
 
     <string name="new_income_transaction">New income transaction</string>
     <string name="new_expense_transaction">New expense transaction</string>
@@ -109,22 +110,22 @@
     <string name="edit_transfer_transaction">Edit transfer transaction</string>
     <string name="edit_refund_transaction">Edit refund</string>
     <string name="edit_correction_transaction">Edit balance correction</string>
-    <string name="select_account">Select account</string>
-    <string name="select_category">Select category</string>
+    <string name="select_account">Select an account</string>
+    <string name="select_category">Select a category</string>
     <string name="note">Note</string>
     <string name="add_transaction_line">Add another transaction</string>
     <string name="remove_transaction_line">Remove transaction</string>
     <string name="transactions_total">Total</string>
-    <string name="enter_correct_amount">Please enter correct amount</string>
-    <string name="select_correct_category">Please select category</string>
+    <string name="enter_correct_amount">Please enter a valid amount.</string>
+    <string name="select_correct_category">Please select a category.</string>
     <string name="select_subcategory">Select a subcategory</string>
     <string name="subcategory_required_message">Choose a subcategory before saving this transaction.</string>
-    <string name="select_correct_account">Please select account</string>
-    <string name="select_correct_target_account">Please select target account</string>
+    <string name="select_correct_account">Please select an account.</string>
+    <string name="select_correct_target_account">Please select a destination account.</string>
     <string name="planned_date">Planned date</string>
     <string name="next_date">Next date</string>
     <string name="repeat_every">Repeat every</string>
-    <string name="repeat_count">Repeat count (0 - endless)</string>
+    <string name="repeat_count">Number of occurrences (0 = unlimited)</string>
     <string name="interval_type">Type</string>
     <string name="repeat_interval">Repeat every %1$d %2$s</string>
     <plurals name="interval_days">
@@ -143,7 +144,7 @@
         <item quantity="one">year</item>
         <item quantity="other">years</item>
     </plurals>
-    <string name="when_holiday">If holiday, then add on the</string>
+    <string name="when_holiday">If the date falls on a non-working day</string>
     <string name="SAME_DAY">same day</string>
     <string name="PREVIOUS_WORKING_DAY">previous working day</string>
     <string name="NEXT_WORKING_DAY">next working day</string>
@@ -160,8 +161,8 @@
     <string name="LATER">Later</string>
 
     <string name="transactions">Transactions</string>
-    <string name="transactions_remove_title">Transaction removal</string>
-    <string name="transactions_remove_description">Transaction will be removed forever.</string>
+    <string name="transactions_remove_title">Remove transaction?</string>
+    <string name="transactions_remove_description">This transaction will be permanently deleted.</string>
     <string name="transactions_search_hint">Search</string>
     <string name="transactions_search_clear">Clear search</string>
 
@@ -219,7 +220,7 @@
     <string name="settings_backup_database">Backup database</string>
     <string name="settings_restore_database">Restore database</string>
     <string name="statistics_no_expenses">No expenses</string>
-    <string name="statistics_no_incomes">No incomes</string>
+    <string name="statistics_no_incomes">No income</string>
     <string name="statistics_monthly">Monthly</string>
     <string name="statistics_yearly">Yearly</string>
     <string name="statistics_custom">Custom</string>
@@ -240,6 +241,8 @@
     <string name="scheduled_skip">Skip</string>
     <string name="scheduled_edit">Edit</string>
     <string name="scheduled_remove">Remove</string>
+    <string name="scheduled_remove_title">Remove scheduled transaction?</string>
+    <string name="scheduled_remove_description">This will remove the scheduled transaction and all remaining occurrences. Transactions already in your history will stay there.</string>
     <string name="scheduled_transaction_added">Transaction added!</string>
 
     <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>

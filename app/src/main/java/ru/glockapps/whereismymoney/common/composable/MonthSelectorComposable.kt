@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.Typography
 import java.time.LocalDate
 import ru.glockapps.whereismymoney.R.drawable as AppIcon

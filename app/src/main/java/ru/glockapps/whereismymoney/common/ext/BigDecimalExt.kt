@@ -19,18 +19,20 @@ fun BigDecimal.divideAmount(divisor: BigDecimal): BigDecimal =
 
 fun BigDecimal.inverseRate(): BigDecimal = BigDecimal.ONE.divide(this, FX_RATE_MAX_DECIMALS, RoundingMode.HALF_EVEN)
 
+internal fun BigDecimal.toLocalizedPlainString(): String = toPlainString().replace(".", DECIMAL_SEPARATOR)
+
 /** Keep the existing keypad format: omit the trailing .0 for amounts with eight or more integer digits. */
 fun BigDecimal.toAmountString(): String {
     val amount = round(MAX_DECIMAL_LENGTH).stripTrailingZeros()
     val compact = amount.precision() - amount.scale() >= 8
     val display = if (compact || amount.scale() > 0) amount else amount.setScale(1)
-    return display.toPlainString().replace(".", DECIMAL_SEPARATOR)
+    return display.toLocalizedPlainString()
 }
 
 fun BigDecimal.toFxRateString(): String = round(FX_RATE_MAX_DECIMALS).toTransferRateString()
 
 /** Keep the full quote, including downloaded rates smaller than the manual input precision. */
-fun BigDecimal.toTransferRateString(): String = stripTrailingZeros().toPlainString().replace(".", DECIMAL_SEPARATOR)
+fun BigDecimal.toTransferRateString(): String = stripTrailingZeros().toLocalizedPlainString()
 
 fun impliedRate(source: BigDecimal, target: BigDecimal?): BigDecimal? {
     if (!source.isPositive() || target == null || !target.isPositive()) return null

@@ -41,11 +41,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
+import ru.glockapps.whereismymoney.common.composable.formatShortDate
 import ru.glockapps.whereismymoney.common.composable.unitLabel
 import ru.glockapps.whereismymoney.common.ext.isNegative
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -117,8 +117,8 @@ fun ScheduledScreenContent(
 
     if (state.removingTransaction) {
         RemoveConfirmationDialog(
-            title = stringResource(AppText.transactions_remove_title),
-            description = stringResource(AppText.transactions_remove_description),
+            title = stringResource(AppText.scheduled_remove_title),
+            description = stringResource(AppText.scheduled_remove_description),
             onDismissRequest = {
                 onEvent(ScheduledEvent.RemoveTransactionCancelled)
             },

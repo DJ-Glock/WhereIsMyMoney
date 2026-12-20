@@ -12,12 +12,12 @@
     <string name="CORRECTION">Коррекция</string>
 
     <!-- Common -->
-    <string name="please_sign_in_message">"Пожалуйста войдите или зарегистрируйтесь"</string>
+    <string name="please_sign_in_message">Войдите или зарегистрируйтесь</string>
     <string name="email">Электронная почта</string>
     <string name="password">Пароль</string>
     <string name="repeat_password">Повторите пароль</string>
-    <string name="generic_error">Что-то пошло не так. Пожалуйста попробуйте позже.</string>
-    <string name="email_error">Пожалуйста введите корректный адрес электронной почты..</string>
+    <string name="generic_error">Что-то пошло не так. Попробуйте позже.</string>
+    <string name="email_error">Введите корректный адрес электронной почты.</string>
     <string name="cancel">Отмена</string>
     <string name="ok">Хорошо</string>
     <string name="save">Сохранить</string>
@@ -45,7 +45,8 @@
     <string name="transactions_context_menu_refund">Возврат</string>
     <string name="accounts_context_menu_change_groups">Группы счетов</string>
 
-    <string name="accounts_add_new_title">Добавление счета</string>
+    <string name="accounts_add_new_title">Добавление счёта</string>
+    <string name="accounts_edit_title">Изменение счёта</string>
     <string name="accounts_add_account_name">Наименование</string>
     <string name="accounts_add_account_type">Тип</string>
     <string name="account_type_current">Текущий</string>
@@ -56,7 +57,7 @@
     <string name="accounts_add_account_currency_locked">Валюту нельзя изменить: по счёту есть операции</string>
     <string name="accounts_add_account_balance">Баланс</string>
     <string name="accounts_add_account_credit_limit">Кредитный лимит</string>
-    <string name="accounts_add_account_hidden">Скрытый счет</string>
+    <string name="accounts_add_account_hidden">Скрытый счёт</string>
     <string name="accounts_add_account_name_empty">Введите название</string>
 
     <string name="account_group_title">Группы счетов</string>
@@ -69,12 +70,12 @@
     <string name="account_group_name_empty">Имя группы пустое</string>
     <string name="account_group_remove_title">Удалить группу счетов?</string>
     <string name="account_group_remove_description">Счета будут перенесены в пустую группу по умолчанию.</string>
-    <string name="accounts_archive_title">Архивация счета</string>
-    <string name="accounts_archive_description">Счет будет помечен, как архивный, история транзакций будет сохранена.</string>
-    <string name="accounts_unarchive_title">Активация счета</string>
-    <string name="accounts_unarchive_description">Счет будет активирован обратно.</string>
-    <string name="accounts_remove_title">Удаление счета</string>
-    <string name="accounts_remove_description">Данные по счету, включая все транзакции, будут удалены безвозвратно!</string>
+    <string name="accounts_archive_title">Архивировать счёт?</string>
+    <string name="accounts_archive_description">Счёт переместится в архив. История операций сохранится.</string>
+    <string name="accounts_unarchive_title">Активировать счёт?</string>
+    <string name="accounts_unarchive_description">Счёт вернётся в список активных счетов.</string>
+    <string name="accounts_remove_title">Удалить счёт?</string>
+    <string name="accounts_remove_description">Счёт и все операции по нему будут удалены безвозвратно.</string>
 
     <string name="categories">Категории</string>
     <string name="expenses">Расходы</string>
@@ -90,41 +91,41 @@
     <string name="income_add_category_title">Новая категория доходов</string>
     <string name="edit_category_title">Изменить</string>
     <string name="remove_category_title">Удалить %1$s?</string>
-    <string name="remove_category_description">Все подкатегории и связанные транзакции будут удалены! Действие необратимо!\nДля того, чтобы скрыть категорию, используйте функцию архивации.</string>
+    <string name="remove_category_description">Категория, все её подкатегории и связанные операции будут удалены безвозвратно.\nЧтобы скрыть категорию, архивируйте её.</string>
     <string name="archive_category_title">Архивировать %1$s?</string>
-    <string name="archive_category_description">Категория будет скрыта, транзакции будут доступны в истории.</string>
+    <string name="archive_category_description">Категория будет скрыта. Операции останутся в истории.</string>
     <string name="unarchive_category_title">Восстановить %1$s?</string>
     <string name="unarchive_category_description">Категория будет вновь доступна для использования.</string>
     <string name="convert_category_to_parent_title">Преобразовать %1$s в категорию?</string>
     <string name="convert_category_to_parent_description">Подкатегория будет преобразована в категорию.</string>
 
-    <string name="new_income_transaction">Новый приход</string>
+    <string name="new_income_transaction">Новый доход</string>
     <string name="new_expense_transaction">Новый расход</string>
     <string name="new_transfer_transaction">Новый перевод</string>
     <string name="transfer_rate">Курс: %1$s = %2$s %3$s</string>
     <string name="new_refund_transaction">Новый возврат</string>
     <string name="new_correction_transaction">Новая коррекция баланса</string>
-    <string name="edit_income_transaction">Изменить приход</string>
+    <string name="edit_income_transaction">Изменить доход</string>
     <string name="edit_expense_transaction">Изменить расход</string>
     <string name="edit_transfer_transaction">Изменить перевод</string>
     <string name="edit_refund_transaction">Изменить возврат</string>
     <string name="edit_correction_transaction">Изменить коррекцию баланса</string>
-    <string name="select_account">Выберите аккаунт</string>
+    <string name="select_account">Выберите счёт</string>
     <string name="select_category">Выберите категорию</string>
     <string name="note">Заметка</string>
     <string name="add_transaction_line">Добавить ещё одну операцию</string>
     <string name="remove_transaction_line">Убрать операцию</string>
     <string name="transactions_total">Итого</string>
-    <string name="enter_correct_amount">Пожалауйста введите сумму</string>
-    <string name="select_correct_category">Пожалуйста выберите категорию</string>
+    <string name="enter_correct_amount">Введите корректную сумму</string>
+    <string name="select_correct_category">Выберите категорию</string>
     <string name="select_subcategory">Выберите подкатегорию</string>
     <string name="subcategory_required_message">Чтобы сохранить операцию, выберите подкатегорию.</string>
-    <string name="select_correct_account">Пожалуйста выберите счет</string>
-    <string name="select_correct_target_account">Пожалуйста выберите целевой счет</string>
+    <string name="select_correct_account">Выберите счёт</string>
+    <string name="select_correct_target_account">Выберите целевой счёт</string>
     <string name="planned_date">Планируемая дата</string>
     <string name="next_date">Следующая дата</string>
     <string name="repeat_every">Интервал повторения</string>
-    <string name="repeat_count">Количество (0 - бесконечно)</string>
+    <string name="repeat_count">Количество операций (0 — без ограничений)</string>
     <string name="interval_type">Тип</string>
     <string name="repeat_interval">Интервал повторения — %1$d %2$s</string>
     <!-- The count is displayed separately in the numeric field or repeat_interval. -->
@@ -247,11 +248,12 @@
     <string name="scheduled_skip">Пропустить</string>
     <string name="scheduled_edit">Изменить</string>
     <string name="scheduled_remove">Удалить</string>
+    <string name="scheduled_remove_title">Удалить запланированную операцию?</string>
+    <string name="scheduled_remove_description">Из планов будут удалены эта операция и все её оставшиеся повторы. История операций сохранится.</string>
     <string name="scheduled_transaction_added">Операция добавлена!</string>
 
-    <string name="default_notification_channel_id" translatable="false">fcm_default_channel</string>
     <string name="request_notification_permission">Запрос разрешения</string>
     <string name="permission_title">Требуются разрешения</string>
-    <string name="permission_description">Пожалуйста дайт разрешения на отправку уведомлений и доступ к Интернету. Доступ к интернету необходим для запроса курсов валют.</string>
-    <string name="permission_settings">Необходимы разрешения для отправки уведомлений и доступ к Интернету для запроса курсов валют. Пожалуйста перейдите в настройки приложения и выдайте разрешения для приложения WhereIsMyMoney.</string>
+    <string name="permission_description">Разрешите отправку уведомлений. Для загрузки курсов валют нужен доступ к интернету.</string>
+    <string name="permission_settings">Откройте настройки приложения WhereIsMyMoney и разрешите уведомления. Для загрузки курсов валют нужен доступ к интернету.</string>
 </resources>

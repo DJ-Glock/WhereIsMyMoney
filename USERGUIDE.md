@@ -1,12 +1,11 @@
 # WhereIsMyMoney User Guide
 
-[Русский](USERGUIDE.ru.md) · [Українська](USERGUIDE.uk.md)
+[Русский](USERGUIDE.ru.md) · [Українська](USERGUIDE.uk.md) · [Deutsch](USERGUIDE.de.md)
 
 ## Getting started
 
-- **Accounts** shows your accounts, balances, and groups. Tap an account to see its transactions.
-Right swipe to add transaction.
-- **Categories** shows a grid of categories for the selected month. The toolbar button switches between **Expenses** and **Incomes**. Tap a category to add a transaction, or touch and hold it to open that category’s history.
+- **Accounts** shows your accounts, balances, and groups. Tap an account to see its transactions. Swipe right on an active account to add a transaction.
+- **Categories** shows a grid of categories for the selected month. Use the toolbar button to switch between **Expenses** and **Income**. Tap a category to add a transaction, or touch and hold it to open its history.
 - **Transactions** shows your transaction history. You can search, choose a date range, and filter by account or category.
 - **Scheduled** opens the Scheduled transactions screen. It has a list view and a calendar view.
 - **Statistics** shows a pie chart of expenses or income.
@@ -18,9 +17,9 @@ To choose what opens in the first tab, touch and hold its icon. The app switches
 
 Open the toolbar menu on the **Accounts** screen and choose **Add new account**. Enter a **Name** and set the account options.
 
-- **Type** — Choose **Current** and **Credit**. For a credit account, set a **Credit limit**. The accounts screen shows remaining credit separately from the account balance.
+- **Type** — Choose **Current** or **Credit**. For a credit account, set a **Credit limit**. The **Accounts** screen shows the remaining credit separately from the balance.
 - **Currency** — The currency used for the account’s transactions. It is locked once the account has a regular or scheduled transaction.
-- **Country** — The country whose holiday calendar determines working days for scheduled transactions by source account’s country.
+- **Country** — The app uses this country’s holiday calendar to determine working days for scheduled transactions. For transfers, it uses the source account’s country.
 - **Balance** — The opening balance. To adjust an existing account balance, add a **Correction** transaction.
 - **Hidden account** — Excludes the account from balance totals, statistics, and the scheduled balance forecast.
 - **Group** — The group in which the account appears.
@@ -33,11 +32,13 @@ Touch and hold an account to open its menu. **Archive** moves it to the **Archiv
 
 ## Categories and subcategories
 
-On the categories screen, switch to **Expenses** or **Incomes** and tap the edit icon in the toolbar. In edit mode, tap **Add** at the end of the grid, or touch and hold an existing category and drag it to reorder it.
+On the **Categories** screen, switch to **Expenses** or **Income** and tap the edit icon in the toolbar. Tap **Add** at the end of the grid to create a category. To move a category, touch and hold it, then drag it to its new position.
 
 To create a subcategory, tap its parent category in edit mode, then tap **Add** below the subcategory list. Use the up and down arrows to reorder subcategories.
 
-If you want to move some subcategory into a separate category, in edit mode tap menu button of the subcategory and select **Convert to category**. Similar way you can convert any category into the subcategory by choosing **Convert to subcategory**, any existing subcategories will be moved together with selected category into the chosen category.
+To make a subcategory a separate category, open its menu in edit mode and select **Convert to category**.
+
+To move a category under another category, open its menu, select **Convert to subcategory**, and choose the new parent. The category and all its subcategories become subcategories of the new parent.
 
 ## Adding transactions
 
@@ -53,17 +54,23 @@ Selecting two accounts with different currencies displays a **Rate** field. The 
 
 ## Scheduled transactions
 
-Start adding an expense, income, or transfer and tap the calendar icon in the toolbar. Set the **Planned date**, the **Repeat every** interval, and the **Repeat count (0 - endless)**. Under **If holiday, then add on the**, choose **same day**, **previous working day**, or **next working day**. The default is **same day**. Both working-day options use weekends and the holiday calendar for the account’s country.
+When adding an expense, income, or transfer, tap the calendar icon in the toolbar. Set the **Planned date** and use **Repeat every** to choose the interval.
 
-In the **Scheduled** tab, use **Show calendar** and **Show list** to switch views. The calendar shows the current and upcoming months, daily totals, monthly **Incomes** and **Expenses**, and the **Forecast balance** at the end of the selected month. Tap a day to select it and see the transactions scheduled for that date below the totals.
+**Number of occurrences (0 = unlimited)** includes the first transaction. Enter 1 for a one-time transaction or 0 to repeat indefinitely.
 
-The **Scheduled** tab icon turns gold when a transaction is due. Touch and hold a transaction card to open its menu. **Confirm** posts the transaction to your history and advances the series. **Skip** advances the series without posting a transaction. Later occurrences offer **Edit** and **Remove**, which apply to the entire series. You can confirm or skip the next occurrence in each series.
+Under **If the date falls on a non-working day**, choose **same day**, **previous working day**, or **next working day**. The default is **same day**. The app checks weekends and the holiday calendar for the account’s country.
+
+In the **Scheduled** tab, use **Show calendar** and **Show list** to switch views. The calendar shows the current and upcoming months, daily totals, monthly **Income** and **Expenses**, and the **Forecast balance** at the end of the selected month. Tap a day to see the transactions scheduled for that date below the totals.
+
+The **Scheduled** tab icon turns gold when a transaction is due. Touch and hold a transaction to open its menu. For the next occurrence in a series, **Confirm** adds the transaction to your history and **Skip** skips it. Both actions advance the schedule.
+
+**Edit** and **Remove** apply to the entire remaining series, even if you open the menu on a later date. Transactions already in your history are unaffected.
 
 ## Statistics
 
 The **Statistics** screen opens with a pie chart for the current month. Use **Monthly**, **Yearly**, or **Custom** to change the period. To narrow the results, open the category or account filters and tap **Apply**.
 
-To switch between expenses and income, tap the center of a pie chart.
+To switch between expenses and income, tap the center of the pie chart.
 
 Tap a category row to highlight it in the chart. Tap the arrow beside a category to open the subcategory breakdown. The arrow beside a subcategory opens its history for the selected period. **All category transactions** opens the history for the entire category.
 
@@ -73,7 +80,7 @@ Open **More** → **Settings**. **Default currency** sets the currency used for 
 
 ### Exchange rates
 
-When the app opens, it checks for downloaded rates for the previous day against the selected default currency and requests them from Frankfurter API when needed. If a rate is unavailable or you want to set your own, tap **Add rate** under **Manual exchange rates**. Choose currencies in **CCY1** and **CCY2**. In **Rate**, enter how many units of the second currency equal one unit of the first. The app adds the inverse rate automatically. Manual rates take precedence over downloaded rates.
+When the app opens, it checks for the previous day’s exchange rates against your default currency and downloads any missing rates from the Frankfurter API. To set your own rate, tap **Add rate** under **Manual exchange rates**. Choose the currencies in **CCY1** and **CCY2**. In **Rate**, enter how many units of the second currency equal one unit of the first. The app adds the inverse rate automatically. Manual rates take precedence over downloaded rates.
 
 ### Holiday Calendar
 

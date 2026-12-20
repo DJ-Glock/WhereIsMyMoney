@@ -8,10 +8,12 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.robolectric.annotation.Config
 import ru.glockapps.whereismymoney.common.composable.countryOptions
 import ru.glockapps.whereismymoney.common.composable.groupCountryOptions
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
+import ru.glockapps.whereismymoney.model.enums.account.AccountType
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountEvent
@@ -99,6 +101,7 @@ class AccountViewModelsTest : DatabaseTest() {
         val english = countryOptions(Locale.ENGLISH, "Not set")
         val russian = countryOptions(Locale.forLanguageTag("ru"), "Не задана")
         val ukrainian = countryOptions(Locale.forLanguageTag("uk-UA"), "Не вказано")
+        val german = countryOptions(Locale.GERMANY, "Nicht festgelegt")
 
         assertEquals("Not set", english.first().key)
         assertEquals("Не задана", russian.first().key)
@@ -106,7 +109,9 @@ class AccountViewModelsTest : DatabaseTest() {
         assertEquals("Германия", russian.single { it.value == "DE" }.key)
         assertEquals("Не вказано", ukrainian.first().key)
         assertEquals("Німеччина", ukrainian.single { it.value == "DE" }.key)
-        for (options in listOf(english, russian, ukrainian)) {
+        assertEquals("Nicht festgelegt", german.first().key)
+        assertEquals("Deutschland", german.single { it.value == "DE" }.key)
+        for (options in listOf(english, russian, ukrainian, german)) {
             assertEquals(Locale.getISOCountries().toSet(), options.drop(1).map { it.value }.toSet())
         }
     }
@@ -157,6 +162,28 @@ class AccountViewModelsTest : DatabaseTest() {
         val account = allAccounts().single()
         assertDecimalsEqual(BigDecimal("1.5"), account.balance)
         assertDecimalsEqual(BigDecimal("500.25"), account.creditLimit)
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE")
+    fun `editing a credit account shows decimal commas and preserves amounts on save`() = dbTest {
+        val account = insertAccount(id = 1, balance = BigDecimal("-1234.56"))
+            .copy(type = AccountType.CREDIT, creditLimit = BigDecimal("2500.75"))
+        db.accountDao().update(account)
+        val viewModel = AddEditAccountViewModel(db)
+        keepCollecting(viewModel.state)
+        viewModel.onEvent(AddEditAccountEvent.SetEditingAccount(account.id))
+        advanceUntilIdle()
+
+        assertTrue(viewModel.state.value.editingAccount)
+        assertEquals("-1234,56", viewModel.state.value.balance)
+        assertEquals("2500,75", viewModel.state.value.creditLimit)
+
+        viewModel.onEvent(AddEditAccountEvent.SaveAccount { true })
+        advanceUntilIdle()
+        val saved = db.accountDao().selectAccountByIdOnce(account.id)
+        assertDecimalsEqual(account.balance, saved.balance)
+        assertDecimalsEqual(account.creditLimit, saved.creditLimit)
     }
 
     @Test

@@ -65,14 +65,14 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DateRangePickerDialog
 import ru.glockapps.whereismymoney.common.composable.FilterMenu
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
+import ru.glockapps.whereismymoney.common.composable.formatShortDate
+import ru.glockapps.whereismymoney.common.composable.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.ext.isNegative
 import ru.glockapps.whereismymoney.common.ext.toTransferRateString
 import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortTime
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.theme.DarkGreen
 import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.Typography
@@ -113,14 +113,13 @@ fun TransactionsScreen(
         viewModel.initialize(accountId, categoryId, dateFrom, dateTo, accountIds)
     }
 
-    val screenState = remember(viewModel, showSubcategoryChart, categoryId) {
-        if (showSubcategoryChart && categoryId != null) {
+    val state by if (showSubcategoryChart && categoryId != null) {
+        remember(viewModel, categoryId) {
             viewModel.stateWithSubcategoryBreakdown(categoryId)
-        } else {
-            viewModel.state
-        }
+        }.collectAsState(initial = TransactionsState())
+    } else {
+        viewModel.state.collectAsState()
     }
-    val state by screenState.collectAsState(initial = viewModel.state.value)
     val navigateTo = { route: RoutingNames -> navController.navigateOnce(route) }
     TransactionsScreenContent(state, viewModel::onEvent, navigateTo)
 }
