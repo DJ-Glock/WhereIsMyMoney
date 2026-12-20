@@ -47,7 +47,6 @@
     <string name="accounts_add_account_type">Тип</string>
     <string name="account_type_current">Текущий</string>
     <string name="account_type_credit">Кредитный</string>
-    <string name="account_type_debt">Долговый</string>
     <string name="accounts_add_account_currency">Валюта</string>
     <string name="accounts_add_account_country">Страна</string>
     <string name="accounts_add_account_country_unset">Не задана</string>
