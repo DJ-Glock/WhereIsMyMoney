@@ -90,6 +90,7 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelectorNoLabel
 import ru.glockapps.whereismymoney.common.composable.SingleDatePickerDialog
 import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
+import ru.glockapps.whereismymoney.common.composable.unitLabel
 import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
@@ -415,181 +416,7 @@ fun AddTransactionScreenContent(
                 }
 
                 if (state.scheduledTransaction) {
-                    Row(
-                        modifier = Modifier
-                            .height(50.dp)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val dateText = formatShortDate(state.plannedDate)
-                        val plannedText = "${stringResource(AppText.planned_date)}: $dateText"
-
-                        Text(
-                            text = plannedText,
-                            style = Typography.titleMedium,
-                            maxLines = 1,
-                            modifier = Modifier
-                                .padding(end = 8.dp)
-                                .clickable(
-                                    onClick = {
-                                        onEvent(AddEditTransactionEvent.OpenDatePicker)
-                                    },
-                                ),
-                        )
-                    }
-
-                    HorizontalDivider(color = colorScheme.primary)
-
-                    Row(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .height(50.dp)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val repeatEvery = stringResource(AppText.repeat_every)
-
-                        Text(
-                            text = repeatEvery,
-                            style = Typography.titleMedium,
-                            maxLines = 1,
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-
-                        TextField(
-                            modifier = Modifier.width(70.dp),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = colorScheme.background,
-                                unfocusedContainerColor = colorScheme.background,
-                                unfocusedIndicatorColor = colorScheme.background,
-                            ),
-                            value = state.intervalCount,
-                            singleLine = true,
-                            placeholder = {},
-                            textStyle = Typography.titleMedium.copy(textAlign = TextAlign.Center),
-                            onValueChange = { value ->
-                                onEvent(AddEditTransactionEvent.SetIntervalCount(value.withoutForbiddenChars()))
-                            },
-                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                        )
-
-                        val intervalOptions = IntervalType.entries.map {
-                            GenericDropdownListItem(
-                                stringResource(getStringResourceId(it.name)),
-                                it,
-                            )
-                        }
-                        DropdownSelectorNoLabel(
-                            options = intervalOptions,
-                            selection = GenericDropdownListItem(
-                                stringResource(getStringResourceId(state.intervalType.name)),
-                                state.intervalType,
-                            ),
-                            modifier = Modifier.fillMaxHeight(),
-                            mainTextStyle = Typography.titleMedium,
-                            listTextStyle = Typography.titleSmall,
-                            onNewValue = { newValue ->
-                                onEvent(
-                                    AddEditTransactionEvent.SetIntervalType(
-                                        newValue.value as? IntervalType ?: IntervalType.MONTH,
-                                    ),
-                                )
-                            },
-                            colors = TextFieldDefaults.colors().copy(
-                                focusedContainerColor = colorScheme.background,
-                                unfocusedContainerColor = colorScheme.background,
-                                focusedIndicatorColor = colorScheme.background,
-                                unfocusedIndicatorColor = colorScheme.background,
-                            ),
-                        )
-                    }
-
-                    HorizontalDivider(color = colorScheme.primary)
-                    Row(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .height(50.dp)
-                            .fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val repeatCount = stringResource(AppText.repeat_count)
-
-                        Text(
-                            text = repeatCount,
-                            style = Typography.titleMedium,
-                            maxLines = 1,
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-
-                        TextField(
-                            modifier = Modifier.width(70.dp),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = colorScheme.background,
-                                unfocusedContainerColor = colorScheme.background,
-                                unfocusedIndicatorColor = colorScheme.background,
-                            ),
-                            value = state.repeatCount,
-                            singleLine = true,
-                            placeholder = {},
-                            textStyle = Typography.titleMedium.copy(textAlign = TextAlign.Center),
-                            onValueChange = { value ->
-                                onEvent(AddEditTransactionEvent.SetRepeatCount(value.withoutForbiddenChars()))
-                            },
-                            keyboardOptions = KeyboardOptions.Default.copy(keyboardType = KeyboardType.Number),
-                        )
-                    }
-
-                    HorizontalDivider(color = colorScheme.primary)
-                    Row(
-                        modifier = Modifier
-                            .padding(horizontal = 4.dp)
-                            .height(50.dp)
-                            .fillMaxSize(),
-                        horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        val whenHoliday = stringResource(AppText.when_holiday)
-
-                        Text(
-                            text = whenHoliday,
-                            style = Typography.titleMedium,
-                            maxLines = 1,
-                            modifier = Modifier.padding(end = 8.dp),
-                        )
-
-                        val strategyOptions = HolidayStrategy.entries.map {
-                            GenericDropdownListItem(
-                                stringResource(getStringResourceId(it.name)),
-                                it,
-                            )
-                        }
-                        DropdownSelectorNoLabel(
-                            options = strategyOptions,
-                            selection = GenericDropdownListItem(
-                                stringResource(getStringResourceId(state.holidayStrategy.name)),
-                                state.holidayStrategy,
-                            ),
-                            modifier = Modifier.fillMaxHeight(),
-                            mainTextStyle = Typography.titleMedium,
-                            listTextStyle = Typography.titleSmall,
-                            onNewValue = { newValue ->
-                                onEvent(
-                                    AddEditTransactionEvent.SetHolidayStrategy(
-                                        newValue.value as? HolidayStrategy ?: HolidayStrategy.SAME_DAY,
-                                    ),
-                                )
-                            },
-                            colors = TextFieldDefaults.colors().copy(
-                                focusedContainerColor = colorScheme.background,
-                                unfocusedContainerColor = colorScheme.background,
-                                focusedIndicatorColor = colorScheme.background,
-                                unfocusedIndicatorColor = colorScheme.background,
-                            ),
-                        )
-                    }
+                    ScheduleFields(state, onEvent)
                 }
 
                 if (state.choosingSourceAccount) {
@@ -732,6 +559,104 @@ fun AddTransactionScreenContent(
                 }
             },
         )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ScheduleFields(
+    state: AddEditTransactionState,
+    onEvent: (AddEditTransactionEvent) -> Unit,
+) {
+    val fieldColors = TextFieldDefaults.colors(
+        focusedContainerColor = colorScheme.background,
+        unfocusedContainerColor = colorScheme.background,
+        focusedIndicatorColor = colorScheme.background,
+        unfocusedIndicatorColor = colorScheme.background,
+    )
+    val labelModifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp)
+    val date = formatShortDate(state.plannedDate)
+    Text(
+        text = "${stringResource(AppText.planned_date)}: $date",
+        style = Typography.titleMedium,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onEvent(AddEditTransactionEvent.OpenDatePicker) }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+    )
+
+    HorizontalDivider(color = colorScheme.primary)
+    val intervalLabel = stringResource(AppText.repeat_every)
+    Text(intervalLabel, modifier = labelModifier, style = Typography.titleMedium)
+    val interval = state.intervalCount.toIntOrNull() ?: 1
+    val units = IntervalType.entries.map { GenericDropdownListItem(it.unitLabel(interval), it) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        TextField(
+            modifier = Modifier.weight(1f).semantics { contentDescription = intervalLabel },
+            colors = fieldColors,
+            value = state.intervalCount,
+            singleLine = true,
+            textStyle = Typography.titleMedium,
+            onValueChange = { onEvent(AddEditTransactionEvent.SetIntervalCount(it.withoutForbiddenChars())) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        )
+        DropdownSelectorNoLabel(
+            options = units,
+            selection = units.first { it.value == state.intervalType },
+            modifier = Modifier.weight(2f),
+            mainTextStyle = Typography.titleMedium,
+            listTextStyle = Typography.titleSmall,
+            onNewValue = { onEvent(AddEditTransactionEvent.SetIntervalType(it.value as IntervalType)) },
+            colors = fieldColors,
+        )
+    }
+
+    HorizontalDivider(color = colorScheme.primary)
+    val countLabel = stringResource(AppText.repeat_count)
+    Text(countLabel, modifier = labelModifier, style = Typography.titleMedium)
+    TextField(
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = countLabel },
+        colors = fieldColors,
+        value = state.repeatCount,
+        singleLine = true,
+        textStyle = Typography.titleMedium,
+        onValueChange = { onEvent(AddEditTransactionEvent.SetRepeatCount(it.withoutForbiddenChars())) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+    )
+
+    HorizontalDivider(color = colorScheme.primary)
+    val holidayLabel = stringResource(AppText.when_holiday)
+    Text(holidayLabel, modifier = labelModifier, style = Typography.titleMedium)
+    val strategies = HolidayStrategy.entries.map {
+        GenericDropdownListItem(stringResource(getStringResourceId(it.name)), it)
+    }
+    DropdownSelectorNoLabel(
+        options = strategies,
+        selection = strategies.first { it.value == state.holidayStrategy },
+        modifier = Modifier.fillMaxWidth().semantics { contentDescription = holidayLabel },
+        mainTextStyle = Typography.titleMedium,
+        listTextStyle = Typography.titleSmall,
+        onNewValue = { onEvent(AddEditTransactionEvent.SetHolidayStrategy(it.value as HolidayStrategy)) },
+        colors = fieldColors,
+    )
+}
+
+@Preview(locale = "uk", widthDp = 320, fontScale = 1.5f, showBackground = true)
+@Composable
+private fun ScheduleFieldsPreview() {
+    WhereIsMyMoneyTheme {
+        Column {
+            ScheduleFields(
+                AddEditTransactionState(
+                    scheduledTransaction = true,
+                    intervalCount = "2",
+                    intervalType = IntervalType.WEEK,
+                    holidayStrategy = HolidayStrategy.PREVIOUS_WORKING_DAY,
+                ),
+                onEvent = {},
+            )
+        }
     }
 }
 

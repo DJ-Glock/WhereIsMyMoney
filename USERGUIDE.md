@@ -1,6 +1,6 @@
 # WhereIsMyMoney User Guide
 
-[Русский](USERGUIDE.ru.md)
+[Русский](USERGUIDE.ru.md) · [Українська](USERGUIDE.uk.md)
 
 ## Getting started
 

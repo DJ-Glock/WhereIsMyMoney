@@ -1,5 +1,8 @@
 <resources>
     <string name="app_name">WhereIsMyMoney</string>
+    <string name="app_language">en</string>
+    <string name="show_suggestions">Show suggestions</string>
+    <string name="hide_suggestions">Hide suggestions</string>
 
     <!-- Enum -->
     <string name="EXPENSE">Expense</string>
@@ -123,10 +126,23 @@
     <string name="repeat_every">Repeat every</string>
     <string name="repeat_count">Repeat count (0 - endless)</string>
     <string name="interval_type">Type</string>
-    <string name="DAY">day</string>
-    <string name="WEEK">week</string>
-    <string name="MONTH">month</string>
-    <string name="YEAR">year</string>
+    <string name="repeat_interval">Repeat every %1$d %2$s</string>
+    <plurals name="interval_days">
+        <item quantity="one">day</item>
+        <item quantity="other">days</item>
+    </plurals>
+    <plurals name="interval_weeks">
+        <item quantity="one">week</item>
+        <item quantity="other">weeks</item>
+    </plurals>
+    <plurals name="interval_months">
+        <item quantity="one">month</item>
+        <item quantity="other">months</item>
+    </plurals>
+    <plurals name="interval_years">
+        <item quantity="one">year</item>
+        <item quantity="other">years</item>
+    </plurals>
     <string name="when_holiday">If holiday, then add on the</string>
     <string name="SAME_DAY">same day</string>
     <string name="PREVIOUS_WORKING_DAY">previous working day</string>

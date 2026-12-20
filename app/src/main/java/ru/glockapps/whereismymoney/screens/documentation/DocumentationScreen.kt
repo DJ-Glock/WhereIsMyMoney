@@ -16,7 +16,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,57 +37,51 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import java.io.IOException
 import kotlin.math.roundToInt
 
-@Composable
-fun HelpScreen() {
-    val language = documentationLanguage()
-    DocumentationScreen(
-        title = AppText.help,
-        asset = "help-$language.html",
-        repositoryPath = if (language == "ru") "USERGUIDE.ru.md" else "USERGUIDE.md",
-        language = language,
-    )
-}
+private const val REPOSITORY_ROOT = "https://github.com/DJ-Glock/WhereIsMyMoney/blob/HEAD/"
 
 @Composable
-fun CreditsScreen() {
-    val language = documentationLanguage()
-    DocumentationScreen(
-        title = AppText.credits,
-        asset = if (language == "ru") "credits-ru.html" else "credits.html",
-        repositoryPath = if (language == "ru") "README.ru.md" else "README.md",
-        language = language,
-    )
-}
+fun HelpScreen() = DocumentationScreen(AppText.help, "USERGUIDE")
 
 @Composable
-private fun documentationLanguage(): String =
-    if (LocalConfiguration.current.locales[0].language == "ru") "ru" else "en"
+fun CreditsScreen() = DocumentationScreen(AppText.credits, "README")
+
+private data class Document(val body: String, val path: String, val translations: Set<String>)
 
 @Composable
-private fun DocumentationScreen(@StringRes title: Int, asset: String, repositoryPath: String, language: String) {
+private fun DocumentationScreen(@StringRes title: Int, name: String) {
     val context = LocalContext.current
+    val language = stringResource(AppText.app_language)
     Column(modifier = Modifier.fillMaxSize()) {
         BasicToolbar(title = title)
-        key(asset) {
-            val result by produceState<Result<String>?>(null, context, asset) {
-                value = withContext(Dispatchers.IO) {
-                    try {
-                        Result.success(context.assets.open("documentation/$asset").bufferedReader().use { it.readText() })
-                    } catch (error: IOException) {
-                        Result.failure(error)
+        key(name, language) {
+            var path by rememberSaveable { mutableStateOf("$name.$language.md") }
+            key(path) {
+                val result by produceState<Result<Document>?>(null, context, path) {
+                    value = withContext(Dispatchers.IO) {
+                        try {
+                            val assets = context.assets
+                            val translations = assets.list("documentation").orEmpty()
+                                .filter { it.startsWith("$name.") && it.endsWith(".html") }
+                                .mapTo(mutableSetOf()) { it.removeSuffix(".html") + ".md" }
+                            val selected = if (path in translations) path else "$name.md"
+                            val file = selected.removeSuffix(".md") + ".html"
+                            val body = assets.open("documentation/$file").bufferedReader().use { it.readText() }
+                            Result.success(Document(body, selected, translations))
+                        } catch (error: IOException) {
+                            Result.failure(error)
+                        }
                     }
                 }
-            }
-
-            val document = result
-            Box(Modifier.weight(1f).fillMaxSize()) {
-                when {
-                    document == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                    document.isFailure -> Text(
-                        text = stringResource(AppText.documentation_load_error),
-                        modifier = Modifier.align(Alignment.Center).padding(16.dp),
-                    )
-                    else -> DocumentView(document.getOrThrow(), repositoryPath, language)
+                val document = result
+                Box(Modifier.weight(1f).fillMaxSize()) {
+                    when {
+                        document == null -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                        document.isFailure -> Text(
+                            text = stringResource(AppText.documentation_load_error),
+                            modifier = Modifier.align(Alignment.Center).padding(16.dp),
+                        )
+                        else -> DocumentView(document.getOrThrow()) { path = it }
+                    }
                 }
             }
         }
@@ -93,11 +90,12 @@ private fun DocumentationScreen(@StringRes title: Int, asset: String, repository
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun DocumentView(body: String, repositoryPath: String, language: String) {
+private fun DocumentView(document: Document, onTranslation: (String) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val uriHandler = LocalUriHandler.current
     val textZoom = (LocalConfiguration.current.fontScale * 100).roundToInt()
-    val baseUrl = "https://github.com/DJ-Glock/WhereIsMyMoney/blob/HEAD/$repositoryPath"
+    val baseUrl = REPOSITORY_ROOT + document.path
+    val language = document.path.removeSuffix(".md").substringAfter('.', "en")
     val html = """
         <!doctype html>
         <html lang="$language">
@@ -126,7 +124,7 @@ private fun DocumentView(body: String, repositoryPath: String, language: String)
             hr { border: 0; border-top: 1px solid ${colors.outlineVariant.cssColor()}; margin: 24px 0; }
           </style>
         </head>
-        <body>$body</body>
+        <body>${document.body}</body>
         </html>
     """.trimIndent()
 
@@ -148,7 +146,10 @@ private fun DocumentView(body: String, repositoryPath: String, language: String)
                             if (url.fragment != null && url.buildUpon().fragment(null).build() == Uri.parse(baseUrl)) {
                                 return false
                             }
-                            if (request.hasGesture()) {
+                            val path = url.lastPathSegment
+                            if (path != null && path in document.translations && url.toString() == REPOSITORY_ROOT + path) {
+                                onTranslation(path)
+                            } else if (request.hasGesture()) {
                                 // A device may have no browser installed.
                                 runCatching { uriHandler.openUri(url.toString()) }
                             }

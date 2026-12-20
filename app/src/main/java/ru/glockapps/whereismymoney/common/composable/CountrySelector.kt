@@ -4,7 +4,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
 import java.text.Collator
@@ -13,7 +12,7 @@ import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 internal fun rememberCountryOptions(): List<GenericDropdownListItem> {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = Locale.forLanguageTag(stringResource(AppText.app_language))
     val unset = stringResource(AppText.accounts_add_account_country_unset)
     return remember(locale, unset) { countryOptions(locale, unset) }
 }
@@ -43,10 +42,9 @@ internal fun CountrySelector(
 }
 
 internal fun countryOptions(locale: Locale, unset: String): List<GenericDropdownListItem> {
-    val language = if (locale.language == "ru") locale else Locale.ENGLISH
-    val collator = Collator.getInstance(language)
+    val collator = Collator.getInstance(locale)
     val countries = Locale.getISOCountries().map { code ->
-        val name = Locale.Builder().setRegion(code).build().getDisplayCountry(language)
+        val name = Locale.Builder().setRegion(code).build().getDisplayCountry(locale)
         GenericDropdownListItem(name, code)
     }.sortedWith(compareBy(collator) { it.key })
     return listOf(GenericDropdownListItem(unset, "")) + countries

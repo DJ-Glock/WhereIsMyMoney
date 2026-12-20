@@ -1,5 +1,7 @@
 # WhereIsMyMoney
 
+[Русский](README.ru.md) · [Українська](README.uk.md)
+
 WhereIsMyMoney is an Android app for tracking personal finances across multiple currencies, managing accounts, scheduling transactions, and viewing spending statistics.
 
 The app works offline and stores your financial data on your device. You can back up and import data manually. The app does not sync data between devices.

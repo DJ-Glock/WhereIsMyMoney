@@ -66,21 +66,9 @@ android {
 }
 
 abstract class RenderDocumentation : DefaultTask() {
-    @get:InputFile
+    @get:InputFiles
     @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val englishGuide: RegularFileProperty
-
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val russianGuide: RegularFileProperty
-
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val readme: RegularFileProperty
-
-    @get:InputFile
-    @get:PathSensitive(PathSensitivity.RELATIVE)
-    abstract val russianReadme: RegularFileProperty
+    abstract val documents: ConfigurableFileCollection
 
     @get:InputFile
     @get:PathSensitive(PathSensitivity.RELATIVE)
@@ -102,31 +90,33 @@ abstract class RenderDocumentation : DefaultTask() {
         fun html(markdown: String) = renderer.render(parser.parse(markdown))
 
         val directory = outputDirectory.dir("documentation").get().asFile
+        val noticesFile = notices.get().asFile
+        val noticesHtml = html(noticesFile.readText())
+        val sources = documents.files
+        val names = sources.map { it.nameWithoutExtension }.toSet()
+        require("README" in names && "USERGUIDE" in names) { "Missing default documentation" }
+
         directory.mkdirs()
-        directory.resolve("help-en.html").writeText(html(englishGuide.get().asFile.readText()))
-        directory.resolve("help-ru.html").writeText(html(russianGuide.get().asFile.readText()))
-
-        val thirdPartyNotices = html(notices.get().asFile.readText())
-        fun renderCredits(source: RegularFileProperty, asset: String) {
-            val introduction = source.get().asFile.readText()
-                .replace("](THIRD_PARTY_NOTICES.md)", "](#third-party-notices)")
-            directory.resolve(asset).writeText(
-                html(introduction) + "<hr><section id=\"third-party-notices\" lang=\"en\">" +
-                    thirdPartyNotices + "</section>",
-            )
+        directory.listFiles()?.filter { it.extension == "html" && it.nameWithoutExtension !in names }
+            ?.forEach { it.delete() }
+        for (source in sources) {
+            val markdown = source.readText()
+            val body = if (source.name.startsWith("README.")) {
+                val introduction = markdown.replace("](${noticesFile.name})", "](#third-party-notices)")
+                html(introduction) + "<hr><section id=\"third-party-notices\" lang=\"en\">$noticesHtml</section>"
+            } else {
+                html(markdown)
+            }
+            directory.resolve("${source.nameWithoutExtension}.html").writeText(body)
         }
-
-        renderCredits(readme, "credits.html")
-        renderCredits(russianReadme, "credits-ru.html")
     }
 }
 
 val renderDocumentation = tasks.register<RenderDocumentation>("renderDocumentation") {
     val repository = rootProject.layout.projectDirectory
-    englishGuide.set(repository.file("USERGUIDE.md"))
-    russianGuide.set(repository.file("USERGUIDE.ru.md"))
-    readme.set(repository.file("README.md"))
-    russianReadme.set(repository.file("README.ru.md"))
+    documents.from(repository.asFileTree.matching {
+        include("README.md", "README.*.md", "USERGUIDE.md", "USERGUIDE.*.md")
+    })
     notices.set(repository.file("THIRD_PARTY_NOTICES.md"))
     outputDirectory.set(layout.buildDirectory.dir("generated/documentationAssets"))
 }
