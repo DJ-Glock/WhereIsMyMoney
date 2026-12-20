@@ -21,6 +21,8 @@ import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountScreen
 import ru.glockapps.whereismymoney.screens.accounts.group.AccountGroupsScreen
 import ru.glockapps.whereismymoney.screens.categories.CategoriesScreen
 import ru.glockapps.whereismymoney.screens.categories.child.AddEditCategoryScreen
+import ru.glockapps.whereismymoney.screens.documentation.CreditsScreen
+import ru.glockapps.whereismymoney.screens.documentation.HelpScreen
 import ru.glockapps.whereismymoney.screens.scheduled.ScheduledScreen
 import ru.glockapps.whereismymoney.screens.settings.SettingsScreen
 import ru.glockapps.whereismymoney.screens.settings.holidays.HolidayCalendarScreen
@@ -152,6 +154,14 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
                 appContext = appContext,
                 onHolidayCalendar = { navController.navigateOnce(RoutingNames.HolidayCalendarScreen) },
             )
+        }
+
+        composable<RoutingNames.HelpScreen> {
+            HelpScreen()
+        }
+
+        composable<RoutingNames.CreditsScreen> {
+            CreditsScreen()
         }
 
         composable<RoutingNames.HolidayCalendarScreen> {

@@ -1,3 +1,16 @@
+import org.commonmark.ext.gfm.tables.TablesExtension
+import org.commonmark.parser.Parser
+import org.commonmark.renderer.html.HtmlRenderer
+
+buildscript {
+    repositories {
+        mavenCentral()
+    }
+    dependencies {
+        classpath("org.commonmark:commonmark-ext-gfm-tables:0.24.0")
+    }
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -49,6 +62,78 @@ android {
     testOptions {
         // Robolectric needs merged resources (string ids used by ViewModels)
         unitTests.isIncludeAndroidResources = true
+    }
+}
+
+abstract class RenderDocumentation : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val englishGuide: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val russianGuide: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val readme: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val russianReadme: RegularFileProperty
+
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val notices: RegularFileProperty
+
+    @get:OutputDirectory
+    abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun render() {
+        val extensions = listOf(TablesExtension.create())
+        val parser = Parser.builder().extensions(extensions).build()
+        val renderer = HtmlRenderer.builder()
+            .extensions(extensions)
+            .escapeHtml(true)
+            .sanitizeUrls(true)
+            .build()
+
+        fun html(markdown: String) = renderer.render(parser.parse(markdown))
+
+        val directory = outputDirectory.dir("documentation").get().asFile
+        directory.mkdirs()
+        directory.resolve("help-en.html").writeText(html(englishGuide.get().asFile.readText()))
+        directory.resolve("help-ru.html").writeText(html(russianGuide.get().asFile.readText()))
+
+        val thirdPartyNotices = html(notices.get().asFile.readText())
+        fun renderCredits(source: RegularFileProperty, asset: String) {
+            val introduction = source.get().asFile.readText()
+                .replace("](THIRD_PARTY_NOTICES.md)", "](#third-party-notices)")
+            directory.resolve(asset).writeText(
+                html(introduction) + "<hr><section id=\"third-party-notices\" lang=\"en\">" +
+                    thirdPartyNotices + "</section>",
+            )
+        }
+
+        renderCredits(readme, "credits.html")
+        renderCredits(russianReadme, "credits-ru.html")
+    }
+}
+
+val renderDocumentation = tasks.register<RenderDocumentation>("renderDocumentation") {
+    val repository = rootProject.layout.projectDirectory
+    englishGuide.set(repository.file("USERGUIDE.md"))
+    russianGuide.set(repository.file("USERGUIDE.ru.md"))
+    readme.set(repository.file("README.md"))
+    russianReadme.set(repository.file("README.ru.md"))
+    notices.set(repository.file("THIRD_PARTY_NOTICES.md"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/documentationAssets"))
+}
+
+androidComponents {
+    onVariants { variant ->
+        variant.sources.assets?.addGeneratedSourceDirectory(renderDocumentation, RenderDocumentation::outputDirectory)
     }
 }
 

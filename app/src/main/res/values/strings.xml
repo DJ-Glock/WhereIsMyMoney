@@ -184,6 +184,9 @@
     <string name="holiday_duplicate">This country already has an entry for the selected date</string>
     <string name="settings_version">Version: %1$s</string>
     <string name="more">More</string>
+    <string name="help">Help</string>
+    <string name="credits">Credits</string>
+    <string name="documentation_load_error">Could not open the document.</string>
     <string name="settings_default_currency">Default currency</string>
     <string name="settings_fx_rates_updated">Exchange rates updated</string>
     <string name="settings_fx_rates_failed">Couldn\'t load exchange rates, default currency wasn\'t changed</string>

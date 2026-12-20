@@ -24,6 +24,8 @@ private val tabRoutes = listOf(
     RoutingNames.SettingsScreen::class,
     RoutingNames.MenuAccountsScreen::class,
     RoutingNames.MenuCategoriesScreen::class,
+    RoutingNames.HelpScreen::class,
+    RoutingNames.CreditsScreen::class,
 )
 
 fun NavDestination.isTab(): Boolean = tabRoutes.any { hasRoute(it) }

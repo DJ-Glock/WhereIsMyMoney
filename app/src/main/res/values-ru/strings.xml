@@ -184,6 +184,9 @@
     <string name="holiday_duplicate">Для этой страны уже есть запись на выбранную дату</string>
     <string name="settings_version">Версия: %1$s</string>
     <string name="more">Ещё</string>
+    <string name="help">Помощь</string>
+    <string name="credits">Авторы</string>
+    <string name="documentation_load_error">Не удалось открыть документ.</string>
     <string name="settings_default_currency">Основная валюта</string>
     <string name="settings_fx_rates_updated">Курсы валют обновлены</string>
     <string name="settings_fx_rates_failed">Не удалось загрузить курсы валют, валюта по умолчанию не изменена</string>

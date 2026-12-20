@@ -74,6 +74,8 @@ private val tabs = listOf(
     RoutingNames.SettingsScreen,
     RoutingNames.MenuAccountsScreen,
     RoutingNames.MenuCategoriesScreen,
+    RoutingNames.HelpScreen,
+    RoutingNames.CreditsScreen,
 )
 
 /** Destinations opened from the "More" menu: the More button is shown as selected for them */
@@ -81,6 +83,8 @@ private val moreMenuTabs = setOf(
     RoutingNames.SettingsScreen,
     RoutingNames.MenuAccountsScreen,
     RoutingNames.MenuCategoriesScreen,
+    RoutingNames.HelpScreen,
+    RoutingNames.CreditsScreen,
 )
 
 private val TabSaver = Saver<RoutingNames, Int>(
@@ -336,6 +340,16 @@ private fun MoreMenu(
             title = AppText.settings,
             icon = AppIcon.ic_btn_settings,
             onClick = { onOpen(RoutingNames.SettingsScreen) },
+        )
+        MoreMenuItem(
+            title = AppText.help,
+            icon = AppIcon.ic_btn_help,
+            onClick = { onOpen(RoutingNames.HelpScreen) },
+        )
+        MoreMenuItem(
+            title = AppText.credits,
+            icon = AppIcon.ic_btn_credits,
+            onClick = { onOpen(RoutingNames.CreditsScreen) },
         )
     }
 }
