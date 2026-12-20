@@ -46,7 +46,7 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
         ScheduledTransaction::class,
         Transaction::class,
     ],
-    version = 13,
+    version = 14,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),

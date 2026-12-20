@@ -46,6 +46,11 @@ class ConvertersTest {
     }
 
     @Test
+    fun `legacy debt account is read as current`() {
+        assertEquals(AccountType.CURRENT, AccountTypeConverter().toAccountType("DEBT"))
+    }
+
+    @Test
     fun `enums are stored by name`() {
         TransactionType.entries.forEach {
             assertEquals(it, TransactionTypeConverter().run { toTransactionType(fromTransactionType(it)) })

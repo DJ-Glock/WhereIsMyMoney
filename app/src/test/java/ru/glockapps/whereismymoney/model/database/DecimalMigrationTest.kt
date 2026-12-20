@@ -38,6 +38,7 @@ class DecimalMigrationTest {
             db.execSQL("INSERT INTO HOLIDAY_CALENDAR (COUNTRY_CODE, DATE) VALUES ('DE', 20000)")
         }
         val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(AccountTypeMigration)
             .allowMainThreadQueries()
             .build()
         try {
@@ -51,6 +52,45 @@ class DecimalMigrationTest {
             db.query("SELECT COUNT(*) FROM HOLIDAY_CALENDAR WHERE IS_HOLIDAY = 1").use {
                 assertTrue(it.moveToFirst())
                 assertEquals(2, it.getInt(0))
+            }
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `version 13 debt accounts are stored as current without affecting other accounts`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "account-type-migration-test.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            createSchema(db, 13)
+            db.execSQL("INSERT INTO ACCOUNT_GROUP VALUES (0,'',0,0)")
+            db.execSQL(
+                """
+                INSERT INTO ACCOUNT
+                    (ID, NAME, CURRENCY, TYPE, INITIAL_BALANCE, BALANCE, CREDIT_LIMIT, OPEN_TIME, IS_HIDDEN, POSITION, ICON_NAME, COLOR)
+                VALUES
+                    (1, 'Debt account', 'EUR', 'DEBT', '0', '-12.34', '0', 0, 0, 0, '', 0),
+                    (2, 'Credit account', 'EUR', 'CREDIT', '0', '20', '100', 0, 0, 0, '', 0),
+                    (3, 'Current account', 'EUR', 'CURRENT', '0', '30', '0', 0, 0, 0, '', 0)
+                """.trimIndent(),
+            )
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(AccountTypeMigration)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val database = room.openHelper.writableDatabase
+            assertEquals(14, database.version)
+            database.query("SELECT TYPE, BALANCE FROM ACCOUNT ORDER BY ID").use { cursor ->
+                for ((type, balance) in listOf("CURRENT" to "-12.34", "CREDIT" to "20", "CURRENT" to "30")) {
+                    assertTrue(cursor.moveToNext())
+                    assertEquals(type, cursor.getString(0))
+                    assertEquals(balance, cursor.getString(1))
+                }
+                assertFalse(cursor.moveToNext())
             }
         } finally {
             room.close()
@@ -80,7 +120,7 @@ class DecimalMigrationTest {
             db.execSQL("UPDATE sqlite_sequence SET seq=42 WHERE name='TRANSACTIONS'")
         }
         val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(DecimalMigration, UniqueFxRateMigration)
+            .addMigrations(DecimalMigration, UniqueFxRateMigration, AccountTypeMigration)
             .allowMainThreadQueries()
             .build()
         try {
