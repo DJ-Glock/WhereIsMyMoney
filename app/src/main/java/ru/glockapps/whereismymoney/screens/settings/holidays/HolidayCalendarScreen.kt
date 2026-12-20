@@ -55,8 +55,8 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.CountrySelector
 import ru.glockapps.whereismymoney.common.composable.SimpleConfirmationDialog
 import ru.glockapps.whereismymoney.common.composable.SingleDatePickerDialog
+import ru.glockapps.whereismymoney.common.composable.formatShortDate
 import ru.glockapps.whereismymoney.common.composable.rememberCountryOptions
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme

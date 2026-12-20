@@ -90,13 +90,13 @@ import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.DropdownSelectorNoLabel
 import ru.glockapps.whereismymoney.common.composable.SingleDatePickerDialog
 import ru.glockapps.whereismymoney.common.composable.TimePickerDialog
+import ru.glockapps.whereismymoney.common.composable.formatShortDate
 import ru.glockapps.whereismymoney.common.composable.unitLabel
 import ru.glockapps.whereismymoney.common.ext.withoutForbiddenChars
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.IS_24_HOURS_LOCALE
-import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortDate
 import ru.glockapps.whereismymoney.common.models.date.DateConverter.formatShortTime
 import ru.glockapps.whereismymoney.common.models.impl.GenericDropdownListItem
 import ru.glockapps.whereismymoney.common.theme.Typography
@@ -643,6 +643,7 @@ private fun ScheduleFields(
 }
 
 @Preview(locale = "uk", widthDp = 320, fontScale = 1.5f, showBackground = true)
+@Preview(locale = "de", widthDp = 320, fontScale = 1.5f, showBackground = true)
 @Composable
 private fun ScheduleFieldsPreview() {
     WhereIsMyMoneyTheme {

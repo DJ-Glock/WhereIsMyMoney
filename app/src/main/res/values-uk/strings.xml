@@ -46,6 +46,7 @@
     <string name="accounts_context_menu_change_groups">Групи рахунків</string>
 
     <string name="accounts_add_new_title">Додати рахунок</string>
+    <string name="accounts_edit_title">Змінити рахунок</string>
     <string name="accounts_add_account_name">Назва</string>
     <string name="accounts_add_account_type">Тип</string>
     <string name="account_type_current">Поточний</string>
@@ -124,7 +125,7 @@
     <string name="planned_date">Запланована дата</string>
     <string name="next_date">Наступна дата</string>
     <string name="repeat_every">Інтервал повторення</string>
-    <string name="repeat_count">Кількість повторів (0 — без обмежень)</string>
+    <string name="repeat_count">Кількість операцій (0 — без обмежень)</string>
     <string name="interval_type">Тип</string>
     <string name="repeat_interval">Інтервал повторення — %1$d %2$s</string>
     <!-- The count is displayed separately in the numeric field or repeat_interval. -->
@@ -247,6 +248,8 @@
     <string name="scheduled_skip">Пропустити</string>
     <string name="scheduled_edit">Змінити</string>
     <string name="scheduled_remove">Видалити</string>
+    <string name="scheduled_remove_title">Видалити заплановану операцію?</string>
+    <string name="scheduled_remove_description">Цю операцію та всі її наступні повторення буде видалено з планів. Історія операцій збережеться.</string>
     <string name="scheduled_transaction_added">Операцію додано!</string>
 
     <string name="request_notification_permission">Надіслати запит</string>

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import ru.glockapps.whereismymoney.common.ext.toAmount
+import ru.glockapps.whereismymoney.common.ext.toLocalizedPlainString
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.ResourceSnackbar
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
@@ -76,8 +77,8 @@ class AddEditAccountViewModel @Inject constructor(appDatabase: AppDatabase) : Wh
                             currency = account.currency,
                             currencyLocked = currencyLocked,
                             countryCode = account.countryCode,
-                            balance = account.balance.toPlainString(),
-                            creditLimit = account.creditLimit.toPlainString(),
+                            balance = account.balance.toLocalizedPlainString(),
+                            creditLimit = account.creditLimit.toLocalizedPlainString(),
                             hidden = account.hidden,
                             accountGroup = group,
                             position = account.position,

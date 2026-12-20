@@ -5,8 +5,7 @@ import java.time.temporal.TemporalAccessor
 import java.util.Locale
 
 object DateConverter {
-    val SHORT_DATE_FORMATTER: DateTimeFormatter
-        get() = DateTimeFormatter.ISO_LOCAL_DATE
+    private val DOTTED_DATE_FORMATTER = DateTimeFormatter.ofPattern("dd.MM.uuuu", Locale.ROOT)
 
     val IS_24_HOURS_LOCALE: Boolean
         get() {
@@ -14,8 +13,7 @@ object DateConverter {
             return !COUNTRIES_12_HRS.contains(countryCode)
         }
 
-    private val MONTH_YEAR_DATE_FORMATTER: DateTimeFormatter
-        get() = DateTimeFormatter.ofPattern("LLLL, yyyy")
+    private val MONTH_YEAR_DATE_FORMATTER = DateTimeFormatter.ofPattern("LLLL, yyyy", Locale.ROOT)
 
     private val TIME_FORMATTER: DateTimeFormatter
         get() {
@@ -28,12 +26,17 @@ object DateConverter {
             return DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
         }
 
-    fun formatShortDate(temporalAccessor: TemporalAccessor): String =
-        SHORT_DATE_FORMATTER.format(temporalAccessor)
+    fun formatShortDate(temporalAccessor: TemporalAccessor, locale: Locale = Locale.getDefault()): String {
+        val formatter = when (locale.language) {
+            "de", "ru", "uk" -> DOTTED_DATE_FORMATTER
+            else -> DateTimeFormatter.ISO_LOCAL_DATE
+        }
+        return formatter.format(temporalAccessor)
+    }
 
     /** Returns Month, Year. For example: `July, 2025`. */
-    fun formatToMonthAndYear(temporalAccessor: TemporalAccessor): String =
-        MONTH_YEAR_DATE_FORMATTER.format(temporalAccessor).replaceFirstChar { it.titlecase() }
+    fun formatToMonthAndYear(temporalAccessor: TemporalAccessor, locale: Locale = Locale.getDefault()): String =
+        MONTH_YEAR_DATE_FORMATTER.withLocale(locale).format(temporalAccessor).replaceFirstChar { it.titlecase(locale) }
 
     fun formatShortTime(temporalAccessor: TemporalAccessor): String =
         TIME_FORMATTER.format(temporalAccessor)

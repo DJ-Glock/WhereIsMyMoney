@@ -119,7 +119,7 @@ fun AddEditAccountScreenContent(
             BackHandler { navigateUp() }
 
             Column(modifier = Modifier.fillMaxSize()) {
-                BasicToolbar(title = AppText.accounts_add_new_title)
+                BasicToolbar(title = if (state.editingAccount) AppText.accounts_edit_title else AppText.accounts_add_new_title)
 
                 Column(
                     modifier = Modifier
