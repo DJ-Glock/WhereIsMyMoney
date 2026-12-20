@@ -1,5 +1,8 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="app_name">WhereIsMyMoney</string>
+    <string name="app_language">ru</string>
+    <string name="show_suggestions">Показать подсказки</string>
+    <string name="hide_suggestions">Скрыть подсказки</string>
 
     <!-- Enum -->
     <string name="EXPENSE">Расход</string>
@@ -120,13 +123,35 @@
     <string name="select_correct_target_account">Пожалуйста выберите целевой счет</string>
     <string name="planned_date">Планируемая дата</string>
     <string name="next_date">Следующая дата</string>
-    <string name="repeat_every">Повторять кажд.</string>
+    <string name="repeat_every">Интервал повторения</string>
     <string name="repeat_count">Количество (0 - бесконечно)</string>
     <string name="interval_type">Тип</string>
-    <string name="DAY">день</string>
-    <string name="WEEK">неделю</string>
-    <string name="MONTH">месяц</string>
-    <string name="YEAR">год</string>
+    <string name="repeat_interval">Интервал повторения — %1$d %2$s</string>
+    <!-- The count is displayed separately in the numeric field or repeat_interval. -->
+    <plurals name="interval_days" tools:ignore="ImpliedQuantity">
+        <item quantity="one">день</item>
+        <item quantity="few">дня</item>
+        <item quantity="many">дней</item>
+        <item quantity="other">дня</item>
+    </plurals>
+    <plurals name="interval_weeks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">неделя</item>
+        <item quantity="few">недели</item>
+        <item quantity="many">недель</item>
+        <item quantity="other">недели</item>
+    </plurals>
+    <plurals name="interval_months" tools:ignore="ImpliedQuantity">
+        <item quantity="one">месяц</item>
+        <item quantity="few">месяца</item>
+        <item quantity="many">месяцев</item>
+        <item quantity="other">месяца</item>
+    </plurals>
+    <plurals name="interval_years" tools:ignore="ImpliedQuantity">
+        <item quantity="one">год</item>
+        <item quantity="few">года</item>
+        <item quantity="many">лет</item>
+        <item quantity="other">года</item>
+    </plurals>
     <string name="when_holiday">Если выходной, добавлять</string>
     <string name="SAME_DAY">в тот же день</string>
     <string name="PREVIOUS_WORKING_DAY">в предыдущий рабочий день</string>

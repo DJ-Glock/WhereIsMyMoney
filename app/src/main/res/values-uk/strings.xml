@@ -1,0 +1,256 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">WhereIsMyMoney</string>
+    <string name="app_language">uk</string>
+    <string name="show_suggestions">Показати підказки</string>
+    <string name="hide_suggestions">Приховати підказки</string>
+
+    <!-- Enum -->
+    <string name="EXPENSE">Витрата</string>
+    <string name="INCOME">Дохід</string>
+    <string name="TRANSFER">Переказ</string>
+    <string name="REFUND">Повернення</string>
+    <string name="CORRECTION">Коригування</string>
+
+    <!-- Common -->
+    <string name="please_sign_in_message">Увійдіть або зареєструйтеся</string>
+    <string name="email">Електронна пошта</string>
+    <string name="password">Пароль</string>
+    <string name="repeat_password">Повторіть пароль</string>
+    <string name="generic_error">Щось пішло не так. Спробуйте пізніше.</string>
+    <string name="email_error">Введіть дійсну адресу електронної пошти.</string>
+    <string name="cancel">Скасувати</string>
+    <string name="ok">Гаразд</string>
+    <string name="save">Зберегти</string>
+    <string name="confirm">Підтвердити</string>
+    <string name="finish">Завершити</string>
+    <string name="error">Помилка!</string>
+    <string name="chooseDatePeriod">Виберіть період</string>
+    <string name="date_range_all_time">За весь час</string>
+    <string name="dateRangePickerStartHeadline">Початкова дата</string>
+    <string name="DateRangePickerEndHeadline">Кінцева дата</string>
+    <string name="datePickerNoSelectionDescription">Виберіть початок і кінець періоду</string>
+    <string name="dateInputNoInputDescription">Вкажіть початок і кінець періоду</string>
+
+    <string name="archive">Архів</string>
+    <string name="accounts">Рахунки</string>
+    <string name="balance">Баланс</string>
+    <string name="accounts_context_menu_edit">Змінити</string>
+    <string name="accounts_context_menu_reorder">Змінити порядок</string>
+    <string name="accounts_context_menu_reorder_finish">Зберегти порядок</string>
+    <string name="accounts_context_menu_show_archived">Показати архівні</string>
+    <string name="accounts_context_menu_hide_archived">Приховати архівні</string>
+    <string name="context_menu_archive">Архівувати</string>
+    <string name="context_menu_unarchive">Активувати</string>
+    <string name="context_menu_remove">Видалити</string>
+    <string name="transactions_context_menu_refund">Повернення</string>
+    <string name="accounts_context_menu_change_groups">Групи рахунків</string>
+
+    <string name="accounts_add_new_title">Додати рахунок</string>
+    <string name="accounts_add_account_name">Назва</string>
+    <string name="accounts_add_account_type">Тип</string>
+    <string name="account_type_current">Поточний</string>
+    <string name="account_type_credit">Кредитний</string>
+    <string name="accounts_add_account_currency">Валюта</string>
+    <string name="accounts_add_account_country">Країна</string>
+    <string name="accounts_add_account_country_unset">Не вказано</string>
+    <string name="accounts_add_account_currency_locked">Валюту неможливо змінити, бо на рахунку є операції</string>
+    <string name="accounts_add_account_balance">Баланс</string>
+    <string name="accounts_add_account_credit_limit">Кредитний ліміт</string>
+    <string name="accounts_add_account_hidden">Прихований рахунок</string>
+    <string name="accounts_add_account_name_empty">Введіть назву</string>
+
+    <string name="account_group_title">Групи рахунків</string>
+    <string name="account_group">Група</string>
+    <string name="account_group_add_account_group_title">Введіть назву групи</string>
+    <string name="account_group_edit_account_group_title">Перейменувати групу</string>
+    <string name="category_context_menu_convert_to_parent">Перетворити на категорію</string>
+    <string name="category_context_menu_convert_to_child">Перетворити на підкатегорію</string>
+    <string name="account_group_group_already_exists">Така група вже існує</string>
+    <string name="account_group_name_empty">Введіть назву групи</string>
+    <string name="account_group_remove_title">Видалити групу рахунків?</string>
+    <string name="account_group_remove_description">Рахунки буде переміщено до групи без назви.</string>
+    <string name="accounts_archive_title">Архівувати рахунок</string>
+    <string name="accounts_archive_description">Рахунок буде переміщено до архіву. Історія операцій збережеться.</string>
+    <string name="accounts_unarchive_title">Активувати рахунок</string>
+    <string name="accounts_unarchive_description">Рахунок знову стане активним.</string>
+    <string name="accounts_remove_title">Видалити рахунок</string>
+    <string name="accounts_remove_description">Усі дані рахунку разом з операціями буде видалено назавжди!</string>
+
+    <string name="categories">Категорії</string>
+    <string name="expenses">Витрати</string>
+    <string name="incomes">Доходи</string>
+    <string name="income">Дохід</string>
+    <string name="expense">Витрата</string>
+    <string name="expenses_add_category">Додати</string>
+    <string name="expenses_add_subcategory">Додати підкатегорію</string>
+    <string name="expenses_add_category_title">Нова категорія витрат</string>
+    <string name="expenses_category_name">Назва</string>
+    <string name="expenses_category_name_empty">Введіть назву</string>
+    <string name="income_add_category">Додати</string>
+    <string name="income_add_category_title">Нова категорія доходів</string>
+    <string name="edit_category_title">Змінити</string>
+    <string name="remove_category_title">Видалити «%1$s»?</string>
+    <string name="remove_category_description">Усі підкатегорії та пов’язані операції буде видалено назавжди.\nЩоб приховати категорію, архівуйте її.</string>
+    <string name="archive_category_title">Архівувати «%1$s»?</string>
+    <string name="archive_category_description">Категорію буде приховано. Операції залишаться в історії.</string>
+    <string name="unarchive_category_title">Відновити «%1$s»?</string>
+    <string name="unarchive_category_description">Категорія знову буде доступною.</string>
+    <string name="convert_category_to_parent_title">Перетворити «%1$s» на категорію?</string>
+    <string name="convert_category_to_parent_description">Підкатегорію буде перетворено на категорію.</string>
+
+    <string name="new_income_transaction">Новий дохід</string>
+    <string name="new_expense_transaction">Нова витрата</string>
+    <string name="new_transfer_transaction">Новий переказ</string>
+    <string name="transfer_rate">Курс: %1$s = %2$s %3$s</string>
+    <string name="new_refund_transaction">Нове повернення</string>
+    <string name="new_correction_transaction">Нове коригування балансу</string>
+    <string name="edit_income_transaction">Змінити дохід</string>
+    <string name="edit_expense_transaction">Змінити витрату</string>
+    <string name="edit_transfer_transaction">Змінити переказ</string>
+    <string name="edit_refund_transaction">Змінити повернення</string>
+    <string name="edit_correction_transaction">Змінити коригування балансу</string>
+    <string name="select_account">Виберіть рахунок</string>
+    <string name="select_category">Виберіть категорію</string>
+    <string name="note">Примітка</string>
+    <string name="add_transaction_line">Додати ще одну операцію</string>
+    <string name="remove_transaction_line">Прибрати операцію</string>
+    <string name="transactions_total">Разом</string>
+    <string name="enter_correct_amount">Введіть правильну суму</string>
+    <string name="select_correct_category">Виберіть категорію</string>
+    <string name="select_subcategory">Виберіть підкатегорію</string>
+    <string name="subcategory_required_message">Щоб зберегти операцію, виберіть підкатегорію.</string>
+    <string name="select_correct_account">Виберіть рахунок</string>
+    <string name="select_correct_target_account">Виберіть рахунок зарахування</string>
+    <string name="planned_date">Запланована дата</string>
+    <string name="next_date">Наступна дата</string>
+    <string name="repeat_every">Інтервал повторення</string>
+    <string name="repeat_count">Кількість повторів (0 — без обмежень)</string>
+    <string name="interval_type">Тип</string>
+    <string name="repeat_interval">Інтервал повторення — %1$d %2$s</string>
+    <!-- The count is displayed separately in the numeric field or repeat_interval. -->
+    <plurals name="interval_days" tools:ignore="ImpliedQuantity">
+        <item quantity="one">день</item>
+        <item quantity="few">дні</item>
+        <item quantity="many">днів</item>
+        <item quantity="other">дні</item>
+    </plurals>
+    <plurals name="interval_weeks" tools:ignore="ImpliedQuantity">
+        <item quantity="one">тиждень</item>
+        <item quantity="few">тижні</item>
+        <item quantity="many">тижнів</item>
+        <item quantity="other">тижні</item>
+    </plurals>
+    <plurals name="interval_months" tools:ignore="ImpliedQuantity">
+        <item quantity="one">місяць</item>
+        <item quantity="few">місяці</item>
+        <item quantity="many">місяців</item>
+        <item quantity="other">місяці</item>
+    </plurals>
+    <plurals name="interval_years" tools:ignore="ImpliedQuantity">
+        <item quantity="one">рік</item>
+        <item quantity="few">роки</item>
+        <item quantity="many">років</item>
+        <item quantity="other">роки</item>
+    </plurals>
+    <string name="when_holiday">Якщо день неробочий, додати</string>
+    <string name="SAME_DAY">того самого дня</string>
+    <string name="PREVIOUS_WORKING_DAY">попереднього робочого дня</string>
+    <string name="NEXT_WORKING_DAY">наступного робочого дня</string>
+
+    <string name="PREVIOUSLY">Раніше</string>
+    <string name="TODAY">Сьогодні</string>
+    <string name="TOMORROW">Завтра</string>
+    <string name="THIS_WEEK">Цього тижня</string>
+    <string name="NEXT_WEEK">Наступного тижня</string>
+    <string name="THIS_MONTH">Цього місяця</string>
+    <string name="NEXT_MONTH">Наступного місяця</string>
+    <string name="THIS_YEAR">Цього року</string>
+    <string name="NEXT_YEAR">Наступного року</string>
+    <string name="LATER">Пізніше</string>
+
+    <string name="transactions">Операції</string>
+    <string name="transactions_remove_title">Видалити операцію</string>
+    <string name="transactions_remove_description">Операцію буде видалено назавжди.</string>
+    <string name="transactions_search_hint">Пошук</string>
+    <string name="transactions_search_clear">Очистити пошук</string>
+
+    <string name="statistics">Статистика</string>
+    <string name="statistics_open_category_transactions">Відкрити операції категорії «%1$s»</string>
+    <string name="statistics_no_subcategory_amounts">За поточними фільтрами немає даних для розподілу за підкатегоріями.</string>
+    <string name="statistics_all_category_transactions">Усі операції категорії</string>
+    <string name="settings">Налаштування</string>
+    <string name="holiday_calendar">Календар свят</string>
+    <string name="holiday_import_action">Завантажити свята з API</string>
+    <string name="holiday_import_title">Завантаження свят з API</string>
+    <string name="holiday_import_source">Джерело даних про свята — API nagerholidays.com.</string>
+    <string name="holiday_import_year">Рік</string>
+    <string name="holiday_import_download">Завантажити</string>
+    <string name="holiday_import_preview">Свята за %1$d рік</string>
+    <string name="holiday_import_failed">Не вдалося завантажити свята. Перевірте з’єднання або виберіть іншу країну.</string>
+    <string name="holiday_import_empty">Для цієї країни й року свят не знайдено.</string>
+    <string name="holiday_import_wrong_year">API повернув дати за інший рік. Спробуйте завантажити ще раз.</string>
+    <string name="holiday_import_none">Немає свят для збереження.</string>
+    <string name="holiday_import_exclude">Виключити %1$s (%2$s) з імпорту</string>
+    <string name="holidays_saved">Свята збережено</string>
+    <string name="holidays_saved_past_hidden">Свята збережено. Минулі дати приховано.</string>
+    <string name="hide_past_holidays">Приховувати минулі свята</string>
+    <string name="holiday_date">Дата</string>
+    <string name="holiday_flag">Свято</string>
+    <string name="working_day">Робочий день</string>
+    <string name="working_day_remove">Видалити робочий день %1$s (%2$s)</string>
+    <string name="working_day_remove_title">Видалити робочий день</string>
+    <string name="working_day_remove_confirmation">Підтвердьте видалення робочого дня %1$s для країни %2$s.</string>
+    <string name="holiday_add">Додати запис до календаря</string>
+    <string name="holiday_remove">Видалити свято %1$s (%2$s)</string>
+    <string name="holiday_remove_title">Видалити свято</string>
+    <string name="holiday_remove_confirmation">Підтвердьте видалення свята %1$s для країни %2$s.</string>
+    <string name="holiday_country_required">Виберіть країну</string>
+    <string name="holiday_date_required">Виберіть дату</string>
+    <string name="holiday_duplicate">Для цієї країни вже є запис на вибрану дату</string>
+    <string name="settings_version">Версія: %1$s</string>
+    <string name="more">Ще</string>
+    <string name="help">Допомога</string>
+    <string name="credits">Автори</string>
+    <string name="documentation_load_error">Не вдалося відкрити документ.</string>
+    <string name="settings_default_currency">Основна валюта</string>
+    <string name="settings_fx_rates_updated">Курси валют оновлено</string>
+    <string name="settings_fx_rates_failed">Не вдалося завантажити курси валют. Основну валюту не змінено.</string>
+    <string name="settings_fx_rates_overrides_used">Не вдалося завантажити курси валют. Використано власні курси.</string>
+    <string name="settings_fx_overrides_title">Власні курси валют</string>
+    <string name="settings_fx_overrides_hint">Курс показує, скільки одиниць CCY2 дорівнює одній одиниці CCY1. Зворотний курс додається автоматично. Власні курси мають перевагу над завантаженими.</string>
+    <string name="settings_fx_override_rate">Курс</string>
+    <string name="settings_fx_override_add">Додати курс</string>
+    <string name="settings_fx_override_same_currency">Виберіть дві різні валюти</string>
+    <string name="settings_fx_override_invalid_rate">Введіть курс, більший за нуль</string>
+    <string name="settings_fx_override_duplicate">Для цих валют уже є курс</string>
+    <string name="settings_backup_database">Резервна копія бази даних</string>
+    <string name="settings_restore_database">Відновити базу даних</string>
+    <string name="statistics_no_expenses">Немає витрат</string>
+    <string name="statistics_no_incomes">Немає доходів</string>
+    <string name="statistics_monthly">За місяцями</string>
+    <string name="statistics_yearly">За роками</string>
+    <string name="statistics_custom">За період</string>
+    <string name="statistics_filter_clear">Очистити</string>
+    <string name="filter_all_categories">Усі категорії</string>
+    <string name="filter_all_accounts">Усі рахунки</string>
+    <string name="filter_all_countries">Усі країни</string>
+    <string name="holiday_country_filter">Фільтр за країною</string>
+    <string name="statistics_filter_apply">Застосувати</string>
+
+    <string name="scheduled_transactions_full">Заплановані операції</string>
+    <string name="scheduled_show_calendar">Показати календар</string>
+    <string name="scheduled_show_list">Показати список</string>
+    <string name="scheduled_forecast_balance">Прогнозований баланс</string>
+    <string name="scheduled_transactions">Плани</string>
+    <string name="scheduled_day_empty">На цей день немає запланованих операцій</string>
+    <string name="scheduled_confirm">Підтвердити</string>
+    <string name="scheduled_skip">Пропустити</string>
+    <string name="scheduled_edit">Змінити</string>
+    <string name="scheduled_remove">Видалити</string>
+    <string name="scheduled_transaction_added">Операцію додано!</string>
+
+    <string name="request_notification_permission">Надіслати запит</string>
+    <string name="permission_title">Потрібні дозволи</string>
+    <string name="permission_description">Надайте дозвіл на сповіщення та доступ до інтернету. Інтернет потрібен для завантаження курсів валют.</string>
+    <string name="permission_settings">Відкрийте налаштування WhereIsMyMoney й дозвольте сповіщення та доступ до інтернету для завантаження курсів валют.</string>
+</resources>

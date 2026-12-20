@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.navigation.NavController
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
 import ru.glockapps.whereismymoney.common.composable.RemoveConfirmationDialog
+import ru.glockapps.whereismymoney.common.composable.unitLabel
 import ru.glockapps.whereismymoney.common.ext.isNegative
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DEFAULT_CURRENCY
@@ -283,9 +284,11 @@ fun TransactionWithCategoryCard(
                     "${stringResource(AppText.next_date)}: ${formatShortDate(transaction.realNextDate)}"
                 Text(text = dateText, style = Typography.bodySmall)
 
-                val repeatText = "${stringResource(AppText.repeat_every)} ${transaction.interval} ${
-                    stringResource(getStringResourceId(transaction.intervalType.name))
-                }"
+                val repeatText = stringResource(
+                    AppText.repeat_interval,
+                    transaction.interval,
+                    transaction.intervalType.unitLabel(transaction.interval),
+                )
                 Text(text = repeatText, style = Typography.bodySmall)
 
                 if (transaction.comment.isNotEmpty()) {
@@ -378,9 +381,11 @@ fun TransferCard(transaction: ScheduledTransaction, state: ScheduledState, onEve
                 val dateText = formatShortDate(transaction.realNextDate)
                 Text(text = dateText, style = Typography.bodySmall)
 
-                val repeatText = "${stringResource(AppText.repeat_every)} ${transaction.interval} ${
-                    stringResource(getStringResourceId(transaction.intervalType.name))
-                }"
+                val repeatText = stringResource(
+                    AppText.repeat_interval,
+                    transaction.interval,
+                    transaction.intervalType.unitLabel(transaction.interval),
+                )
                 Text(text = repeatText, style = Typography.bodySmall)
 
                 if (transaction.comment.isNotEmpty()) {

@@ -52,6 +52,7 @@ fun BasicToolbar(
 fun ActionToolbar(
     @StringRes title: Int,
     @DrawableRes endActionIcon: Int,
+    @StringRes endActionDescription: Int,
     modifier: Modifier,
     endAction: () -> Unit,
     actions: @Composable (RowScope.() -> Unit) = {},
@@ -69,7 +70,7 @@ fun ActionToolbar(
         navigationIcon = {
             Box(modifier) {
                 IconButton(onClick = endAction) {
-                    Icon(painter = painterResource(endActionIcon), contentDescription = "Action")
+                    Icon(painter = painterResource(endActionIcon), contentDescription = stringResource(endActionDescription))
                 }
             }
         },

@@ -98,12 +98,15 @@ class AccountViewModelsTest : DatabaseTest() {
     fun `country names follow the app language while ISO codes stay the same`() {
         val english = countryOptions(Locale.ENGLISH, "Not set")
         val russian = countryOptions(Locale.forLanguageTag("ru"), "Не задана")
+        val ukrainian = countryOptions(Locale.forLanguageTag("uk-UA"), "Не вказано")
 
         assertEquals("Not set", english.first().key)
         assertEquals("Не задана", russian.first().key)
         assertEquals("Germany", english.single { it.value == "DE" }.key)
         assertEquals("Германия", russian.single { it.value == "DE" }.key)
-        for (options in listOf(english, russian)) {
+        assertEquals("Не вказано", ukrainian.first().key)
+        assertEquals("Німеччина", ukrainian.single { it.value == "DE" }.key)
+        for (options in listOf(english, russian, ukrainian)) {
             assertEquals(Locale.getISOCountries().toSet(), options.drop(1).map { it.value }.toSet())
         }
     }

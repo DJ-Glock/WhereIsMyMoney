@@ -73,7 +73,7 @@ private fun CardEditor(
                 Text(text = content, style = Typography.bodyLarge, modifier = Modifier.padding(16.dp, 0.dp))
             }
 
-            Icon(painter = painterResource(icon), contentDescription = "Icon", tint = highlightColor)
+            Icon(painter = painterResource(icon), contentDescription = null, tint = highlightColor)
         }
     }
 }

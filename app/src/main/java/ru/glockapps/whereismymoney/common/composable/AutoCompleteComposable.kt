@@ -30,6 +30,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -42,6 +43,7 @@ import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
 import ru.glockapps.whereismymoney.common.ui.Constants
 import ru.glockapps.whereismymoney.R.drawable as AppIcon
+import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 fun AutoCompleteTextField(
@@ -116,7 +118,9 @@ fun AutoCompleteTextField(
                             Icon(
                                 modifier = Modifier.size(24.dp),
                                 painter = painterResource(AppIcon.ic_btn_arrow_down),
-                                contentDescription = "arrow",
+                                contentDescription = stringResource(
+                                    if (expanded) AppText.hide_suggestions else AppText.show_suggestions,
+                                ),
                                 tint = Color.Black,
                             )
                         }

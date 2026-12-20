@@ -1,6 +1,6 @@
 package ru.glockapps.whereismymoney.common.composable
 
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -35,13 +35,13 @@ fun DropdownSelectorNoLabel(
 
     ExposedDropdownMenuBox(
         expanded = isExpanded,
-        modifier = modifier.fillMaxHeight(),
+        modifier = modifier,
         onExpandedChange = { isExpanded = isExpanded.not() },
     ) {
         TextField(
             modifier = Modifier
                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true)
-                .fillMaxHeight(),
+                .fillMaxWidth(),
             readOnly = true,
             value = selection.key,
             onValueChange = {},
