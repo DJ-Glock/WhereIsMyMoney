@@ -1,6 +1,6 @@
 # Benutzerhandbuch für WhereIsMyMoney
 
-[English](USERGUIDE.md) · [Русский](USERGUIDE.ru.md) · [Українська](USERGUIDE.uk.md)
+[English](USERGUIDE.md) · [Русский](USERGUIDE.ru.md) · [Українська](USERGUIDE.uk.md) · [Español](USERGUIDE.es.md)
 
 ## Erste Schritte
 

@@ -644,6 +644,7 @@ private fun ScheduleFields(
 
 @Preview(locale = "uk", widthDp = 320, fontScale = 1.5f, showBackground = true)
 @Preview(locale = "de", widthDp = 320, fontScale = 1.5f, showBackground = true)
+@Preview(locale = "es", widthDp = 320, fontScale = 1.5f, showBackground = true)
 @Composable
 private fun ScheduleFieldsPreview() {
     WhereIsMyMoneyTheme {
@@ -658,6 +659,15 @@ private fun ScheduleFieldsPreview() {
                 onEvent = {},
             )
         }
+    }
+}
+
+@Preview(locale = "es", widthDp = 320, fontScale = 1.5f, showBackground = true)
+@Composable
+private fun EmptyTransactionFieldsPreview() {
+    WhereIsMyMoneyTheme {
+        val state = AddEditTransactionState()
+        TransactionFields(state, state.activeLine, onEvent = {})
     }
 }
 

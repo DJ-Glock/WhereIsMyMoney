@@ -1,6 +1,6 @@
 # WhereIsMyMoney
 
-[English](README.md) · [Українська](README.uk.md) · [Deutsch](README.de.md)
+[English](README.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
 WhereIsMyMoney — приложение для Android, которое помогает вести личные финансы в нескольких валютах, управлять счетами, планировать операции и просматривать статистику расходов.
 

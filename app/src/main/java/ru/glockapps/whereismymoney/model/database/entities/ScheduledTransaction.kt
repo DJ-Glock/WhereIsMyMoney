@@ -71,15 +71,18 @@ data class ScheduledTransaction(
     @ColumnInfo("PLANNED_DAY_OF_MONTH") val plannedDayOfMonth: Int? = null,
 )
 
+/** The count includes the current occurrence. Zero means the schedule has no end. */
+internal val ScheduledTransaction.isLastOccurrence: Boolean
+    get() = count == 1
+
 fun ScheduledTransaction.effectiveDate(holidays: HolidayCalendar): LocalDate =
     holidayStrategy.effectiveDate(plannedNextDate, holidays)
 
-internal fun HolidayStrategy.effectiveDate(planned: LocalDate, holidays: HolidayCalendar): LocalDate =
-    when (this) {
-        HolidayStrategy.SAME_DAY -> planned
-        HolidayStrategy.PREVIOUS_WORKING_DAY -> planned.getPreviousWorkingDate(holidays)
-        HolidayStrategy.NEXT_WORKING_DAY -> planned.getNextWorkingDate(holidays)
-    }
+internal fun HolidayStrategy.effectiveDate(planned: LocalDate, holidays: HolidayCalendar): LocalDate = when (this) {
+    HolidayStrategy.SAME_DAY -> planned
+    HolidayStrategy.PREVIOUS_WORKING_DAY -> planned.getPreviousWorkingDate(holidays)
+    HolidayStrategy.NEXT_WORKING_DAY -> planned.getNextWorkingDate(holidays)
+}
 
 /** The same scheduled transaction moved to its next date */
 fun ScheduledTransaction.nextOccurrence(holidays: HolidayCalendar = emptyMap()): ScheduledTransaction {
@@ -107,14 +110,13 @@ fun ScheduledTransaction.nextOccurrence(holidays: HolidayCalendar = emptyMap()):
 fun ScheduledTransaction.occurrences(
     until: LocalDate,
     holidays: HolidayCalendar = emptyMap(),
-): Sequence<ScheduledTransaction> =
-    generateSequence(copy(realNextDate = effectiveDate(holidays))) { current ->
-        if (current.count == 1) {
-            null
-        } else {
-            current.nextOccurrence(holidays).takeIf { it.plannedNextDate > current.plannedNextDate }
-        }
-    }.takeWhile { it.realNextDate <= until }
+): Sequence<ScheduledTransaction> = generateSequence(copy(realNextDate = effectiveDate(holidays))) { current ->
+    if (current.isLastOccurrence) {
+        null
+    } else {
+        current.nextOccurrence(holidays).takeIf { it.plannedNextDate > current.plannedNextDate }
+    }
+}.takeWhile { it.realNextDate <= until }
 
 /** Same month, but the planned day; the last day when the month is shorter */
 private fun LocalDate.withPlannedDay(day: Int): LocalDate = withDayOfMonth(minOf(day, lengthOfMonth()))

@@ -1,6 +1,6 @@
 # Посібник користувача WhereIsMyMoney
 
-[English](USERGUIDE.md) · [Русский](USERGUIDE.ru.md) · [Deutsch](USERGUIDE.de.md)
+[English](USERGUIDE.md) · [Русский](USERGUIDE.ru.md) · [Deutsch](USERGUIDE.de.md) · [Español](USERGUIDE.es.md)
 
 ## Основи
 

@@ -56,6 +56,7 @@ import ru.glockapps.whereismymoney.main.navigateOnce
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
+import ru.glockapps.whereismymoney.model.database.entities.isLastOccurrence
 import ru.glockapps.whereismymoney.model.defaults.AccountIcons.DEFAULT_ACCOUNT_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.ExpenseIcons.DEFAULT_EXPENSE_ICON_NAME
 import ru.glockapps.whereismymoney.model.defaults.IncomeIcons.DEFAULT_INCOME_ICON_NAME
@@ -202,6 +203,20 @@ internal fun ScheduledTransactionRow(
 }
 
 @Composable
+private fun RepeatInterval(transaction: ScheduledTransaction) {
+    if (transaction.isLastOccurrence) return
+
+    Text(
+        text = stringResource(
+            AppText.repeat_interval,
+            transaction.interval,
+            transaction.intervalType.unitLabel(transaction.interval),
+        ),
+        style = Typography.bodySmall,
+    )
+}
+
+@Composable
 fun TransactionWithCategoryCard(
     transaction: ScheduledTransaction,
     state: ScheduledState,
@@ -284,12 +299,7 @@ fun TransactionWithCategoryCard(
                     "${stringResource(AppText.next_date)}: ${formatShortDate(transaction.realNextDate)}"
                 Text(text = dateText, style = Typography.bodySmall)
 
-                val repeatText = stringResource(
-                    AppText.repeat_interval,
-                    transaction.interval,
-                    transaction.intervalType.unitLabel(transaction.interval),
-                )
-                Text(text = repeatText, style = Typography.bodySmall)
+                RepeatInterval(transaction)
 
                 if (transaction.comment.isNotEmpty()) {
                     Text(text = transaction.comment, style = Typography.bodySmall, maxLines = 5)
@@ -381,12 +391,7 @@ fun TransferCard(transaction: ScheduledTransaction, state: ScheduledState, onEve
                 val dateText = formatShortDate(transaction.realNextDate)
                 Text(text = dateText, style = Typography.bodySmall)
 
-                val repeatText = stringResource(
-                    AppText.repeat_interval,
-                    transaction.interval,
-                    transaction.intervalType.unitLabel(transaction.interval),
-                )
-                Text(text = repeatText, style = Typography.bodySmall)
+                RepeatInterval(transaction)
 
                 if (transaction.comment.isNotEmpty()) {
                     Text(text = transaction.comment, style = Typography.bodySmall, maxLines = 5)
@@ -481,6 +486,7 @@ fun TransactionContextMenu(
 }
 
 @Preview(showBackground = false)
+@Preview(locale = "es", showBackground = true)
 @ExperimentalMaterial3Api
 @Composable
 fun TransactionsScreenPreview() {
@@ -491,6 +497,7 @@ fun TransactionsScreenPreview() {
                     ScheduledTransaction(
                         categoryId = 1,
                         accountId = 1,
+                        count = 1,
                         sourceAmount = BigDecimal("200"),
                         sourceCurrency = DEFAULT_CURRENCY,
                     ),
@@ -510,6 +517,7 @@ fun TransactionsScreenPreview() {
                         targetAmount = BigDecimal("250"),
                         targetCurrency = DEFAULT_CURRENCY,
                         type = TransactionType.TRANSFER,
+                        count = 1,
                         realNextDate = LocalDate.of(2026, 8, 12),
                     ),
                 ),
