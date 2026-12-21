@@ -102,6 +102,7 @@ class AccountViewModelsTest : DatabaseTest() {
         val russian = countryOptions(Locale.forLanguageTag("ru"), "Не задана")
         val ukrainian = countryOptions(Locale.forLanguageTag("uk-UA"), "Не вказано")
         val german = countryOptions(Locale.GERMANY, "Nicht festgelegt")
+        val spanish = countryOptions(Locale.forLanguageTag("es-ES"), "Sin seleccionar")
 
         assertEquals("Not set", english.first().key)
         assertEquals("Не задана", russian.first().key)
@@ -111,7 +112,9 @@ class AccountViewModelsTest : DatabaseTest() {
         assertEquals("Німеччина", ukrainian.single { it.value == "DE" }.key)
         assertEquals("Nicht festgelegt", german.first().key)
         assertEquals("Deutschland", german.single { it.value == "DE" }.key)
-        for (options in listOf(english, russian, ukrainian, german)) {
+        assertEquals("Sin seleccionar", spanish.first().key)
+        assertEquals("Alemania", spanish.single { it.value == "DE" }.key)
+        for (options in listOf(english, russian, ukrainian, german, spanish)) {
             assertEquals(Locale.getISOCountries().toSet(), options.drop(1).map { it.value }.toSet())
         }
     }

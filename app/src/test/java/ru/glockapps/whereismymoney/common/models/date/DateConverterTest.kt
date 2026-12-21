@@ -16,6 +16,15 @@ class DateConverterTest {
     }
 
     @Test
+    fun `Spanish dates and month headings follow the app language across regions`() {
+        for (tag in listOf("es", "es-ES", "es-MX", "es-419")) {
+            val locale = Locale.forLanguageTag(tag)
+            assertEquals(tag, "05/03/2026", DateConverter.formatShortDate(date, locale))
+            assertEquals(tag, "Marzo de 2026", DateConverter.formatToMonthAndYear(date, locale))
+        }
+    }
+
+    @Test
     fun `month headings use the same locale as the displayed date`() {
         assertEquals("März, 2026", DateConverter.formatToMonthAndYear(date, Locale.GERMANY))
         assertEquals("Март, 2026", DateConverter.formatToMonthAndYear(date, Locale.forLanguageTag("ru-RU")))

@@ -19,6 +19,7 @@ import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.Transaction
 import ru.glockapps.whereismymoney.model.database.entities.effectiveDate
+import ru.glockapps.whereismymoney.model.database.entities.isLastOccurrence
 import ru.glockapps.whereismymoney.model.database.entities.nextOccurrence
 import ru.glockapps.whereismymoney.model.database.entities.sumUpBalance
 import ru.glockapps.whereismymoney.model.database.entities.transferRate
@@ -216,8 +217,7 @@ class ScheduledViewModel @Inject constructor(private val appDatabase: AppDatabas
         scheduledTransaction: ScheduledTransaction,
         holidays: HolidayCalendar? = null,
     ) {
-        if (scheduledTransaction.count == 1) {
-            // Remove last occurrence
+        if (scheduledTransaction.isLastOccurrence) {
             scheduledTransactionDao.delete(scheduledTransaction)
         } else {
             val dates = holidays ?: scheduledTransactionDao.holidayCalendar(scheduledTransaction.accountId)

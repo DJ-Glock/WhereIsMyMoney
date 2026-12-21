@@ -27,7 +27,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -35,6 +34,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ru.glockapps.whereismymoney.common.composable.PeriodSelector
+import ru.glockapps.whereismymoney.common.composable.dateLocale
 import ru.glockapps.whereismymoney.common.composable.formatShortDate
 import ru.glockapps.whereismymoney.common.composable.formatToMonthAndYear
 import ru.glockapps.whereismymoney.common.ext.isNegative
@@ -133,7 +133,7 @@ private fun CalendarGrid(
     selectedDate: LocalDate,
     onSelect: (LocalDate) -> Unit,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = dateLocale()
     val offset = month.atDay(1).dayOfWeek.value - 1
     val weeks = (offset + month.lengthOfMonth() + DAYS_IN_WEEK - 1) / DAYS_IN_WEEK
 
@@ -251,6 +251,7 @@ private val COMPACT_FORMAT_FROM = BigDecimal("1000000")
 private val MIN_DAY_TOTAL_FONT_SIZE = 6.sp
 
 @Preview(showBackground = true)
+@Preview(locale = "es", showBackground = true)
 @Composable
 fun ScheduledCalendarPreview() {
     val month = YearMonth.now()
@@ -277,6 +278,7 @@ fun ScheduledCalendarPreview() {
                                     accountId = 1,
                                     categoryId = 1,
                                     plannedNextDate = month.atDay(15),
+                                    count = 1,
                                     sourceAmount = BigDecimal("48.5"),
                                 ),
                             ),

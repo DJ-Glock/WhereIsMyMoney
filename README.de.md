@@ -1,6 +1,6 @@
 # WhereIsMyMoney
 
-[English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md)
+[English](README.md) · [Русский](README.ru.md) · [Українська](README.uk.md) · [Español](README.es.md)
 
 Mit WhereIsMyMoney für Android kannst du deine Finanzen in mehreren Währungen verwalten, Konten führen, Buchungen planen und deine Ausgaben auswerten.
 

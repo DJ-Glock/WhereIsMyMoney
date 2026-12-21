@@ -7,7 +7,7 @@ indent_size = 4
 indent_style = space
 insert_final_newline = true
 trim_trailing_whitespace = true
-max_line_length = 120
+max_line_length = 150
 tab_width = 8
 ij_continuation_indent_size = 8
 

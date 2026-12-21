@@ -1,11 +1,14 @@
 package ru.glockapps.whereismymoney.screens.scheduled
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
+import ru.glockapps.whereismymoney.model.database.entities.isLastOccurrence
 import ru.glockapps.whereismymoney.model.database.entities.nextOccurrence
 import ru.glockapps.whereismymoney.model.database.entities.occurrences
 import ru.glockapps.whereismymoney.model.enums.transaction.HolidayStrategy
@@ -73,6 +76,20 @@ class ScheduledMonthTest {
             dates,
         )
         assertEquals(transaction.nextOccurrence(), transaction.occurrences(LocalDate.of(2027, 2, 28)).last())
+    }
+
+    @Test
+    fun `only one-off and final occurrences have no repeat interval`() {
+        val first = july.atDay(1)
+        val once = scheduled(first, count = 1)
+        val ongoing = scheduled(first, count = 0)
+        val series = scheduled(first, type = TransactionType.TRANSFER, intervalType = IntervalType.DAY, count = 2)
+        val calendar = month(july, BigDecimal.ZERO, series)
+
+        assertTrue(once.isLastOccurrence)
+        assertFalse(ongoing.isLastOccurrence)
+        assertFalse(calendar.transactionsByDate.getValue(first).single().isLastOccurrence)
+        assertTrue(calendar.transactionsByDate.getValue(first.plusDays(1)).single().isLastOccurrence)
     }
 
     @Test

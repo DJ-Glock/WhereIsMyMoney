@@ -1,6 +1,6 @@
 # WhereIsMyMoney
 
-[Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md)
+[Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md)
 
 WhereIsMyMoney is an Android app for tracking personal finances across multiple currencies, managing accounts, scheduling transactions, and viewing spending statistics.
 
