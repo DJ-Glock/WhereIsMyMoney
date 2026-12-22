@@ -8,7 +8,8 @@
 - Unter **Kategorien** findest du ein Raster mit den Kategorien für den ausgewählten Monat. Mit der Schaltfläche in der oberen Leiste wechselst du zwischen **Ausgaben** und **Einnahmen**. Tippe auf eine Kategorie, um eine Buchung hinzuzufügen. Halte die Kategorie gedrückt, um den Buchungsverlauf zu öffnen.
 - Unter **Buchungen** kannst du den Buchungsverlauf durchsuchen, einen Zeitraum auswählen und nach Konten und Kategorien filtern.
 - **Geplant** öffnet die Ansicht **Geplante Buchungen**. Dort kannst du zwischen Liste und Kalender wechseln.
-- **Statistik** zeigt ein Kreisdiagramm deiner Ausgaben oder Einnahmen.
+- Unter **Entwürfe** (Symbol: Blatt mit Stift) prüfst du Buchungen aus Mitteilungen.
+- **Mehr** → **Statistik** zeigt ein Kreisdiagramm deiner Ausgaben oder Einnahmen.
 - Unter **Mehr** findest du die **Einstellungen** und gelangst zu den Konten oder Kategorien.
 
 Halte das erste Symbol in der unteren Leiste gedrückt, um zwischen Konten und Kategorien zu wechseln. Die App merkt sich deine Auswahl für den nächsten Start.
@@ -77,6 +78,30 @@ Tippe auf eine Kategorie in der Liste, um sie im Diagramm hervorzuheben. Der Pfe
 ### Wechselkurse
 
 Beim Start prüft die App, ob die Wechselkurse des Vortags für die Standardwährung vorliegen. Bei Bedarf ruft sie die Kurse über die Frankfurter API ab. Wenn ein Kurs fehlt oder du einen eigenen festlegen möchtest, tippe unter **Manuelle Wechselkurse** auf **Kurs hinzufügen**. Wähle die Währungen in **CCY1** und **CCY2** aus. Gib im Feld **Kurs** an, wie viele Einheiten der zweiten Währung einer Einheit der ersten entsprechen. Die App fügt den Gegenkurs automatisch hinzu. Manuelle Kurse haben Vorrang vor heruntergeladenen Kursen.
+
+### Bankbenachrichtigungen
+
+Tippe unter **Einstellungen** → **Bankbenachrichtigungen** auf **Kanal hinzufügen**. Gib einen eindeutigen Namen und ein Muster ein. Wähle die Buchungsart und ein aktives Konto aus. Das Konto bestimmt die Währung. Der erste passende Kanal gilt. Mit den Pfeilen änderst du die Reihenfolge.
+
+Wähle für **Umbuchung** ein Quellkonto und ein anderes Konto als Ziel. `$AMOUNT` ist der abgebuchte Betrag. Prüfe bei unterschiedlichen Währungen im Entwurf den Wechselkurs und die Gutschrift. Für Umbuchungen brauchst du keine Kategorie.
+
+Verwende `$AMOUNT` genau einmal und `.*` für beliebigen Text. Am Ende des Musters kannst du `.*` weglassen: Danach darf beliebiger Text folgen. Endet das Muster mit `$AMOUNT` oder `$MERCHANT`, muss auch die Nachricht dort enden. Ein Zeilenumbruch im Muster oder in der Nachricht wird durch ein Leerzeichen ersetzt. Das Muster `Your payment of € $AMOUNT to $MERCHANT has been successfully processed.` übernimmt den Händler in die Notiz. Ohne `$MERCHANT` bleibt die Notiz leer. Enthält eine Mitteilung mehrere Banknachrichten, entsteht für jede ein eigener Entwurf. Damit die App zusammengefügten Text trennen kann, beginne das Muster mit festem Text und nicht mit `.*`.
+
+Wir empfehlen, das **Dezimaltrennzeichen** für jeden Kanal manuell festzulegen. Schreibt deine Bank `1234.56`, wähle **Punkt**. Bei `1234,56` wähle **Komma**. Mit **Automatisch erkennen** kann die App einen Wechselkurs wie `92.345` als Betrag von `92345` lesen.
+
+Tippe auf **Benachrichtigungszugriff verwalten**, erlaube den Zugriff in Android und aktiviere **Benachrichtigungen importieren**. Ein Entwurf erscheint etwa 10 Sekunden nach der Benachrichtigung. Das Muster kann auf Benachrichtigungen aller Apps zutreffen. Über das Aktualisierungssymbol unter **Entwürfe** prüfst du noch sichtbare Benachrichtigungen. Tippe unter **Entwürfe** auf **Prüfen**, prüfe Betrag und Händler, wähle bei Bedarf eine Kategorie und speichere die Buchung. Erst dann ändert sich dein Kontostand. Hast du die Buchung schon manuell erfasst, tippe auf **Verwerfen**.
+
+Tippe unter **Regeln für Ausgabenkategorien** auf **Regel hinzufügen**. Gib ein Wort oder eine Wortgruppe ein, wähle eine Ausgabenkategorie und bei Bedarf eine Unterkategorie. Tippe auf **Speichern**. Die Regeln gelten für Zahlungen und Erstattungen aus allen Mitteilungsquellen. Die Regeln prüfen den gesamten Text der Benachrichtigung und ignorieren Groß- und Kleinschreibung. Die erste passende Regel gilt. Verschiebe zum Beispiel `PAYPAL *EBAY` mit den Pfeilen über `PAYPAL`. Tippe zum Bearbeiten oder Löschen auf die Zeile.
+
+Trenne Alternativen mit `|`. Zum Beispiel gilt `REWE|EDEKA|KAUFLAND` für jedes der drei Geschäfte.
+
+Tippe in **Entwürfe** auf das Aktualisierungssymbol, um Vorschläge für Entwürfe mit noch aktiven Mitteilungen zu aktualisieren. Für Entwürfe aus SMS gilt das nicht: Wähle die Kategorie beim Prüfen. Du kannst die Kategorie vor dem Speichern ändern. Hat sie Unterkategorien und ist in der Regel keine angegeben, wähle beim Prüfen eine aus.
+
+Schalte den Import aus, um ihn zu stoppen. Unter **Benachrichtigungszugriff verwalten** kannst du den Zugriff in Android widerrufen.
+
+Wenn deine Bank SMS sendet und Android deren Text in Benachrichtigungen ausblendet, aktiviere **SMS importieren** und erlaube den SMS-Zugriff. Importiert werden nur Nachrichten, die danach eingehen. Es gelten dieselben Kanäle und Regeln. Sind beide Optionen aktiv, entsteht pro Nachricht trotzdem nur ein Entwurf.
+
+Unter **Nachricht prüfen** kannst du den Text einer Mitteilung oder SMS einfügen und auf **Entwurf erstellen** tippen. Passt der Text zu einem Kanalmuster, findest du den neuen Entwurf unter **Entwürfe**. Das funktioniert auch, wenn der automatische Import ausgeschaltet ist.
 
 ### Feiertagskalender
 

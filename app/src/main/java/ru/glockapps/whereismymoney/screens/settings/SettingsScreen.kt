@@ -76,6 +76,7 @@ fun SettingsScreen(
     roomBackup: RoomBackup,
     appContext: Context,
     onHolidayCalendar: () -> Unit,
+    onNotificationImport: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state: SettingsState by viewModel.state.collectAsState()
@@ -84,6 +85,7 @@ fun SettingsScreen(
         state = state,
         onEvent = viewModel::onEvent,
         onHolidayCalendar = onHolidayCalendar,
+        onNotificationImport = onNotificationImport,
         onBackup = { viewModel.onEvent(SettingsEvent.BackupDatabase(roomBackup, appContext)) },
         onRestore = { viewModel.onEvent(SettingsEvent.RestoreDatabase(roomBackup, appContext)) },
     )
@@ -96,6 +98,7 @@ fun SettingsScreenContent(
     state: SettingsState,
     onEvent: (SettingsEvent) -> Unit,
     onHolidayCalendar: () -> Unit,
+    onNotificationImport: () -> Unit,
     onBackup: () -> Unit,
     onRestore: () -> Unit,
 ) {
@@ -146,6 +149,21 @@ fun SettingsScreenContent(
                             .fillMaxWidth()
                             .padding(8.dp),
                         action = onHolidayCalendar,
+                    )
+                }
+
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(4.dp),
+                    shape = RoundedCornerShape(8.dp),
+                ) {
+                    BasicButton(
+                        text = AppText.bank_notifications,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(8.dp),
+                        action = onNotificationImport,
                     )
                 }
 
@@ -391,6 +409,7 @@ fun SettingsScreenPreview() {
             ),
             onEvent = {},
             onHolidayCalendar = {},
+            onNotificationImport = {},
             onBackup = {},
             onRestore = {},
         )

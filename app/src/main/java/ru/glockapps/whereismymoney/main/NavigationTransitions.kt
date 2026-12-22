@@ -20,6 +20,7 @@ private val tabRoutes = listOf(
     RoutingNames.AccountsScreen::class,
     RoutingNames.TransactionsScreen::class,
     RoutingNames.ScheduledScreen::class,
+    RoutingNames.DraftsScreen::class,
     RoutingNames.StatisticsScreen::class,
     RoutingNames.SettingsScreen::class,
     RoutingNames.MenuAccountsScreen::class,
@@ -37,6 +38,7 @@ private val transactionEditorRoutes = listOf(
     RoutingNames.EditTransaction::class,
     RoutingNames.EditScheduledTransaction::class,
     RoutingNames.RefundTransaction::class,
+    RoutingNames.ReviewBankDraft::class,
 )
 
 private fun NavDestination.isTransactionEditor(): Boolean = transactionEditorRoutes.any { hasRoute(it) }

@@ -28,6 +28,8 @@ import ru.glockapps.whereismymoney.R.drawable as AppIcon
 
 /** Icons being drawn or reviewed: put the new ones here and open [IconsPreview] in Android Studio */
 private val iconsToPreview = listOf(
+    AppIcon.ic_btn_notifications,
+    AppIcon.ic_btn_refresh,
     AppIcon.ic_not_found,
     AppIcon.ic_launcher_foreground,
     AppIcon.ic_launcher_monochrome,
@@ -94,6 +96,8 @@ private val buttonIconsToPreview = listOf(
     AppIcon.ic_btn_accounts,
     AppIcon.ic_btn_categories,
     AppIcon.ic_btn_transactions,
+    AppIcon.ic_btn_notifications,
+    AppIcon.ic_btn_refresh,
     AppIcon.ic_btn_statistics,
     AppIcon.ic_btn_settings,
     AppIcon.ic_btn_help,
@@ -107,7 +111,7 @@ private val buttonIconsToPreview = listOf(
 fun ButtonIconsPreview() {
     Column(modifier = Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         listOf(120.dp, 32.dp).forEach { size ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 buttonIconsToPreview.forEach {
                     Image(
                         painterResource(it),

@@ -8,7 +8,8 @@
 - **Categories** shows a grid of categories for the selected month. Use the toolbar button to switch between **Expenses** and **Income**. Tap a category to add a transaction, or touch and hold it to open its history.
 - **Transactions** shows your transaction history. You can search, choose a date range, and filter by account or category.
 - **Scheduled** opens the Scheduled transactions screen. It has a list view and a calendar view.
-- **Statistics** shows a pie chart of expenses or income.
+- **Drafts** (page and pencil icon) lists transactions imported from notifications for review.
+- **More** → **Statistics** shows a pie chart of expenses or income.
 - Use **More** to open **Settings** or go to your accounts or categories.
 
 To choose what opens in the first tab, touch and hold its icon. The app switches between accounts and categories and remembers your choice.
@@ -81,6 +82,30 @@ Open **More** → **Settings**. **Default currency** sets the currency used for 
 ### Exchange rates
 
 When the app opens, it checks for the previous day’s exchange rates against your default currency and downloads any missing rates from the Frankfurter API. To set your own rate, tap **Add rate** under **Manual exchange rates**. Choose the currencies in **CCY1** and **CCY2**. In **Rate**, enter how many units of the second currency equal one unit of the first. The app adds the inverse rate automatically. Manual rates take precedence over downloaded rates.
+
+### Bank notifications
+
+Under **Settings** → **Bank notifications**, tap **Add channel**. Enter a unique name, choose the transaction type and an active account, and enter a pattern. The account determines the currency. Use the arrows to change the order. The first matching channel wins.
+
+For **Transfer**, select different source and destination accounts. `$AMOUNT` is the amount debited. If the currencies differ, check the rate and the amount credited when reviewing the draft. Transfers do not require a category.
+
+Use `$AMOUNT` exactly once and `.*` for arbitrary text. You can leave out `.*` at the end: any text may follow the pattern. If the pattern ends with `$AMOUNT` or `$MERCHANT`, the message must end there too. A line break in the pattern or the message counts as a space. For example, `Your payment of € $AMOUNT to $MERCHANT has been successfully processed.` puts the merchant in the note. Without `$MERCHANT`, the note stays empty. If one notification contains several bank messages, each becomes a separate draft. To let the app split joined text, start the pattern with fixed text rather than `.*`.
+
+We recommend setting the **Decimal separator** manually for each channel. Choose **Dot** if your bank writes amounts as `1234.56` or **Comma** if it uses `1234,56`. With **Detect automatically**, the app can mistake an exchange rate of `92.345` for a transaction amount of `92345`.
+
+Tap **Manage notification access**, grant access in Android settings, then turn on **Import notifications**. A draft appears about 10 seconds after the notification. Notifications from any app can match. To check notifications still in the shade, tap refresh in **Drafts**. In **Drafts**, tap **Review**, check the amount and merchant, choose a category if required and save. Only saving changes your balance. Use **Discard** to skip a draft, for example if you entered the transaction manually.
+
+Under **Expense category rules**, tap **Add rule**. Enter a word or phrase, choose an expense category and optionally a subcategory, then tap **Save**. Rules apply to payments and refunds from all notification sources. Rules search the full notification text, ignoring case. The first match wins. Use the arrows to move a more specific rule like `PAYPAL *EBAY` above `PAYPAL`. Tap a row to edit or delete it.
+
+Separate alternatives with `|`. For example, `REWE|EDEKA|KAUFLAND` matches any of the three stores.
+
+To update suggestions for pending drafts whose notifications are still active, tap refresh in **Drafts**. This does not update drafts created from SMS: choose their category when reviewing them. You can change the suggested category before saving. If the category has subcategories and the rule leaves that field blank, choose one when reviewing the draft.
+
+To stop importing, turn off the switch. To revoke system access, use **Manage notification access**.
+
+If your bank sends SMS and Android hides their text in notifications, turn on **Import SMS** and allow SMS access. Only messages received after that are imported. The same channels and rules apply. With both options on, one message still creates a single draft.
+
+Under **Check a message**, paste the text of one notification or SMS and tap **Create draft**. If the text matches a channel pattern, the new draft appears in **Drafts**. This works even when automatic import is off.
 
 ### Holiday Calendar
 

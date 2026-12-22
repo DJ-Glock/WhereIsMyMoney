@@ -33,6 +33,13 @@ class DateConverterTest {
     }
 
     @Test
+    fun `notification times use the supplied locale even when the device locale differs`() {
+        val afternoon = date.atTime(14, 30)
+        assertEquals("14:30", DateConverter.formatShortTime(afternoon, Locale.forLanguageTag("ru-RU")))
+        assertEquals("02:30 PM", DateConverter.formatShortTime(afternoon, Locale.US))
+    }
+
+    @Test
     fun `English and unsupported languages keep the ISO date format`() {
         for (locale in listOf(Locale.US, Locale.UK, Locale.FRENCH)) {
             assertEquals("2026-03-05", DateConverter.formatShortDate(date, locale))

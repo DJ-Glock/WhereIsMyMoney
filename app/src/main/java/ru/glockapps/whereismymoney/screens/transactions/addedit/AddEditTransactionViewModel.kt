@@ -1,5 +1,6 @@
 package ru.glockapps.whereismymoney.screens.transactions.addedit
 
+import android.database.sqlite.SQLiteException
 import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -55,6 +56,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
     private val transactionDao = appDatabase.transactionDao()
     private val scheduledTransactionDao = appDatabase.scheduledTransactionDao()
     private val settingsDao = appDatabase.settingsDao()
+    private val bankNotificationDao = appDatabase.bankNotificationDao()
 
     private var nextLineId = 1
     private val sourceAccountId = MutableStateFlow<Int?>(null)
@@ -117,6 +119,41 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
     fun onEvent(event: AddEditTransactionEvent) {
         if (_state.value.saveState != TransactionSaveState.IDLE) return
         when (event) {
+            is AddEditTransactionEvent.SetBankDraftId -> {
+                if (_state.value.bankDraftId != null) return
+                launchOnce(event) {
+                    val notification = try {
+                        bankNotificationDao.reviewableById(event.id)
+                    } catch (_: SQLiteException) {
+                        null
+                    }
+                    val draft = notification?.draft
+                    if (notification == null || draft == null) {
+                        draftUnavailable()
+                        return@launchOnce
+                    }
+                    val suggestion = draft.suggestedCategoryId?.let { parentId ->
+                        appDatabase.notificationRuleDao().selection(parentId, draft.suggestedSubcategoryId)
+                    }
+                    sourceAccountId.value = draft.accountId
+                    targetAccountId.value = draft.targetAccountId
+                    _state.value = AddEditTransactionState(
+                        bankDraftId = event.id,
+                        transactionType = draft.type,
+                        lines = listOf(
+                            TransactionLine(
+                                parentCategoryId = suggestion?.parent?.id,
+                                childCategory = suggestion?.child,
+                                amount = draft.amount.toAmountString(),
+                            ),
+                        ),
+                        comment = draft.merchant,
+                        dateTime = notification.postedAt,
+                    )
+                    if (draft.type == TransactionType.TRANSFER) loadTransferRate()
+                }
+            }
+
             is AddEditTransactionEvent.SetEditedTransactionId -> {
                 launchCatching {
                     val transaction = transactionDao.selectTransactionByIdOnce(event.id)
@@ -305,7 +342,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
             AddEditTransactionEvent.ResetCalculator -> editValue("", reset = true)
 
             AddEditTransactionEvent.SwitchSchedulingTransaction -> {
-                if (_state.value.lines.size > 1) return
+                if (_state.value.bankDraftId != null || _state.value.lines.size > 1) return
                 val newState = _state.value.scheduledTransaction.not()
                 _state.update { it.copy(scheduledTransaction = newState) }
             }
@@ -319,6 +356,13 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
 
                 val editorState = state.value
                 val current = _state.value
+                // Draft accounts are fixed. A missing account cannot be replaced in the editor.
+                if (current.bankDraftId != null && (editorState.sourceAccount == null ||
+                        (current.transactionType == TransactionType.TRANSFER && editorState.targetAccount == null))
+                ) {
+                    draftUnavailable()
+                    return
+                }
                 if (editorState.sourceAccount == null || editorState.sourceAccount.id != sourceAccountId.value) {
                     focusInvalidLine(current.lines.first().id)
                     SnackbarManager.showMessage(
@@ -479,6 +523,17 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
 
                             persist {
                                 appDatabase.withTransaction {
+                                    current.bankDraftId?.let { id ->
+                                        val draft = bankNotificationDao.reviewableById(id)?.draft
+                                        if (draft == null || draft.type != current.transactionType ||
+                                            draft.accountId != source.id || draft.currency != source.currency ||
+                                            draft.targetAccountId != editorState.targetAccount?.id ||
+                                            draft.targetCurrency != editorState.targetAccount?.currency ||
+                                            !bankNotificationDao.finish(id)
+                                        ) {
+                                            throw DraftUnavailableException()
+                                        }
+                                    }
                                     for (transaction in transactions) {
                                         val record = if (transaction.type == TransactionType.CORRECTION) {
                                             val balance = accountDao.selectAccountByIdOnce(source.id).balance
@@ -594,6 +649,13 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
             source != null && target != null && source.currency != target.currency
     }
 
+    private class DraftUnavailableException : IllegalStateException()
+
+    private fun draftUnavailable() {
+        _state.update { it.copy(saveState = TransactionSaveState.DRAFT_UNAVAILABLE) }
+        SnackbarManager.showMessage(AppText.draft_unavailable)
+    }
+
     private fun persist(write: suspend () -> Unit) {
         // Lock synchronously, before the next tap can reach the editor.
         _state.update { it.copy(saveState = TransactionSaveState.SAVING) }
@@ -601,6 +663,8 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
             try {
                 write()
                 _state.update { it.copy(saveState = TransactionSaveState.SAVED) }
+            } catch (_: DraftUnavailableException) {
+                draftUnavailable()
             } catch (e: Exception) {
                 _state.update { it.copy(saveState = TransactionSaveState.IDLE) }
                 throw e
@@ -635,6 +699,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
         return current.lines.map { line ->
             val amount = line.amount.toAmount()
             if (!line.amount.isBoundedDecimalInput() || !line.amount.any(Char::isDigit) ||
+                (current.bankDraftId != null && !amount.isPositive()) ||
                 (current.transactionType != TransactionType.CORRECTION && amount.isNegative())
             ) {
                 focusInvalidLine(line.id)
@@ -662,7 +727,8 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
     }
 
     private fun setTransactionType(type: TransactionType) {
-        if (_state.value.transactionType == type || _state.value.lines.size > 1) return
+        val current = _state.value
+        if (current.bankDraftId != null || current.transactionType == type || current.lines.size > 1) return
         switchActiveAmount(TransactionField.AMOUNT)
         targetAccountId.value = null
         rateLookup?.cancel()
@@ -678,19 +744,22 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
     }
 
     private fun selectAccount(selection: MutableStateFlow<Int?>, id: Int) {
-        if (selection.value == id) return
+        if (_state.value.bankDraftId != null || selection.value == id) return
         switchActiveAmount(TransactionField.AMOUNT)
         selection.value = id
         rateLookup?.cancel()
         _state.update { it.copy(rate = "", targetAmount = "", keepTargetAmount = false) }
-        if (_state.value.transactionType != TransactionType.TRANSFER) return
+        if (_state.value.transactionType == TransactionType.TRANSFER) loadTransferRate()
+    }
+
+    private fun loadTransferRate() {
         val sourceId = sourceAccountId.value ?: return
         val targetId = targetAccountId.value ?: return
 
-        // Snapshot only on account changes. Background refreshes must not overwrite manual input.
+        // Take one snapshot for the chosen accounts, including when opening a transfer draft.
         rateLookup = launchCatching {
-            val source = accountDao.selectAccountByIdOnce(sourceId).currency
-            val target = accountDao.selectAccountByIdOnce(targetId).currency
+            val source = accountDao.selectAccountById(sourceId).first()?.currency ?: return@launchCatching
+            val target = accountDao.selectAccountById(targetId).first()?.currency ?: return@launchCatching
             if (source == target) return@launchCatching
             val rate = fxRateDao.getLatestFxRates().first()
                 .firstOrNull { it.baseCcy == source && it.targetCcy == target }?.rate ?: BigDecimal.ONE

@@ -23,9 +23,11 @@ import ru.glockapps.whereismymoney.screens.categories.CategoriesScreen
 import ru.glockapps.whereismymoney.screens.categories.child.AddEditCategoryScreen
 import ru.glockapps.whereismymoney.screens.documentation.CreditsScreen
 import ru.glockapps.whereismymoney.screens.documentation.HelpScreen
+import ru.glockapps.whereismymoney.screens.drafts.DraftsScreen
 import ru.glockapps.whereismymoney.screens.scheduled.ScheduledScreen
 import ru.glockapps.whereismymoney.screens.settings.SettingsScreen
 import ru.glockapps.whereismymoney.screens.settings.holidays.HolidayCalendarScreen
+import ru.glockapps.whereismymoney.screens.settings.notifications.NotificationImportScreen
 import ru.glockapps.whereismymoney.screens.statistics.StatisticsScreen
 import ru.glockapps.whereismymoney.screens.transactions.addedit.AddTransactionScreen
 import ru.glockapps.whereismymoney.screens.transactions.view.TransactionsScreen
@@ -153,7 +155,21 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
                 roomBackup = roomBackup,
                 appContext = appContext,
                 onHolidayCalendar = { navController.navigateOnce(RoutingNames.HolidayCalendarScreen) },
+                onNotificationImport = { navController.navigateOnce(RoutingNames.NotificationImportScreen) },
             )
+        }
+
+        composable<RoutingNames.NotificationImportScreen> {
+            NotificationImportScreen()
+        }
+
+        composable<RoutingNames.DraftsScreen> {
+            DraftsScreen(onReview = { navController.navigateOnce(RoutingNames.ReviewBankDraft(it)) })
+        }
+
+        composable<RoutingNames.ReviewBankDraft> {
+            val args = it.toRoute<RoutingNames.ReviewBankDraft>()
+            AddTransactionScreen(navController, bankDraftId = args.id)
         }
 
         composable<RoutingNames.HelpScreen> {

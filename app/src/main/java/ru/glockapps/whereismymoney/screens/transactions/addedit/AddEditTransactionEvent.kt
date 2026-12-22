@@ -11,6 +11,7 @@ sealed interface AddEditTransactionEvent {
     class SetEditedTransactionId(val id: Int) : AddEditTransactionEvent
     class SetEditedScheduledTransactionId(val id: Int) : AddEditTransactionEvent
     class SetRefundedTransactionId(val id: Int) : AddEditTransactionEvent
+    data class SetBankDraftId(val id: String) : AddEditTransactionEvent
     class SetParentCategoryId(val id: Int) : AddEditTransactionEvent
     class SetSourceAccountId(val id: Int) : AddEditTransactionEvent
     class SetTargetAccountId(val id: Int) : AddEditTransactionEvent

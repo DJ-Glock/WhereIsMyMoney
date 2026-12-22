@@ -76,10 +76,12 @@ private val tabs = listOf(
     RoutingNames.MenuCategoriesScreen,
     RoutingNames.HelpScreen,
     RoutingNames.CreditsScreen,
+    RoutingNames.DraftsScreen,
 )
 
 /** Destinations opened from the "More" menu: the More button is shown as selected for them */
 private val moreMenuTabs = setOf(
+    RoutingNames.StatisticsScreen,
     RoutingNames.SettingsScreen,
     RoutingNames.MenuAccountsScreen,
     RoutingNames.MenuCategoriesScreen,
@@ -255,21 +257,21 @@ fun whereIsMyMoneyApp(
                             )
 
                             NavigationBarItem(
-                                selected = navigationState == RoutingNames.StatisticsScreen,
+                                selected = navigationState == RoutingNames.DraftsScreen,
                                 onClick = {
-                                    navigationState = RoutingNames.StatisticsScreen
-                                    navController.navigateToTab(RoutingNames.StatisticsScreen)
+                                    navigationState = RoutingNames.DraftsScreen
+                                    navController.navigateToTab(RoutingNames.DraftsScreen)
                                 },
                                 icon = {
                                     Icon(
-                                        painter = painterResource(AppIcon.ic_btn_statistics),
-                                        contentDescription = "",
+                                        painter = painterResource(AppIcon.ic_btn_notifications),
+                                        contentDescription = null,
                                         modifier = Modifier.size(32.dp),
                                         tint = colorScheme.primary,
                                     )
                                 },
                                 label = {
-                                    Text(stringResource(AppText.statistics))
+                                    Text(stringResource(AppText.drafts))
                                 },
                             )
 
@@ -335,6 +337,11 @@ private fun MoreMenu(
             onClick = {
                 onOpen(if (showingCategories) RoutingNames.MenuAccountsScreen else RoutingNames.MenuCategoriesScreen)
             },
+        )
+        MoreMenuItem(
+            title = AppText.statistics,
+            icon = AppIcon.ic_btn_statistics,
+            onClick = { onOpen(RoutingNames.StatisticsScreen) },
         )
         MoreMenuItem(
             title = AppText.settings,

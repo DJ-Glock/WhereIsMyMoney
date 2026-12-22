@@ -8,7 +8,8 @@
 - **Categorías** muestra una cuadrícula de categorías del mes seleccionado. Usa el botón de la barra de herramientas para cambiar entre **Gastos** e **Ingresos**. Toca una categoría para añadir un movimiento o mantenla pulsada para abrir su historial.
 - **Movimientos** muestra tu historial de movimientos. Puedes buscar, elegir un intervalo de fechas y filtrar por cuenta o categoría.
 - **Programados** abre la pantalla de movimientos programados. Tiene una vista de lista y una vista de calendario.
-- **Estadísticas** muestra un gráfico circular de gastos o ingresos.
+- En **Borradores** (icono de una hoja con un lápiz) puedes revisar los movimientos importados de las notificaciones.
+- **Más** → **Estadísticas** muestra un gráfico circular de gastos o ingresos.
 - Usa **Más** para abrir **Ajustes** o ir a tus cuentas o categorías.
 
 Para elegir qué se abre en la primera pestaña, mantén pulsado su icono. La aplicación alterna entre cuentas y categorías y recuerda tu elección.
@@ -81,6 +82,30 @@ Abre **Más** → **Ajustes**. **Moneda predeterminada** define la moneda que se
 ### Tipos de cambio
 
 Al abrir la aplicación o volver a ella, WhereIsMyMoney comprueba si hay tipos de cambio del día anterior para tu moneda predeterminada. Si no hay ninguno, los solicita a la API de Frankfurter. Para definir tu propio tipo de cambio, toca **Añadir tipo de cambio** en **Tipos de cambio manuales**. Elige las monedas en **CCY1** y **CCY2**. En **Tipo de cambio**, introduce cuántas unidades de la segunda moneda equivalen a una unidad de la primera. La aplicación añade automáticamente el tipo de cambio inverso. Los tipos de cambio manuales tienen prioridad sobre los descargados.
+
+### Notificaciones bancarias
+
+En **Ajustes** → **Notificaciones bancarias**, toca **Añadir canal**. Introduce un nombre único y un patrón. Elige el tipo de movimiento y una cuenta activa. La moneda se toma de la cuenta. Se utiliza el primer canal que coincida. Usa las flechas para cambiar el orden.
+
+Para una **Transferencia**, elige cuentas de origen y destino distintas. `$AMOUNT` es el importe que se descuenta de la cuenta de origen. Si las monedas son distintas, revisa el tipo de cambio y el importe abonado en el borrador. Las transferencias no requieren categoría.
+
+Incluye `$AMOUNT` una sola vez. Usa `.*` para cualquier texto. Puedes omitir `.*` al final del patrón: después puede aparecer cualquier texto. Si el patrón termina en `$AMOUNT` o `$MERCHANT`, el mensaje también debe terminar ahí. Los saltos de línea del patrón y del mensaje se sustituyen por espacios. Por ejemplo, el patrón `Your payment of € $AMOUNT to $MERCHANT has been successfully processed.` copia el comercio en la nota. Sin `$MERCHANT`, la nota queda vacía. Si una notificación contiene varios mensajes del banco, se crea un borrador para cada uno. Para que la aplicación pueda separar el texto unido, empieza el patrón con texto fijo y no con `.*`.
+
+Te recomendamos elegir el **Separador decimal** manualmente en cada canal. Si tu banco escribe `1234.56`, elige **Punto**. Si escribe `1234,56`, elige **Coma**. Con la opción **Detectar automáticamente**, la aplicación puede interpretar el tipo de cambio `92.345` como un importe de `92345`.
+
+Toca **Gestionar el acceso a notificaciones**, concede el permiso en Android y activa **Importar notificaciones**. El borrador aparece unos 10 segundos después de la notificación. Pueden coincidir notificaciones de cualquier aplicación. Para revisar las que siguen en el panel, toca el icono de actualización en **Borradores**. En **Borradores**, toca **Revisar**, comprueba el importe y el comercio, elige una categoría si hace falta y guarda el movimiento. El saldo solo cambia al guardar. Si ya registraste el movimiento a mano, toca **Descartar**.
+
+En **Reglas de categorías de gastos**, toca **Añadir regla**. Escribe una palabra o frase, elige una categoría de gastos y, si quieres, una subcategoría. Toca **Guardar**. Las reglas se aplican a pagos y reembolsos de todas las fuentes de notificaciones. Las reglas buscan en todo el texto de la notificación sin distinguir mayúsculas de minúsculas. Se aplica la primera coincidencia. Por ejemplo, usa las flechas para colocar `PAYPAL *EBAY` por encima de `PAYPAL`. Toca una fila para editar o eliminar la regla.
+
+Separa las alternativas con `|`. Por ejemplo, `REWE|EDEKA|KAUFLAND` coincide con cualquiera de las tres tiendas.
+
+Para actualizar las sugerencias de los borradores cuyas notificaciones siguen activas, toca el icono de actualización en **Borradores**. Esto no actualiza los borradores creados a partir de SMS: elige su categoría al revisarlos. Puedes cambiar la categoría antes de guardar. Si tiene subcategorías y la regla no especifica ninguna, elige una al revisar el borrador.
+
+Desactiva el interruptor para detener la importación. Para revocar el permiso de Android, toca **Gestionar el acceso a notificaciones**.
+
+Si tu banco envía SMS y Android oculta su texto en las notificaciones, activa **Importar SMS** y permite el acceso a los SMS. Solo se importan los mensajes recibidos a partir de ese momento. Se aplican los mismos canales y reglas. Con ambas opciones activadas, cada mensaje crea un solo borrador.
+
+En **Comprobar mensaje**, pega el texto de una notificación o de un SMS y toca **Crear borrador**. Si el texto coincide con el patrón de un canal, el nuevo borrador aparecerá en **Borradores**. Puedes hacerlo aunque la importación automática esté desactivada.
 
 ### Calendario de festivos
 
