@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,6 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.runner.RunWith
 import org.junit.Test
 import org.robolectric.RobolectricTestRunner
+import ru.glockapps.whereismymoney.model.database.entities.BankChannel
+import ru.glockapps.whereismymoney.model.database.entities.NotificationImportSettings
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -26,6 +29,213 @@ class DecimalMigrationTest {
             for (j in 0 until indices.length()) create(indices.getJSONObject(j).getString("createSql"))
         }
         db.version = version
+    }
+
+    @Test
+    fun `v17 renames only the channel placeholder`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "v17.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            createSchema(db, 17)
+            db.execSQL(
+                """
+                INSERT INTO ACCOUNT
+                (ID, NAME, CURRENCY, TYPE, INITIAL_BALANCE, BALANCE, CREDIT_LIMIT, OPEN_TIME, IS_HIDDEN, POSITION, ICON_NAME, COLOR)
+                VALUES (1, 'Main', 'EUR', 'CURRENT', '0', '20', '0', 0, 0, 0, '', 0)
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "INSERT INTO NOTIFICATION_CHANNEL (NAME, TYPE, PATTERN, ACCOUNT_ID, PRIORITY) " +
+                    "VALUES ('\$CATEGORY', 'EXPENSE', 'Paid \$AMOUNT to \$CATEGORY.', 1, 1), " +
+                    "('Other', 'REFUND', 'Refund \$AMOUNT from .*', 1, 2)",
+            )
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            room.openHelper.writableDatabase.query("SELECT NAME, PATTERN FROM NOTIFICATION_CHANNEL ORDER BY PRIORITY").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("\$CATEGORY", it.getString(0))
+                assertEquals("Paid \$AMOUNT to \$MERCHANT.", it.getString(1))
+                assertTrue(it.moveToNext())
+                assertEquals("Refund \$AMOUNT from .*", it.getString(1))
+            }
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `version 15 discards the old binding but keeps drafts without assigning a category`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "notification-rules-migration.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            createSchema(db, 15)
+            db.execSQL(
+                """
+                INSERT INTO ACCOUNT
+                (ID, NAME, CURRENCY, TYPE, INITIAL_BALANCE, BALANCE, CREDIT_LIMIT, OPEN_TIME, IS_HIDDEN, POSITION, ICON_NAME, COLOR)
+                VALUES (1, 'Main', 'EUR', 'CURRENT', '0', '20', '0', 0, 0, 0, '', 0)
+                """.trimIndent(),
+            )
+            db.execSQL("INSERT INTO BANK_NOTIFICATION_SOURCE (PACKAGE_NAME, ACCOUNT_ID, ENABLED) VALUES ('bank', 1, 1)")
+            db.execSQL(
+                """
+                INSERT INTO BANK_NOTIFICATION (ID, PACKAGE_NAME, POSTED_AT, ACCOUNT_ID, TYPE, AMOUNT, CURRENCY, MERCHANT)
+                VALUES ('draft', 'bank', 0, 1, 'EXPENSE', '1.23', 'EUR', 'Store')
+                """.trimIndent(),
+            )
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            val db = room.openHelper.writableDatabase
+            db.query("SELECT * FROM NOTIFICATION_RULE").use { assertFalse(it.moveToFirst()) }
+            db.query("SELECT * FROM NOTIFICATION_CHANNEL").use { assertFalse(it.moveToFirst()) }
+            db.query("SELECT * FROM NOTIFICATION_IMPORT").use { assertFalse(it.moveToFirst()) }
+            db.query("SELECT MERCHANT, SUGGESTED_CATEGORY_ID, SUGGESTED_SUBCATEGORY_ID FROM BANK_NOTIFICATION").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("Store", it.getString(0))
+                assertTrue(it.isNull(1))
+                assertTrue(it.isNull(2))
+            }
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `v16 keeps drafts and rules but resets import`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "v16.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            createSchema(db, 16)
+            db.execSQL(
+                """
+                INSERT INTO ACCOUNT
+                (ID, NAME, CURRENCY, TYPE, INITIAL_BALANCE, BALANCE, CREDIT_LIMIT, OPEN_TIME, IS_HIDDEN, POSITION, ICON_NAME, COLOR)
+                VALUES (1, 'Main', 'EUR', 'CURRENT', '0', '20', '0', 0, 0, 0, '', 0)
+                """.trimIndent(),
+            )
+            db.execSQL("INSERT INTO BANK_NOTIFICATION_SOURCE VALUES ('de.number26.android', 1, 1)")
+            db.execSQL(
+                "INSERT INTO CATEGORY (ID, NAME, TYPE, POSITION, ICON_NAME, COLOR, ARCHIVED) " +
+                    "VALUES (9, 'Food', 'EXPENSE', 0, '', 0, 0)",
+            )
+            db.execSQL("INSERT INTO NOTIFICATION_RULE (PATTERN, CATEGORY_ID, PRIORITY) VALUES ('LEDO', 9, 1)")
+            db.execSQL(
+                "INSERT INTO BANK_NOTIFICATION (ID, PACKAGE_NAME, POSTED_AT, ACCOUNT_ID, TYPE, AMOUNT, " +
+                    "CURRENCY, MERCHANT, SUGGESTED_CATEGORY_ID) VALUES ('draft', 'bank', 0, 1, 'EXPENSE', '1', 'EUR', 'LEDO', 9)",
+            )
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            val db = room.openHelper.writableDatabase
+            db.query("SELECT * FROM NOTIFICATION_CHANNEL").use { assertFalse(it.moveToFirst()) }
+            db.query("SELECT * FROM NOTIFICATION_IMPORT").use { assertFalse(it.moveToFirst()) }
+            db.query("SELECT * FROM NOTIFICATION_RULE WHERE CATEGORY_ID = 9 AND PATTERN = 'LEDO'").use {
+                assertTrue(it.moveToFirst())
+            }
+            db.query("SELECT * FROM BANK_NOTIFICATION WHERE ID = 'draft' AND SUGGESTED_CATEGORY_ID = 9").use {
+                assertTrue(it.moveToFirst())
+            }
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `v20 preserves single account channels and drafts`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "v20.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            createSchema(db, 20)
+            db.execSQL(
+                """
+                INSERT INTO ACCOUNT
+                (ID, NAME, CURRENCY, TYPE, INITIAL_BALANCE, BALANCE, CREDIT_LIMIT, OPEN_TIME, IS_HIDDEN, POSITION, ICON_NAME, COLOR)
+                VALUES (1, 'Main', 'EUR', 'CURRENT', '0', '20', '0', 0, 0, 0, '', 0)
+                """.trimIndent(),
+            )
+            db.execSQL(
+                "INSERT INTO NOTIFICATION_CHANNEL (NAME, TYPE, PATTERN, ACCOUNT_ID, PRIORITY) " +
+                    "VALUES ('Card', 'EXPENSE', 'Paid \$AMOUNT EUR', 1, 1)",
+            )
+            db.execSQL(
+                "INSERT INTO BANK_NOTIFICATION (ID, PACKAGE_NAME, POSTED_AT, ACCOUNT_ID, TYPE, AMOUNT, CURRENCY, MERCHANT) " +
+                    "VALUES ('draft', 'bank', 0, 1, 'EXPENSE', '1.23', 'EUR', 'Store')",
+            )
+            db.execSQL("INSERT INTO NOTIFICATION_IMPORT (ID, ENABLED, SMS_ENABLED) VALUES (1, 1, 1)")
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            val dao = room.bankNotificationDao()
+            val active = dao.activeChannels().single()
+            assertEquals("Card", active.channel.name)
+            assertEquals(null, active.channel.targetAccountId)
+            val draft = requireNotNull(dao.reviewableById("draft")?.draft)
+            assertEquals("Store", draft.merchant)
+            assertEquals(null, draft.targetAccountId)
+            assertEquals(null, draft.targetCurrency)
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+        Unit
+    }
+
+    @Test
+    fun `version 19 keeps channels and detects their decimal separator automatically`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "v19.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            createSchema(db, 19)
+            db.execSQL(
+                """
+                INSERT INTO ACCOUNT
+                (ID, NAME, CURRENCY, TYPE, INITIAL_BALANCE, BALANCE, CREDIT_LIMIT, OPEN_TIME, IS_HIDDEN, POSITION, ICON_NAME, COLOR)
+                VALUES (1, 'Main', 'EUR', 'CURRENT', '0', '20', '0', 0, 0, 0, '', 0)
+                """.trimIndent(),
+            )
+            db.execSQL("INSERT INTO NOTIFICATION_CHANNEL VALUES (7, 'Card', 'EXPENSE', 'Paid \$AMOUNT EUR', 1, 3)")
+            db.execSQL("INSERT INTO NOTIFICATION_IMPORT (ID, ENABLED, SMS_ENABLED) VALUES (1, 1, 1)")
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            val dao = room.bankNotificationDao()
+            assertEquals(listOf(BankChannel(7, "Card", pattern = "Paid \$AMOUNT EUR", accountId = 1, priority = 3)), dao.channels())
+            assertEquals(NotificationImportSettings(enabled = true, smsEnabled = true), dao.importSettings())
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+        Unit
+    }
+
+    @Test
+    fun `version 14 upgrade leaves bank import off and preserves existing settings`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "bank-import-migration-test.db"
+        context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+            createSchema(db, 14)
+            db.execSQL("INSERT INTO SETTINGS (ID, DEFAULT_CURRENCY_CODE) VALUES (1, 'USD')")
+        }
+        val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            val db = room.openHelper.writableDatabase
+            db.query("SELECT DEFAULT_CURRENCY_CODE FROM SETTINGS WHERE ID = 1").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("USD", it.getString(0))
+            }
+            db.query("SELECT * FROM NOTIFICATION_CHANNEL").use { assertFalse(it.moveToFirst()) }
+            db.query("SELECT * FROM BANK_NOTIFICATION").use { assertFalse(it.moveToFirst()) }
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
     }
 
     @Test
@@ -83,7 +293,7 @@ class DecimalMigrationTest {
             .build()
         try {
             val database = room.openHelper.writableDatabase
-            assertEquals(14, database.version)
+            assertEquals(21, database.version)
             database.query("SELECT TYPE, BALANCE FROM ACCOUNT ORDER BY ID").use { cursor ->
                 for ((type, balance) in listOf("CURRENT" to "-12.34", "CREDIT" to "20", "CURRENT" to "30")) {
                     assertTrue(cursor.moveToNext())

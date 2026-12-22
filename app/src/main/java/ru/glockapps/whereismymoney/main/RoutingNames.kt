@@ -43,6 +43,9 @@ sealed class RoutingNames {
     object ScheduledScreen : RoutingNames()
 
     @Serializable
+    data object DraftsScreen : RoutingNames()
+
+    @Serializable
     object StatisticsScreen : RoutingNames()
 
     @Serializable
@@ -56,6 +59,12 @@ sealed class RoutingNames {
 
     @Serializable
     object HolidayCalendarScreen : RoutingNames()
+
+    @Serializable
+    data object NotificationImportScreen : RoutingNames()
+
+    @Serializable
+    data class ReviewBankDraft(val id: String) : RoutingNames()
 
     /** Accounts opened from the "More" menu, regardless of the first tab mode */
     @Serializable

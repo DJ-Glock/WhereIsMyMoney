@@ -28,7 +28,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 
 enum class TransactionField { AMOUNT, RATE, TARGET_AMOUNT }
-enum class TransactionSaveState { IDLE, SAVING, SAVED }
+enum class TransactionSaveState { IDLE, SAVING, SAVED, DRAFT_UNAVAILABLE }
 
 data class TransactionLine(
     val id: Int = 0,
@@ -80,6 +80,7 @@ data class AddEditTransactionState(
     val rate: String = "",
     val scheduledTransaction: Boolean = false,
     val saveState: TransactionSaveState = TransactionSaveState.IDLE,
+    val bankDraftId: String? = null,
 ) {
     val activeLine: TransactionLine get() = lines.first { it.id == activeLineId }
     val amount: String get() = activeLine.amount
@@ -127,7 +128,7 @@ data class AddEditTransactionState(
     }
 
     val canAddLines: Boolean
-        get() = !editingTransaction && !scheduledTransaction &&
+        get() = bankDraftId == null && !editingTransaction && !scheduledTransaction &&
             (transactionType == TransactionType.EXPENSE || transactionType == TransactionType.INCOME)
 
     fun parentOf(line: TransactionLine) = parentCategories.firstOrNull { it.id == line.parentCategoryId }

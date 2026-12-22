@@ -9,24 +9,13 @@ object DateConverter {
     private val SLASHED_DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/uuuu", Locale.ROOT)
 
     val IS_24_HOURS_LOCALE: Boolean
-        get() {
-            val countryCode = Locale.getDefault().country
-            return !COUNTRIES_12_HRS.contains(countryCode)
-        }
+        get() = Locale.getDefault().country !in COUNTRIES_12_HRS
 
     private val MONTH_YEAR_DATE_FORMATTER = DateTimeFormatter.ofPattern("LLLL, yyyy", Locale.ROOT)
     private val SPANISH_MONTH_YEAR_DATE_FORMATTER = DateTimeFormatter.ofPattern("LLLL 'de' yyyy", Locale.ROOT)
 
-    private val TIME_FORMATTER: DateTimeFormatter
-        get() {
-            val pattern = if (IS_24_HOURS_LOCALE) {
-                "HH:mm"
-            } else {
-                "hh:mm a"
-            }
-
-            return DateTimeFormatter.ofPattern(pattern, Locale.getDefault())
-        }
+    private val TIME_24 = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+    private val TIME_12 = DateTimeFormatter.ofPattern("hh:mm a", Locale.ROOT)
 
     fun formatShortDate(temporalAccessor: TemporalAccessor, locale: Locale = Locale.getDefault()): String {
         val formatter = when (locale.language) {
@@ -42,7 +31,10 @@ object DateConverter {
         return formatter.withLocale(locale).format(temporalAccessor).replaceFirstChar { it.titlecase(locale) }
     }
 
-    fun formatShortTime(temporalAccessor: TemporalAccessor): String = TIME_FORMATTER.format(temporalAccessor)
+    fun formatShortTime(temporalAccessor: TemporalAccessor, locale: Locale = Locale.getDefault()): String {
+        val formatter = if (locale.country in COUNTRIES_12_HRS) TIME_12 else TIME_24
+        return formatter.withLocale(locale).format(temporalAccessor)
+    }
 
     private val COUNTRIES_12_HRS = listOf(
         "AU", "BD", "CA", "CO", "EG", "SV",

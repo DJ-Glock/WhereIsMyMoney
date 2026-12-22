@@ -48,7 +48,7 @@ interface AccountDao {
     suspend fun selectAccountByIdOnce(id: Int): Account
 
     @Query("SELECT * FROM ACCOUNT WHERE ID = :id")
-    fun selectAccountById(id: Int): Flow<Account>
+    fun selectAccountById(id: Int): Flow<Account?>
 
     @Query("SELECT * FROM ACCOUNT WHERE CLOSE_TIME IS NULL AND GROUP_ID = :groupId")
     suspend fun selectActiveAccountsByGroupIdOnce(groupId: Int): List<Account>

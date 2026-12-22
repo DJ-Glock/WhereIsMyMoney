@@ -140,6 +140,7 @@ fun AddTransactionScreen(
     editedTransactionId: Int? = null,
     editedScheduledTransactionId: Int? = null,
     refundedTransactionId: Int? = null,
+    bankDraftId: String? = null,
     viewModel: AddEditTransactionViewModel = hiltViewModel(),
 ) {
     val state: AddEditTransactionState by viewModel.state.collectAsState()
@@ -149,7 +150,9 @@ fun AddTransactionScreen(
     LaunchedEffect(Unit) {
         if (!viewLoaded && state.lines.size == 1) {
             // Pickers are opened with withResumed: the screen is resumed once its opening transition is finished
-            if (refundedTransactionId != null) {
+            if (bankDraftId != null) {
+                viewModel.onEvent(AddEditTransactionEvent.SetBankDraftId(bankDraftId))
+            } else if (refundedTransactionId != null) {
                 viewModel.onEvent(AddEditTransactionEvent.SetRefundedTransactionId(refundedTransactionId))
             } else if (editedTransactionId == null && editedScheduledTransactionId == null) {
                 transactionType?.let { viewModel.onEvent(AddEditTransactionEvent.SetEditTransactionType(it)) }
@@ -189,9 +192,13 @@ fun AddTransactionScreen(
     }
 
     LaunchedEffect(state.saveState, lifecycle, navController) {
-        if (state.saveState == TransactionSaveState.SAVED) {
+        if (state.saveState == TransactionSaveState.SAVED || state.saveState == TransactionSaveState.DRAFT_UNAVAILABLE) {
             lifecycle.navigateAfterSave { navController.navigateUpOnce() }
         }
+    }
+    if (bankDraftId != null && state.bankDraftId != bankDraftId) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        return
     }
     val navigateUp = { navController.navigateUpOnce() }
 
@@ -238,7 +245,7 @@ fun AddTransactionScreenContent(
             }
 
             BasicToolbar(title = title, actions = {
-                if (!state.editingTransaction && state.lines.size == 1) {
+                if (state.bankDraftId == null && !state.editingTransaction && state.lines.size == 1) {
                     Row {
                         if (!listOf(
                                 TransactionType.CORRECTION,
@@ -697,7 +704,7 @@ private fun TransactionFields(
             Column(modifier = Modifier.fillMaxWidth(0.5f)) {
                 AccountBox(
                     account = state.sourceAccount,
-                    enabled = first,
+                    enabled = first && state.bankDraftId == null,
                     focusManager = focusManager,
                     onEvent = { onEvent(AddEditTransactionEvent.OpenSourceAccountPopup) },
                 )
@@ -719,6 +726,7 @@ private fun TransactionFields(
                     TransactionType.TRANSFER -> {
                         AccountBox(
                             account = state.targetAccount,
+                            enabled = state.bankDraftId == null,
                             focusManager = focusManager,
                             onEvent = { onEvent(AddEditTransactionEvent.OpenTargetAccountPopup) },
                         )
