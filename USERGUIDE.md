@@ -103,7 +103,9 @@ To update suggestions for pending drafts whose notifications are still active, t
 
 To stop importing, turn off the switch. To revoke system access, use **Manage notification access**.
 
-If your bank sends SMS and Android hides their text in notifications, turn on **Import SMS** and allow SMS access. Only messages received after that are imported. The same channels and rules apply. With both options on, one message still creates a single draft.
+**Important** – Starting with Android 15, the system may hide the text of a notification from other apps if it detects a one-time password (OTP). Android can mistake a store number for an OTP. When the text is hidden, WhereIsMyMoney can’t create a draft from that notification.
+
+If your bank sends SMS and Android hides their text in notifications, turn on **Import SMS** and allow SMS access. Only messages received after that are imported. The same channels and rules apply. With both options on, one message still creates a single draft. For some SMS messages containing one-time passwords, Android may delay other apps’ access to the message by **3 hours**.
 
 Under **Check a message**, paste the text of one notification or SMS and tap **Create draft**. If the text matches a channel pattern, the new draft appears in **Drafts**. This works even when automatic import is off.
 
