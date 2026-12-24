@@ -103,7 +103,9 @@ Para actualizar las sugerencias de los borradores cuyas notificaciones siguen ac
 
 Desactiva el interruptor para detener la importación. Para revocar el permiso de Android, toca **Gestionar el acceso a notificaciones**.
 
-Si tu banco envía SMS y Android oculta su texto en las notificaciones, activa **Importar SMS** y permite el acceso a los SMS. Solo se importan los mensajes recibidos a partir de ese momento. Se aplican los mismos canales y reglas. Con ambas opciones activadas, cada mensaje crea un solo borrador.
+**Importante**. A partir de Android 15, el sistema puede ocultar a otras aplicaciones el texto de una notificación si detecta una contraseña de un solo uso (OTP). A veces confunde el número de una tienda con una OTP. En ese caso, WhereIsMyMoney no puede crear un borrador a partir de la notificación.
+
+Si tu banco envía SMS y Android oculta su texto en las notificaciones, activa **Importar SMS** y permite el acceso a los SMS. Solo se importan los mensajes recibidos a partir de ese momento. Se aplican los mismos canales y reglas. Con ambas opciones activadas, cada mensaje crea un solo borrador. En el caso de algunos SMS con contraseñas de un solo uso, Android puede retrasar **3 horas** el acceso de otras aplicaciones al mensaje.
 
 En **Comprobar mensaje**, pega el texto de una notificación o de un SMS y toca **Crear borrador**. Si el texto coincide con el patrón de un canal, el nuevo borrador aparecerá en **Borradores**. Puedes hacerlo aunque la importación automática esté desactivada.
 

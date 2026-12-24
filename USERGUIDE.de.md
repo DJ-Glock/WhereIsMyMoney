@@ -99,7 +99,9 @@ Tippe in **Entwürfe** auf das Aktualisierungssymbol, um Vorschläge für Entwü
 
 Schalte den Import aus, um ihn zu stoppen. Unter **Benachrichtigungszugriff verwalten** kannst du den Zugriff in Android widerrufen.
 
-Wenn deine Bank SMS sendet und Android deren Text in Benachrichtigungen ausblendet, aktiviere **SMS importieren** und erlaube den SMS-Zugriff. Importiert werden nur Nachrichten, die danach eingehen. Es gelten dieselben Kanäle und Regeln. Sind beide Optionen aktiv, entsteht pro Nachricht trotzdem nur ein Entwurf.
+**Wichtig** – Ab Android 15 kann das System den Text einer Benachrichtigung vor anderen Apps verbergen, wenn es darin ein Einmalpasswort (OTP) erkennt. Manchmal hält Android auch eine Filialnummer für ein OTP. Dann kann WhereIsMyMoney aus dieser Benachrichtigung keinen Entwurf erstellen.
+
+Wenn deine Bank SMS sendet und Android deren Text in Benachrichtigungen ausblendet, aktiviere **SMS importieren** und erlaube den SMS-Zugriff. Importiert werden nur Nachrichten, die danach eingehen. Es gelten dieselben Kanäle und Regeln. Sind beide Optionen aktiv, entsteht pro Nachricht trotzdem nur ein Entwurf. Bei bestimmten SMS mit Einmalpasswörtern kann Android den Zugriff anderer Apps auf die Nachricht um **3 Stunden** verzögern.
 
 Unter **Nachricht prüfen** kannst du den Text einer Mitteilung oder SMS einfügen und auf **Entwurf erstellen** tippen. Passt der Text zu einem Kanalmuster, findest du den neuen Entwurf unter **Entwürfe**. Das funktioniert auch, wenn der automatische Import ausgeschaltet ist.
 
