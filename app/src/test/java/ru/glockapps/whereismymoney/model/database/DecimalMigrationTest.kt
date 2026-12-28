@@ -226,9 +226,10 @@ class DecimalMigrationTest {
             .build()
         try {
             val db = room.openHelper.writableDatabase
-            db.query("SELECT DEFAULT_CURRENCY_CODE FROM SETTINGS WHERE ID = 1").use {
+            db.query("SELECT DEFAULT_CURRENCY_CODE, LOAD_FX_RATES FROM SETTINGS WHERE ID = 1").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("USD", it.getString(0))
+                assertEquals(1, it.getInt(1))
             }
             db.query("SELECT * FROM NOTIFICATION_CHANNEL").use { assertFalse(it.moveToFirst()) }
             db.query("SELECT * FROM BANK_NOTIFICATION").use { assertFalse(it.moveToFirst()) }
@@ -293,7 +294,7 @@ class DecimalMigrationTest {
             .build()
         try {
             val database = room.openHelper.writableDatabase
-            assertEquals(21, database.version)
+            assertEquals(22, database.version)
             database.query("SELECT TYPE, BALANCE FROM ACCOUNT ORDER BY ID").use { cursor ->
                 for ((type, balance) in listOf("CURRENT" to "-12.34", "CREDIT" to "20", "CURRENT" to "30")) {
                     assertTrue(cursor.moveToNext())

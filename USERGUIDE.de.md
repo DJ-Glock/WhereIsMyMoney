@@ -77,7 +77,9 @@ Tippe auf eine Kategorie in der Liste, um sie im Diagramm hervorzuheben. Der Pfe
 
 ### Wechselkurse
 
-Beim Start prüft die App, ob die Wechselkurse des Vortags für die Standardwährung vorliegen. Bei Bedarf ruft sie die Kurse über die Frankfurter API ab. Wenn ein Kurs fehlt oder du einen eigenen festlegen möchtest, tippe unter **Manuelle Wechselkurse** auf **Kurs hinzufügen**. Wähle die Währungen in **CCY1** und **CCY2** aus. Gib im Feld **Kurs** an, wie viele Einheiten der zweiten Währung einer Einheit der ersten entsprechen. Die App fügt den Gegenkurs automatisch hinzu. Manuelle Kurse haben Vorrang vor heruntergeladenen Kursen.
+Öffne **Einstellungen** → **Wechselkurse**. Die Option **Über die API laden** ist standardmäßig aktiviert. Wenn du die App öffnest oder zu ihr zurückkehrst, lädt sie fehlende Kurse des Vortags von Frankfurter herunter. Deaktiviere die Option, um alle Kursabfragen zu unterbinden, auch beim Ändern der Standardwährung.
+
+Wenn ein Kurs fehlt oder du einen eigenen festlegen möchtest, tippe unter **Manuelle Wechselkurse** auf **Kurs hinzufügen**. Wähle die Währungen in **CCY1** und **CCY2** aus. Gib im Feld **Kurs** an, wie viele Einheiten der zweiten Währung einer Einheit der ersten entsprechen. Die App fügt den Gegenkurs automatisch hinzu. Manuelle Kurse haben Vorrang vor heruntergeladenen Kursen.
 
 ### Bankbenachrichtigungen
 

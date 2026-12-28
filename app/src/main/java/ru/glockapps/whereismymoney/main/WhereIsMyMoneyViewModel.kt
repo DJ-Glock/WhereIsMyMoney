@@ -113,14 +113,17 @@ open class WhereIsMyMoneyViewModel @Inject constructor(private val appDatabase: 
     }
 
     internal suspend fun getLatestFxRates(api: FxRatesApi? = null) {
-        val base = settingsDao.selectSettingsOnce().defaultCurrency
+        val settings = settingsDao.selectSettingsOnce()
+        if (!settings.loadFxRates) return
+        val base = settings.defaultCurrency
         val date = LocalDate.now().minusDays(1)
         if (fxRateDao.hasRates(date, base)) return
 
         val rates = downloadFxRates(date, base, api ?: fxRatesApi)
         appDatabase.withTransaction {
-            // A currency change or another refresh may have finished while the request was in flight.
-            if (settingsDao.selectSettingsOnce().defaultCurrency != base || fxRateDao.hasRates(date, base)) {
+            // The user may have disabled downloads or changed currency while the request was in flight.
+            val current = settingsDao.selectSettingsOnce()
+            if (!current.loadFxRates || current.defaultCurrency != base || fxRateDao.hasRates(date, base)) {
                 return@withTransaction
             }
             fxRateDao.deleteForDate(date)

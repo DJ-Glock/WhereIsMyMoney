@@ -25,6 +25,7 @@ import ru.glockapps.whereismymoney.screens.documentation.CreditsScreen
 import ru.glockapps.whereismymoney.screens.documentation.HelpScreen
 import ru.glockapps.whereismymoney.screens.drafts.DraftsScreen
 import ru.glockapps.whereismymoney.screens.scheduled.ScheduledScreen
+import ru.glockapps.whereismymoney.screens.settings.FxRatesScreen
 import ru.glockapps.whereismymoney.screens.settings.SettingsScreen
 import ru.glockapps.whereismymoney.screens.settings.holidays.HolidayCalendarScreen
 import ru.glockapps.whereismymoney.screens.settings.notifications.NotificationImportScreen
@@ -154,9 +155,14 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
             SettingsScreen(
                 roomBackup = roomBackup,
                 appContext = appContext,
+                onFxRates = { navController.navigateOnce(RoutingNames.FxRatesScreen) },
                 onHolidayCalendar = { navController.navigateOnce(RoutingNames.HolidayCalendarScreen) },
                 onNotificationImport = { navController.navigateOnce(RoutingNames.NotificationImportScreen) },
             )
+        }
+
+        composable<RoutingNames.FxRatesScreen> {
+            FxRatesScreen()
         }
 
         composable<RoutingNames.NotificationImportScreen> {

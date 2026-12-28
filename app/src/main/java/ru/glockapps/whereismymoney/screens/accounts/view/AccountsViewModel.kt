@@ -148,8 +148,7 @@ class AccountsViewModel @Inject constructor(appDatabase: AppDatabase) : WhereIsM
                 val showingArchived = state.value.showingArchived.not()
                 _state.update { it.copy(showingArchived = showingArchived) }
 
-                val settings = state.value.settings.copy(showArchived = showingArchived)
-                launchCatching { settingsDao.update(settings) }
+                launchCatching { settingsDao.updateShowArchivedAccounts(showingArchived) }
             }
 
             is AccountEvent.SwipeReveal -> {

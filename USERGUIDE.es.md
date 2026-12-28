@@ -81,7 +81,9 @@ Abre **Más** → **Ajustes**. **Moneda predeterminada** define la moneda que se
 
 ### Tipos de cambio
 
-Al abrir la aplicación o volver a ella, WhereIsMyMoney comprueba si hay tipos de cambio del día anterior para tu moneda predeterminada. Si no hay ninguno, los solicita a la API de Frankfurter. Para definir tu propio tipo de cambio, toca **Añadir tipo de cambio** en **Tipos de cambio manuales**. Elige las monedas en **CCY1** y **CCY2**. En **Tipo de cambio**, introduce cuántas unidades de la segunda moneda equivalen a una unidad de la primera. La aplicación añade automáticamente el tipo de cambio inverso. Los tipos de cambio manuales tienen prioridad sobre los descargados.
+Abre **Ajustes** → **Tipos de cambio**. La opción **Descargar de la API** está activada de forma predeterminada. Al abrir la aplicación o volver a ella, se descargan de Frankfurter los tipos de cambio del día anterior que falten. Desactiva la opción para evitar todas las consultas de tipos de cambio, incluso al cambiar la moneda predeterminada.
+
+Para definir tu propio tipo de cambio, toca **Añadir tipo de cambio** en **Tipos de cambio manuales**. Elige las monedas en **CCY1** y **CCY2**. En **Tipo de cambio**, introduce cuántas unidades de la segunda moneda equivalen a una unidad de la primera. La aplicación añade automáticamente el tipo de cambio inverso. Los tipos de cambio manuales tienen prioridad sobre los descargados.
 
 ### Notificaciones bancarias
 

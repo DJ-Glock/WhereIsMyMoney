@@ -284,6 +284,10 @@
     <string name="settings_fx_rates_updated">Курси валют оновлено</string>
     <string name="settings_fx_rates_failed">Не вдалося завантажити курси валют. Основну валюту не змінено.</string>
     <string name="settings_fx_rates_overrides_used">Не вдалося завантажити курси валют. Використано власні курси.</string>
+    <string name="fx_rates">Курси валют</string>
+    <string name="load_fx_rates">Завантажувати з API</string>
+    <string name="load_fx_rates_hint">Щодня завантажувати курси валют з API через інтернет.</string>
+    <string name="settings_fx_manual_rates_required">Щоб змінити основну валюту, додайте власні курси для валют рахунків.</string>
     <string name="settings_fx_overrides_title">Власні курси валют</string>
     <string name="settings_fx_overrides_hint">Курс показує, скільки одиниць CCY2 дорівнює одній одиниці CCY1. Зворотний курс додається автоматично. Власні курси мають перевагу над завантаженими.</string>
     <string name="settings_fx_override_rate">Курс</string>

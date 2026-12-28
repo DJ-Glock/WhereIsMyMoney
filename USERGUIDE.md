@@ -81,7 +81,9 @@ Open **More** → **Settings**. **Default currency** sets the currency used for 
 
 ### Exchange rates
 
-When the app opens, it checks for the previous day’s exchange rates against your default currency and downloads any missing rates from the Frankfurter API. To set your own rate, tap **Add rate** under **Manual exchange rates**. Choose the currencies in **CCY1** and **CCY2**. In **Rate**, enter how many units of the second currency equal one unit of the first. The app adds the inverse rate automatically. Manual rates take precedence over downloaded rates.
+Open **Settings** → **Exchange rates**. **Download from API** is on by default. When you open or return to the app, it fetches the previous day’s rates from Frankfurter if they are missing. Turn this option off to stop all exchange rate requests, including when you change the default currency.
+
+To set your own rate, tap **Add rate** under **Manual exchange rates**. Choose the currencies in **CCY1** and **CCY2**. In **Rate**, enter how many units of the second currency equal one unit of the first. The app adds the inverse rate automatically. Manual rates take precedence over downloaded rates.
 
 ### Bank notifications
 

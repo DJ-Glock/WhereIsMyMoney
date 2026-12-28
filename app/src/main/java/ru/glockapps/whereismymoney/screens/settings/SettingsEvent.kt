@@ -10,6 +10,7 @@ sealed interface SettingsEvent {
     data class BackupDatabase(val roomBackup: RoomBackup, val appContext: Context) : SettingsEvent
     data class RestoreDatabase(val roomBackup: RoomBackup, val appContext: Context) : SettingsEvent
 
+    data class SetLoadFxRates(val enabled: Boolean) : SettingsEvent
     data object AddFxRateOverride : SettingsEvent
     data class EditFxRateOverride(val override: FxRateOverride, val rateOnly: Boolean = false) : SettingsEvent
     data class SetFxRateOverrideBase(val currency: Currency) : SettingsEvent
