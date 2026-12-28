@@ -6,7 +6,6 @@ WhereIsMyMoney uses the following direct runtime dependencies. Each project reta
 
 - [AndroidX](https://android.googlesource.com/platform/frameworks/support/) including Compose, Material 3, Activity, AppCompat, Core, Lifecycle, Navigation, Hilt integration, and Room
 - [Dagger and Hilt](https://github.com/google/dagger)
-- [Accompanist Permissions](https://github.com/google/accompanist)
 - [Kotlin](https://github.com/JetBrains/kotlin), [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines), and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization)
 - [Ktor](https://github.com/ktorio/ktor) including the CIO client engine
 - [ColorPicker Compose](https://github.com/skydoves/colorpicker-compose)
