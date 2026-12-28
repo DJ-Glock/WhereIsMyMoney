@@ -6,6 +6,8 @@ Mit WhereIsMyMoney für Android kannst du deine Finanzen in mehreren Währungen 
 
 Die App funktioniert offline und speichert deine Finanzdaten auf deinem Gerät. Du kannst die Datenbank manuell sichern und wiederherstellen. Eine Synchronisierung zwischen Geräten ist nicht vorgesehen.
 
+[Datenschutz](PRIVACY.de.MD)
+
 Die Finanz-Apps CoinKeeper, MoneyWiz und 1Money haben mich zu WhereIsMyMoney inspiriert.
 
 Ziel des Projekts ist es, eine kostenlose Open-Source-Alternative für die Verwaltung der eigenen Finanzen anzubieten.
