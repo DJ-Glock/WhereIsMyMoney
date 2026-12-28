@@ -11,3 +11,10 @@
 local.properties
 *.dia.autosave
 /app/release/
+
+# Local release signing
+/signing.local.psd1
+*.jks
+*.keystore
+*.p12
+WhereIsMyMoney-*.apk
