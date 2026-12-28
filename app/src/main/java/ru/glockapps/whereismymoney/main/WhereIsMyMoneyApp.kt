@@ -1,6 +1,5 @@
 package ru.glockapps.whereismymoney.main
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
@@ -39,9 +38,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -51,14 +50,8 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import com.google.accompanist.permissions.ExperimentalPermissionsApi
-import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
-import com.google.accompanist.permissions.shouldShowRationale
 import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import kotlinx.coroutines.CoroutineScope
-import ru.glockapps.whereismymoney.common.composable.PermissionDialog
-import ru.glockapps.whereismymoney.common.composable.RationaleDialog
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.theme.Gold
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
@@ -162,7 +155,6 @@ fun whereIsMyMoneyApp(
     }
 
     WhereIsMyMoneyTheme {
-        RequestNotificationPermissionDialog()
         Surface {
             Scaffold(
                 snackbarHost = {
@@ -390,28 +382,6 @@ fun rememberAppState(
     coroutineScope: CoroutineScope = rememberCoroutineScope(),
 ) = remember(navController, snackbarManager, resources, coroutineScope) {
     WhereIsMyMoneyState(navController, snackbarHostState, snackbarManager, resources, coroutineScope)
-}
-
-@OptIn(ExperimentalPermissionsApi::class)
-@Composable
-fun RequestNotificationPermissionDialog() {
-    val notificationsPermissionState = rememberPermissionState(permission = Manifest.permission.POST_NOTIFICATIONS)
-    if (!notificationsPermissionState.status.isGranted) {
-        if (notificationsPermissionState.status.shouldShowRationale) {
-            RationaleDialog()
-        } else {
-            PermissionDialog { notificationsPermissionState.launchPermissionRequest() }
-        }
-    }
-
-    val internetPermissionState = rememberPermissionState(permission = Manifest.permission.INTERNET)
-    if (!internetPermissionState.status.isGranted) {
-        if (!internetPermissionState.status.shouldShowRationale) {
-            RationaleDialog()
-        } else {
-            PermissionDialog { internetPermissionState.launchPermissionRequest() }
-        }
-    }
 }
 
 @Composable
