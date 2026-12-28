@@ -1,0 +1,19 @@
+# Keep source files, resources and documentation identical across platforms.
+* text=auto eol=lf
+
+# Launchers and scripts
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Archives, images and compressed Dia diagrams
+*.jar binary -eol
+*.aar binary -eol
+*.zip binary -eol
+*.png binary -eol
+*.jpg binary -eol
+*.jpeg binary -eol
+*.webp binary -eol
+*.dia binary -eol
+*.dia~ binary -eol
