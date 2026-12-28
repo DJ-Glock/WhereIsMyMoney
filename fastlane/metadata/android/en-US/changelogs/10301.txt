@@ -1,0 +1,1 @@
+Prepared the documentation and release for F-Droid.
