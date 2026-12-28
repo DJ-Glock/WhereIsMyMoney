@@ -201,8 +201,8 @@ private fun NotificationImportContent(
                     }
                 }
             }
-            notificationRules(rules, onRuleEvent)
             item(key = "message-check") { MessageCheck(state.message, onEvent) }
+            notificationRules(rules, onRuleEvent)
         }
     }
     ChannelDialog(state, onEvent)
