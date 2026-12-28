@@ -6,6 +6,8 @@ WhereIsMyMoney es una aplicación para Android que te ayuda a llevar tus finanza
 
 La aplicación funciona sin conexión y guarda tus datos financieros en tu dispositivo. Puedes crear copias de seguridad y restaurar los datos manualmente. La aplicación no sincroniza datos entre dispositivos.
 
+[Privacidad](PRIVACY.es.MD)
+
 WhereIsMyMoney se inspiró en aplicaciones de finanzas personales como CoinKeeper, MoneyWiz y 1Money.
 
 El objetivo de este proyecto es ofrecer una alternativa gratuita y de código abierto para gestionar las finanzas personales.

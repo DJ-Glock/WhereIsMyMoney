@@ -6,6 +6,8 @@ WhereIsMyMoney is an Android app for tracking personal finances across multiple 
 
 The app works offline and stores your financial data on your device. You can back up and import data manually. The app does not sync data between devices.
 
+[Privacy](PRIVACY.MD)
+
 WhereIsMyMoney was inspired by personal finance applications such as CoinKeeper, MoneyWiz and 1Money.
 
 The goal of this project is to provide a free and open-source alternative for managing personal finances.
