@@ -275,6 +275,10 @@
     <string name="settings_fx_rates_updated">Wechselkurse aktualisiert</string>
     <string name="settings_fx_rates_failed">Wechselkurse konnten nicht geladen werden. Die Standardwährung bleibt unverändert.</string>
     <string name="settings_fx_rates_overrides_used">Wechselkurse konnten nicht geladen werden. Die manuellen Kurse werden verwendet.</string>
+    <string name="fx_rates">Wechselkurse</string>
+    <string name="load_fx_rates">Über die API laden</string>
+    <string name="load_fx_rates_hint">Wechselkurse täglich über die API aus dem Internet laden.</string>
+    <string name="settings_fx_manual_rates_required">Gib zuerst manuelle Kurse für die Kontowährungen ein, um die Standardwährung zu ändern.</string>
     <string name="settings_fx_overrides_title">Manuelle Wechselkurse</string>
     <string name="settings_fx_overrides_hint">Der Kurs gibt an, wie viele Einheiten von CCY2 einer Einheit von CCY1 entsprechen. Der Kehrwert wird automatisch als Gegenkurs hinzugefügt. Manuelle Kurse haben Vorrang vor heruntergeladenen Kursen.</string>
     <string name="settings_fx_override_rate">Kurs</string>

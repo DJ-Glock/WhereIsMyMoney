@@ -275,6 +275,10 @@
     <string name="settings_fx_rates_updated">Exchange rates updated</string>
     <string name="settings_fx_rates_failed">Couldn\'t load exchange rates, default currency wasn\'t changed</string>
     <string name="settings_fx_rates_overrides_used">Couldn\'t load exchange rates, manual rates are used</string>
+    <string name="fx_rates">Exchange rates</string>
+    <string name="load_fx_rates">Download from API</string>
+    <string name="load_fx_rates_hint">Download exchange rates daily from the API over the internet.</string>
+    <string name="settings_fx_manual_rates_required">Add manual rates for the account currencies before changing the default currency.</string>
     <string name="settings_fx_overrides_title">Manual exchange rates</string>
     <string name="settings_fx_overrides_hint">Rate: how many units of CCY2 one unit of CCY1 costs. The inverse rate is added automatically. Manual rates are used instead of downloaded ones.</string>
     <string name="settings_fx_override_currency_1" translatable="false">CCY1</string>

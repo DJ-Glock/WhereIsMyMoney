@@ -279,6 +279,10 @@
     <string name="settings_fx_rates_updated">Tipos de cambio actualizados</string>
     <string name="settings_fx_rates_failed">No se pudieron cargar los tipos de cambio. Se conserva la moneda predeterminada.</string>
     <string name="settings_fx_rates_overrides_used">No se pudieron cargar los tipos de cambio. Se usarán los tipos de cambio manuales.</string>
+    <string name="fx_rates">Tipos de cambio</string>
+    <string name="load_fx_rates">Descargar de la API</string>
+    <string name="load_fx_rates_hint">Descargar a diario los tipos de cambio de la API por internet.</string>
+    <string name="settings_fx_manual_rates_required">Añade tipos de cambio manuales para las monedas de tus cuentas antes de cambiar la moneda predeterminada.</string>
     <string name="settings_fx_overrides_title">Tipos de cambio manuales</string>
     <string name="settings_fx_overrides_hint">Indica a cuántas unidades de CCY2 equivale una unidad de CCY1. El tipo de cambio inverso se añade automáticamente. Los tipos de cambio manuales tienen prioridad.</string>
     <string name="settings_fx_override_rate">Tipo de cambio</string>

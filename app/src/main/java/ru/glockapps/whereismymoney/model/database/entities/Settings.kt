@@ -21,4 +21,6 @@ data class Settings(
     val scheduledViewMode: ScheduledViewMode = ScheduledViewMode.LIST,
     @ColumnInfo("HIDE_PAST_HOLIDAYS", defaultValue = "1")
     val hidePastHolidays: Boolean = true,
+    @ColumnInfo("LOAD_FX_RATES", defaultValue = "1")
+    val loadFxRates: Boolean = true,
 )

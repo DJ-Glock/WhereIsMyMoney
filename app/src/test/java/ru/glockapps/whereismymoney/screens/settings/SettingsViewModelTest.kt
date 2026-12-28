@@ -78,6 +78,59 @@ class SettingsViewModelTest : DatabaseTest() {
         }
     }
 
+    @Test
+    fun `daily rates default to enabled and the persisted switch gates both API entry points`() = dbTest {
+        var requests = 0
+        val api = object : FxRatesApi {
+            override suspend fun getRates(date: LocalDate, baseCcySymbol: String): Map<String, BigDecimal> {
+                requests++
+                return mapOf("EUR" to BigDecimal("0.8"))
+            }
+        }
+        insertAccount(id = 1, currency = eur)
+        createViewModel(api)
+        assertTrue(db.settingsDao().selectSettingsOnce().loadFxRates)
+
+        send(SettingsEvent.SetLoadFxRates(false))
+        advanceUntilIdle()
+        assertEquals(false, viewModel.state.value.settings.loadFxRates)
+        val otherScreen = SettingsViewModel(db, api)
+        otherScreen.getLatestFxRates(api)
+        otherScreen.onEvent(SettingsEvent.SetDefaultCurrency(usd))
+        advanceUntilIdle()
+        assertEquals(0, requests)
+        assertEquals("EUR", defaultCurrencyCode())
+        assertEquals(AppText.settings_fx_manual_rates_required, lastSnackbarResource())
+
+        addOverride(eur, usd, "1.1")
+        otherScreen.onEvent(SettingsEvent.SetDefaultCurrency(usd))
+        advanceUntilIdle()
+        assertEquals("USD", defaultCurrencyCode())
+        assertEquals(0, requests)
+        assertEquals(false, db.settingsDao().selectSettingsOnce().loadFxRates)
+
+        send(SettingsEvent.SetLoadFxRates(true))
+        advanceUntilIdle()
+        otherScreen.getLatestFxRates(api)
+        otherScreen.getLatestFxRates(api)
+        assertEquals(1, requests)
+        assertDecimalsEqual(BigDecimal("1.1"), override(eur, usd).rate)
+    }
+
+    @Test
+    fun `turning off downloads discards an in-flight daily response`() = dbTest {
+        createViewModel()
+        val api = DelayedRates(mapOf("USD" to BigDecimal("1.25")))
+        val refresh = launch { viewModel.getLatestFxRates(api) }
+        api.started.await()
+        send(SettingsEvent.SetLoadFxRates(false))
+        advanceUntilIdle()
+        api.resume.complete(Unit)
+        refresh.join()
+
+        assertTrue(db.fxRateDao().getFxRatesForDate(LocalDate.now().minusDays(1)).isEmpty())
+    }
+
     // region Default currency
 
     @Test

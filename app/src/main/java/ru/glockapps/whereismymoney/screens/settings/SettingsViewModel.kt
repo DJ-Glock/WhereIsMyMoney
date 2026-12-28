@@ -59,7 +59,16 @@ class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase
             is SettingsEvent.SetDefaultCurrency -> {
                 defaultCurrencyJob?.cancel()
                 defaultCurrencyJob = launchCatching {
-                    if (settingsDao.selectSettingsOnce().defaultCurrency == event.currency) return@launchCatching
+                    val current = settingsDao.selectSettingsOnce()
+                    if (current.defaultCurrency == event.currency) return@launchCatching
+                    if (!current.loadFxRates) {
+                        if (overridesCoverAccounts(event.currency, allowNoConversion = true)) {
+                            settingsDao.updateDefaultCurrency(event.currency)
+                        } else {
+                            SnackbarManager.showMessage(AppText.settings_fx_manual_rates_required)
+                        }
+                        return@launchCatching
+                    }
 
                     val date = LocalDate.now().minusDays(1)
                     val rates = try {
@@ -75,24 +84,21 @@ class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase
                         return@launchCatching
                     }
 
-                    appDatabase.withTransaction {
+                    val changed = appDatabase.withTransaction {
+                        if (!settingsDao.selectSettingsOnce().loadFxRates) return@withTransaction false
                         if (rates != null) {
                             val dao = appDatabase.fxRateDao()
                             dao.deleteForDate(date)
                             dao.insert(rates)
                         }
-                        val settings = settingsDao.selectSettingsOnce()
-                        settingsDao.update(settings.copy(defaultCurrency = event.currency))
+                        settingsDao.updateDefaultCurrency(event.currency)
+                        true
                     }
-                    SnackbarManager.showMessage(
-                        if (rates ==
-                            null
-                        ) {
-                            AppText.settings_fx_rates_overrides_used
-                        } else {
-                            AppText.settings_fx_rates_updated
-                        },
-                    )
+                    if (changed) {
+                        SnackbarManager.showMessage(
+                            if (rates == null) AppText.settings_fx_rates_overrides_used else AppText.settings_fx_rates_updated,
+                        )
+                    }
                 }
             }
 
@@ -130,6 +136,8 @@ class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase
                     }
                 }.restore()
             }
+
+            is SettingsEvent.SetLoadFxRates -> launchCatching { settingsDao.updateLoadFxRates(event.enabled) }
 
             SettingsEvent.AddFxRateOverride -> {
                 val targetCcy = state.value.settings.defaultCurrency
@@ -227,13 +235,14 @@ class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase
     }
 
     /** Every account currency has a manual rate to [currency], so totals don't need downloaded rates */
-    private suspend fun overridesCoverAccounts(currency: Currency): Boolean {
+    private suspend fun overridesCoverAccounts(currency: Currency, allowNoConversion: Boolean = false): Boolean {
         val overrides = fxRateOverrideDao.selectAllOnce()
         val requiredCurrencies = appDatabase.accountDao().selectAllAccounts().first()
             .map { it.currency }
             .filter { it != currency }
             .distinct()
-        return requiredCurrencies.isNotEmpty() && requiredCurrencies.all { accountCcy ->
+        if (requiredCurrencies.isEmpty()) return allowNoConversion
+        return requiredCurrencies.all { accountCcy ->
             overrides.any { it.baseCcy == accountCcy && it.targetCcy == currency && it.rate.isPositive() }
         }
     }

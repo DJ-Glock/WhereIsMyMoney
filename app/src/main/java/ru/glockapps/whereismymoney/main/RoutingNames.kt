@@ -58,6 +58,9 @@ sealed class RoutingNames {
     data object CreditsScreen : RoutingNames()
 
     @Serializable
+    data object FxRatesScreen : RoutingNames()
+
+    @Serializable
     object HolidayCalendarScreen : RoutingNames()
 
     @Serializable
