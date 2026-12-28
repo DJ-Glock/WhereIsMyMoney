@@ -2,7 +2,6 @@ package ru.glockapps.whereismymoney.model.database
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
-import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
@@ -13,11 +12,22 @@ import org.junit.runner.RunWith
 import org.junit.Test
 import org.robolectric.RobolectricTestRunner
 import ru.glockapps.whereismymoney.model.database.entities.BankChannel
-import ru.glockapps.whereismymoney.model.database.entities.NotificationImportSettings
+import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class DecimalMigrationTest {
+    private fun openDatabase(context: Context, name: String) =
+        DatabaseService.databaseBuilder(context, name).allowMainThreadQueries().build()
+
+    private fun assertImportDisabled(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+        db.query("SELECT IMPORT_NOTIFICATIONS, IMPORT_SMS FROM SETTINGS WHERE ID = 1").use {
+            assertTrue(it.moveToFirst())
+            assertEquals(0, it.getInt(0))
+            assertEquals(0, it.getInt(1))
+        }
+    }
+
     private fun createSchema(db: SQLiteDatabase, version: Int) {
         val schema = File("schemas/${AppDatabase::class.java.name}/$version.json")
         val tables = JSONObject(schema.readText()).getJSONObject("database").getJSONArray("entities")
@@ -29,6 +39,38 @@ class DecimalMigrationTest {
             for (j in 0 until indices.length()) create(indices.getJSONObject(j).getString("createSql"))
         }
         db.version = version
+    }
+
+    @Test
+    fun `v22 moves each import flag independently and preserves other preferences`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "import-settings-migration-test.db"
+        for (flags in listOf(null, 0 to 0, 0 to 1, 1 to 0, 1 to 1)) {
+            context.openOrCreateDatabase(name, Context.MODE_PRIVATE, null).use { db ->
+                createSchema(db, 22)
+                db.execSQL("INSERT INTO SETTINGS (ID, DEFAULT_CURRENCY_CODE, LOAD_FX_RATES) VALUES (1, 'USD', 0)")
+                if (flags != null) {
+                    db.execSQL(
+                        "INSERT INTO NOTIFICATION_IMPORT (ID, ENABLED, SMS_ENABLED) VALUES (1, ?, ?)",
+                        arrayOf(flags.first, flags.second),
+                    )
+                }
+            }
+            val room = openDatabase(context, name)
+            try {
+                val settings = room.settingsDao().selectSettingsOnce()
+                assertEquals(flags?.first == 1, settings.importNotifications)
+                assertEquals(flags?.second == 1, settings.importSms)
+                assertEquals("USD", settings.defaultCurrency.currencyCode)
+                assertFalse(settings.loadFxRates)
+                room.openHelper.writableDatabase.query(
+                    "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'NOTIFICATION_IMPORT'",
+                ).use { assertFalse(it.moveToFirst()) }
+            } finally {
+                room.close()
+                context.deleteDatabase(name)
+            }
+        }
     }
 
     @Test
@@ -50,7 +92,7 @@ class DecimalMigrationTest {
                     "('Other', 'REFUND', 'Refund \$AMOUNT from .*', 1, 2)",
             )
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        val room = openDatabase(context, name)
         try {
             room.openHelper.writableDatabase.query("SELECT NAME, PATTERN FROM NOTIFICATION_CHANNEL ORDER BY PRIORITY").use {
                 assertTrue(it.moveToFirst())
@@ -86,12 +128,12 @@ class DecimalMigrationTest {
                 """.trimIndent(),
             )
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        val room = openDatabase(context, name)
         try {
             val db = room.openHelper.writableDatabase
             db.query("SELECT * FROM NOTIFICATION_RULE").use { assertFalse(it.moveToFirst()) }
             db.query("SELECT * FROM NOTIFICATION_CHANNEL").use { assertFalse(it.moveToFirst()) }
-            db.query("SELECT * FROM NOTIFICATION_IMPORT").use { assertFalse(it.moveToFirst()) }
+            assertImportDisabled(db)
             db.query("SELECT MERCHANT, SUGGESTED_CATEGORY_ID, SUGGESTED_SUBCATEGORY_ID FROM BANK_NOTIFICATION").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("Store", it.getString(0))
@@ -128,11 +170,11 @@ class DecimalMigrationTest {
                     "CURRENCY, MERCHANT, SUGGESTED_CATEGORY_ID) VALUES ('draft', 'bank', 0, 1, 'EXPENSE', '1', 'EUR', 'LEDO', 9)",
             )
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        val room = openDatabase(context, name)
         try {
             val db = room.openHelper.writableDatabase
             db.query("SELECT * FROM NOTIFICATION_CHANNEL").use { assertFalse(it.moveToFirst()) }
-            db.query("SELECT * FROM NOTIFICATION_IMPORT").use { assertFalse(it.moveToFirst()) }
+            assertImportDisabled(db)
             db.query("SELECT * FROM NOTIFICATION_RULE WHERE CATEGORY_ID = 9 AND PATTERN = 'LEDO'").use {
                 assertTrue(it.moveToFirst())
             }
@@ -168,7 +210,7 @@ class DecimalMigrationTest {
             )
             db.execSQL("INSERT INTO NOTIFICATION_IMPORT (ID, ENABLED, SMS_ENABLED) VALUES (1, 1, 1)")
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        val room = openDatabase(context, name)
         try {
             val dao = room.bankNotificationDao()
             val active = dao.activeChannels().single()
@@ -201,11 +243,13 @@ class DecimalMigrationTest {
             db.execSQL("INSERT INTO NOTIFICATION_CHANNEL VALUES (7, 'Card', 'EXPENSE', 'Paid \$AMOUNT EUR', 1, 3)")
             db.execSQL("INSERT INTO NOTIFICATION_IMPORT (ID, ENABLED, SMS_ENABLED) VALUES (1, 1, 1)")
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name).allowMainThreadQueries().build()
+        val room = openDatabase(context, name)
         try {
             val dao = room.bankNotificationDao()
             assertEquals(listOf(BankChannel(7, "Card", pattern = "Paid \$AMOUNT EUR", accountId = 1, priority = 3)), dao.channels())
-            assertEquals(NotificationImportSettings(enabled = true, smsEnabled = true), dao.importSettings())
+            val settings = room.settingsDao().selectSettingsOnce()
+            assertTrue(settings.importNotifications)
+            assertTrue(settings.importSms)
         } finally {
             room.close()
             context.deleteDatabase(name)
@@ -221,9 +265,7 @@ class DecimalMigrationTest {
             createSchema(db, 14)
             db.execSQL("INSERT INTO SETTINGS (ID, DEFAULT_CURRENCY_CODE) VALUES (1, 'USD')")
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .allowMainThreadQueries()
-            .build()
+        val room = openDatabase(context, name)
         try {
             val db = room.openHelper.writableDatabase
             db.query("SELECT DEFAULT_CURRENCY_CODE, LOAD_FX_RATES FROM SETTINGS WHERE ID = 1").use {
@@ -248,10 +290,7 @@ class DecimalMigrationTest {
             db.execSQL("INSERT INTO SETTINGS (ID, SHOW_ARCHIVED_ACCOUNTS) VALUES (1, 1)")
             db.execSQL("INSERT INTO HOLIDAY_CALENDAR (COUNTRY_CODE, DATE) VALUES ('DE', 20000)")
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AccountTypeMigration)
-            .allowMainThreadQueries()
-            .build()
+        val room = openDatabase(context, name)
         try {
             val db = room.openHelper.writableDatabase
             db.execSQL("INSERT INTO HOLIDAY_CALENDAR (COUNTRY_CODE, DATE) VALUES ('DE', 20001)")
@@ -288,13 +327,10 @@ class DecimalMigrationTest {
                 """.trimIndent(),
             )
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AccountTypeMigration)
-            .allowMainThreadQueries()
-            .build()
+        val room = openDatabase(context, name)
         try {
             val database = room.openHelper.writableDatabase
-            assertEquals(22, database.version)
+            assertEquals(23, database.version)
             database.query("SELECT TYPE, BALANCE FROM ACCOUNT ORDER BY ID").use { cursor ->
                 for ((type, balance) in listOf("CURRENT" to "-12.34", "CREDIT" to "20", "CURRENT" to "30")) {
                     assertTrue(cursor.moveToNext())
@@ -330,10 +366,7 @@ class DecimalMigrationTest {
             db.execSQL("INSERT INTO FX_RATE_OVERRIDE VALUES (1,'USD','EUR',0.91234567)")
             db.execSQL("UPDATE sqlite_sequence SET seq=42 WHERE name='TRANSACTIONS'")
         }
-        val room = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(DecimalMigration, UniqueFxRateMigration, AccountTypeMigration)
-            .allowMainThreadQueries()
-            .build()
+        val room = openDatabase(context, name)
         try {
             val db = room.openHelper.writableDatabase
             fun scalar(sql: String) = db.query(sql).use { cursor ->

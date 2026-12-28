@@ -12,6 +12,7 @@ import dagger.hilt.components.SingletonComponent
 import ru.glockapps.whereismymoney.model.database.AccountTypeMigration
 import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.DecimalMigration
+import ru.glockapps.whereismymoney.model.database.ImportSettingsMigration
 import ru.glockapps.whereismymoney.model.database.UniqueFxRateMigration
 import java.io.File
 import javax.inject.Singleton
@@ -24,11 +25,13 @@ object DatabaseService {
 
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): AppDatabase = Room
-        .databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME)
-        .addMigrations(DecimalMigration, UniqueFxRateMigration, AccountTypeMigration)
+    fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
+        databaseBuilder(context, DATABASE_NAME).build()
+
+    internal fun databaseBuilder(context: Context, name: String) = Room
+        .databaseBuilder(context, AppDatabase::class.java, name)
+        .addMigrations(DecimalMigration, UniqueFxRateMigration, AccountTypeMigration, ImportSettingsMigration)
         .addCallback(DefaultRowsCallback)
-        .build()
 
     /** Default rows are created while the database opens, so that the very first query already finds them */
     object DefaultRowsCallback : RoomDatabase.Callback() {

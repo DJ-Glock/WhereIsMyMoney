@@ -12,13 +12,6 @@ import java.math.BigDecimal
 import java.time.LocalDateTime
 import java.util.Currency
 
-@Entity(tableName = "NOTIFICATION_IMPORT")
-data class NotificationImportSettings(
-    @PrimaryKey @ColumnInfo("ID") val id: Int = 1,
-    @ColumnInfo("ENABLED") val enabled: Boolean,
-    @ColumnInfo("SMS_ENABLED", defaultValue = "0") val smsEnabled: Boolean = false,
-)
-
 @Entity(
     tableName = "NOTIFICATION_CHANNEL",
     foreignKeys = [

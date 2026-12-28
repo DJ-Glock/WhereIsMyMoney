@@ -38,8 +38,8 @@ class SmsImportTest : DatabaseTest() {
     private suspend fun importer(notifications: Boolean = true, sms: Boolean = true): BankNotificationImporter {
         insertAccount(1, currency = Currency.getInstance("RUB"))
         assertTrue(dao.saveChannel(BankChannel(name = "Pay", pattern = "*9890 Оплата \$MERCHANT: \$AMOUNT RUB .*", accountId = 1)))
-        dao.setNotificationsEnabled(notifications)
-        dao.setSmsEnabled(sms)
+        db.settingsDao().updateImportNotifications(notifications)
+        db.settingsDao().updateImportSms(sms)
         return BankNotificationImporter(db)
     }
 
@@ -67,12 +67,12 @@ class SmsImportTest : DatabaseTest() {
         assertTrue(pending().isEmpty())
         assertEquals(listOf(DraftImport.ADDED), importer.sms(A, NOW))
         assertEquals("PAY.MTS.RU", pending().single().draft?.merchant)
-        dao.setSmsEnabled(false)
-        dao.setNotificationsEnabled(true)
+        db.settingsDao().updateImportSms(false)
+        db.settingsDao().updateImportNotifications(true)
         assertEquals(listOf(DraftImport.PAUSED), importer.sms(B, NOW))
         importer.receive(sbn(B, NOW))
         assertEquals(2, pending().size)
-        assertEquals(false, dao.importSettings()?.smsEnabled)
+        assertEquals(false, db.settingsDao().selectSettingsOnce().importSms)
     }
 
     @Test
@@ -114,7 +114,7 @@ class SmsImportTest : DatabaseTest() {
         importer.receive(sbn(A, NOW + 500))
         importer.receive(sbn(A, NOW + 11 * MINUTE))
         assertEquals(2, pending().size)
-        dao.setSmsEnabled(false)
+        db.settingsDao().updateImportSms(false)
         importer.receive(sbn(A, NOW + DAY))
         assertEquals(3, pending().size)
     }
@@ -142,7 +142,7 @@ class SmsImportTest : DatabaseTest() {
         val importer = importer(notifications = false)
         importer.sms(A, NOW)
         dao.finish(pending().single().id)
-        dao.setNotificationsEnabled(true)
+        db.settingsDao().updateImportNotifications(true)
         importer.receive(sbn(B, NOW + 8 * DAY, listOf(A to NOW - 1000, B to NOW + 8 * DAY)))
         assertEquals(listOf("YANDEX"), pending().map { it.draft?.merchant })
     }

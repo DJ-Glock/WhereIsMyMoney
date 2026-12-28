@@ -35,7 +35,6 @@ import ru.glockapps.whereismymoney.model.database.entities.Category
 import ru.glockapps.whereismymoney.model.database.entities.FxRate
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
 import ru.glockapps.whereismymoney.model.database.entities.Holiday
-import ru.glockapps.whereismymoney.model.database.entities.NotificationImportSettings
 import ru.glockapps.whereismymoney.model.database.entities.NotificationRule
 import ru.glockapps.whereismymoney.model.database.entities.ScheduledTransaction
 import ru.glockapps.whereismymoney.model.database.entities.Settings
@@ -51,13 +50,12 @@ import ru.glockapps.whereismymoney.model.database.entities.Transaction
         FxRate::class,
         FxRateOverride::class,
         Holiday::class,
-        NotificationImportSettings::class,
         NotificationRule::class,
         Settings::class,
         ScheduledTransaction::class,
         Transaction::class,
     ],
-    version = 22,
+    version = 23,
     autoMigrations = [
         AutoMigration(from = 1, to = 2),
         AutoMigration(from = 2, to = 3),

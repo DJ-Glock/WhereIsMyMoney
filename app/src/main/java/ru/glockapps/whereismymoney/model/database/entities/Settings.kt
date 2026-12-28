@@ -23,4 +23,8 @@ data class Settings(
     val hidePastHolidays: Boolean = true,
     @ColumnInfo("LOAD_FX_RATES", defaultValue = "1")
     val loadFxRates: Boolean = true,
+    @ColumnInfo("IMPORT_NOTIFICATIONS", defaultValue = "0")
+    val importNotifications: Boolean = false,
+    @ColumnInfo("IMPORT_SMS", defaultValue = "0")
+    val importSms: Boolean = false,
 )
