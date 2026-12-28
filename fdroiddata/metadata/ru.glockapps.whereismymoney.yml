@@ -15,7 +15,7 @@ Binaries: https://github.com/DJ-Glock/WhereIsMyMoney/releases/download/v%v/Where
 Builds:
   - versionName: 1.3.1
     versionCode: 10301
-    commit: c39150abe7c9d8a16a089f5d767f3e369dab20ae
+    commit: 6f93cfd9699e4c983a1304f141b3ec36b55a323f
     subdir: app
     gradle:
       - yes
