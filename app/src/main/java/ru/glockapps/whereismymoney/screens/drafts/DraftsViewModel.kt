@@ -12,7 +12,7 @@ import ru.glockapps.whereismymoney.model.database.AppDatabase
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.BankNotification
 import ru.glockapps.whereismymoney.model.database.entities.Category
-import ru.glockapps.whereismymoney.model.database.entities.NotificationImportSettings
+import ru.glockapps.whereismymoney.model.database.entities.Settings
 import ru.glockapps.whereismymoney.model.database.entities.expenseSelection
 import ru.glockapps.whereismymoney.model.database.entities.sortedAccounts
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
@@ -26,7 +26,7 @@ data class DraftsState(
     val pending: List<BankNotification> = emptyList(),
     val accounts: Map<Int, Account> = emptyMap(),
     val scan: NotificationScan? = null,
-    val settings: NotificationImportSettings = NotificationImportSettings(enabled = false),
+    val settings: Settings = Settings(),
     val hasActiveChannel: Boolean = false,
     val categories: Map<Int, Category> = emptyMap(),
 ) {
@@ -47,7 +47,7 @@ data class DraftsState(
     /** Why refresh has nothing to read. SMS arrive without it, but only with the permission and an active channel. */
     @StringRes
     fun pausedHint(smsAccess: Boolean): Int = when {
-        settings.enabled || !settings.smsEnabled -> AppText.drafts_paused
+        settings.importNotifications || !settings.importSms -> AppText.drafts_paused
         !smsAccess -> AppText.sms_access_needed
         !hasActiveChannel -> AppText.sms_no_channel
         else -> AppText.drafts_sms_only
@@ -65,7 +65,7 @@ class DraftsViewModel @Inject constructor(database: AppDatabase, private val sca
         database.accountDao().selectActiveAccountsWithGroups(),
         database.categoryDao().selectAllCategories(),
         scan,
-        combine(dao.observeImport(), dao.observeChannels(), ::Pair),
+        combine(database.settingsDao().selectSettings(), dao.observeChannels(), ::Pair),
     ) { pending, groups, categories, result, (settings, channels) ->
         val accounts = groups.sortedAccounts().associateBy { it.id }
         DraftsState(
@@ -73,7 +73,7 @@ class DraftsViewModel @Inject constructor(database: AppDatabase, private val sca
             accounts = accounts,
             categories = categories.associateBy { it.id },
             scan = result,
-            settings = settings ?: NotificationImportSettings(enabled = false),
+            settings = settings,
             hasActiveChannel = channels.any { it.hasActiveAccounts(accounts.keys) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DraftsState())

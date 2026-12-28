@@ -37,4 +37,10 @@ interface SettingsDao {
 
     @Query("UPDATE SETTINGS SET SHOW_ARCHIVED_ACCOUNTS = :show WHERE ID = 1")
     suspend fun updateShowArchivedAccounts(show: Boolean)
+
+    @Query("UPDATE SETTINGS SET IMPORT_NOTIFICATIONS = :enabled WHERE ID = 1")
+    suspend fun updateImportNotifications(enabled: Boolean)
+
+    @Query("UPDATE SETTINGS SET IMPORT_SMS = :enabled WHERE ID = 1")
+    suspend fun updateImportSms(enabled: Boolean)
 }

@@ -61,7 +61,7 @@ class DraftsViewModelTest : DatabaseTest() {
         fun hint(smsAccess: Boolean = true) = vm.state.value.pausedHint(smsAccess)
         assertEquals(AppText.drafts_paused, hint())
 
-        dao.setSmsEnabled(true)
+        db.settingsDao().updateImportSms(true)
         advanceUntilIdle()
         assertEquals(AppText.sms_no_channel, hint())
         assertEquals(AppText.sms_access_needed, hint(smsAccess = false))
@@ -75,7 +75,7 @@ class DraftsViewModelTest : DatabaseTest() {
         advanceUntilIdle()
         assertEquals(AppText.sms_no_channel, hint())
 
-        dao.setNotificationsEnabled(true)
+        db.settingsDao().updateImportNotifications(true)
         advanceUntilIdle()
         assertEquals(AppText.drafts_paused, hint())
     }

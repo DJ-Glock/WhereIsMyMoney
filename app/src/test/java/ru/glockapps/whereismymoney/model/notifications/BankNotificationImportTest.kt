@@ -17,7 +17,6 @@ import org.junit.Test
 import ru.glockapps.whereismymoney.common.ext.toAmount
 import ru.glockapps.whereismymoney.model.database.entities.BankChannel
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
-import ru.glockapps.whereismymoney.model.database.entities.NotificationImportSettings
 import ru.glockapps.whereismymoney.model.enums.category.CategoryType
 import ru.glockapps.whereismymoney.model.enums.transaction.DecimalSeparator
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
@@ -79,7 +78,7 @@ class BankNotificationImportTest : DatabaseTest() {
                 ),
             ),
         )
-        dao.setImport(NotificationImportSettings(enabled = true))
+        db.settingsDao().updateImportNotifications(true)
     }
 
     private suspend fun pending() = dao.pending().first()
@@ -134,7 +133,9 @@ class BankNotificationImportTest : DatabaseTest() {
         settings.onEvent(NotificationImportEvent.CreateDraft)
         advanceUntilIdle()
         assertEquals(2, pending().size)
-        assertNull(dao.importSettings())
+        val saved = db.settingsDao().selectSettingsOnce()
+        assertFalse(saved.importNotifications)
+        assertFalse(saved.importSms)
         assertTrue(transactions().isEmpty())
         assertDecimalsEqual(BigDecimal("100"), balanceOf(1))
     }
@@ -402,7 +403,7 @@ class BankNotificationImportTest : DatabaseTest() {
         enable()
         val result = importer.scan {
             backgroundScope.launch {
-                dao.setImport(NotificationImportSettings(enabled = false))
+                db.settingsDao().updateImportNotifications(false)
                 importer.connect { error("Import disabled while reconnecting") }
             }
         }
@@ -644,7 +645,7 @@ class BankNotificationImportTest : DatabaseTest() {
         assertFalse(dao.saveChannel(general.copy(name = "bad", pattern = ".*")))
         assertFalse(dao.saveChannel(general.copy(name = "transfer", type = TransactionType.TRANSFER)))
         assertTrue(dao.saveChannel(general.copy(name = "MTS", pattern = "*9890 Оплата PAY.MTS.RU: \$AMOUNTRUB .*", accountId = 2)))
-        dao.setImport(NotificationImportSettings(enabled = true))
+        db.settingsDao().updateImportNotifications(true)
         val importer = BankNotificationImporter(db)
         val text = "*9890 Оплата PAY.MTS.RU:123,45RUB OK"
         importer.receive(notification(text = text))
@@ -665,7 +666,7 @@ class BankNotificationImportTest : DatabaseTest() {
         insertAccount(1)
         assertTrue(dao.saveChannel(paymentChannel.copy(pattern = " Your payment\r\nof € \$AMOUNT\n\nto \$MERCHANT\u200B has been .*\n")))
         assertEquals("Your payment of € \$AMOUNT to \$MERCHANT has been .*", dao.channels().single().pattern)
-        dao.setImport(NotificationImportSettings(enabled = true))
+        db.settingsDao().updateImportNotifications(true)
         BankNotificationImporter(db).receive(notification())
         assertEquals("LEDO", pending().single().draft?.merchant)
     }
@@ -686,7 +687,7 @@ class BankNotificationImportTest : DatabaseTest() {
         assertFalse(dao.saveChannel(transferChannel))
         val target = insertAccount(2)
         assertTrue(dao.saveChannel(transferChannel))
-        dao.setNotificationsEnabled(true)
+        db.settingsDao().updateImportNotifications(true)
         assertEquals(2, dao.activeChannels().single().channel.targetAccountId)
         db.accountDao().update(target.copy(closeTime = LocalDateTime.now()))
         assertTrue(dao.activeChannels().isEmpty())
@@ -708,7 +709,7 @@ class BankNotificationImportTest : DatabaseTest() {
         insertCategory(10)
         db.notificationRuleDao().save(null, "REWE|Savings", 10, null)
         assertTrue(dao.saveChannel(transferChannel))
-        dao.setNotificationsEnabled(true)
+        db.settingsDao().updateImportNotifications(true)
         val importer = BankNotificationImporter(db)
         val event = notification(text = "Sent 30.48 to Savings")
         importer.receive(event)
@@ -749,7 +750,7 @@ class BankNotificationImportTest : DatabaseTest() {
         insertAccount(2, currency = usd)
         db.fxRateOverrideDao().insert(listOf(FxRateOverride(baseCcy = eur, targetCcy = usd, rate = BigDecimal("1.25"))))
         assertTrue(dao.saveChannel(transferChannel))
-        dao.setNotificationsEnabled(true)
+        db.settingsDao().updateImportNotifications(true)
         BankNotificationImporter(db).receive(notification(text = "Sent 10 to Savings"))
         val item = pending().single()
         assertEquals(usd, item.draft?.targetCurrency)
@@ -772,7 +773,7 @@ class BankNotificationImportTest : DatabaseTest() {
         insertAccount(1, balance = BigDecimal("100"))
         val target = insertAccount(2)
         assertTrue(dao.saveChannel(transferChannel))
-        dao.setNotificationsEnabled(true)
+        db.settingsDao().updateImportNotifications(true)
         val importer = BankNotificationImporter(db)
         importer.receive(notification(text = "Sent 12.50 to Savings"))
         val item = pending().single()
@@ -819,7 +820,7 @@ class BankNotificationImportTest : DatabaseTest() {
                 BankChannel(name = "Pay", type = TransactionType.INCOME, pattern = "From \$MERCHANT: \$AMOUNT USD", accountId = 1),
             ),
         )
-        dao.setImport(NotificationImportSettings(enabled = true))
+        db.settingsDao().updateImportNotifications(true)
         BankNotificationImporter(db).receive(notification(text = "From ACME: 100.25 USD", source = "pay.app"))
         val item = pending().single()
         assertNull(item.draft?.suggestedCategoryId)

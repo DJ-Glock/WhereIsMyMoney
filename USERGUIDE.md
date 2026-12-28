@@ -87,6 +87,8 @@ To set your own rate, tap **Add rate** under **Manual exchange rates**. Choose t
 
 ### Bank notifications
 
+Notification import and SMS import are separate settings. Both are off by default. Updating the app preserves each setting.
+
 Under **Settings** → **Bank notifications**, tap **Add channel**. Enter a unique name, choose the transaction type and an active account, and enter a pattern. The account determines the currency. Use the arrows to change the order. The first matching channel wins.
 
 For **Transfer**, select different source and destination accounts. `$AMOUNT` is the amount debited. If the currencies differ, check the rate and the amount credited when reviewing the draft. Transfers do not require a category.

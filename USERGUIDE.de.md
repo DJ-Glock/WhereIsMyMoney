@@ -83,6 +83,8 @@ Wenn ein Kurs fehlt oder du einen eigenen festlegen möchtest, tippe unter **Man
 
 ### Bankbenachrichtigungen
 
+Du kannst den Import von Benachrichtigungen und den SMS-Import unabhängig voneinander aktivieren. Beide sind standardmäßig ausgeschaltet. Beim Aktualisieren der App bleiben beide Einstellungen erhalten.
+
 Tippe unter **Einstellungen** → **Bankbenachrichtigungen** auf **Kanal hinzufügen**. Gib einen eindeutigen Namen und ein Muster ein. Wähle die Buchungsart und ein aktives Konto aus. Das Konto bestimmt die Währung. Der erste passende Kanal gilt. Mit den Pfeilen änderst du die Reihenfolge.
 
 Wähle für **Umbuchung** ein Quellkonto und ein anderes Konto als Ziel. `$AMOUNT` ist der abgebuchte Betrag. Prüfe bei unterschiedlichen Währungen im Entwurf den Wechselkurs und die Gutschrift. Für Umbuchungen brauchst du keine Kategorie.

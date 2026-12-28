@@ -1,0 +1,530 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="2040" height="1300" viewBox="0 0 2040 1300" xml:lang="ru" role="img" aria-labelledby="title description">
+<title id="title">WhereIsMyMoney • Схема базы данных Room 23</title>
+<desc id="description">Последний коммит: 28.12.2026, 99237b9b52b5bb34d6f586124bc13028fdf60313. Сплошные линии идут от внешних ключей к первичным. Пунктиром показаны ссылки на категории без ограничения внешнего ключа.</desc>
+<!-- Source: app/schemas/ru.glockapps.whereismymoney.model.database.AppDatabase/23.json -->
+<rect x="0" y="0" width="2040" height="1300" rx="0" fill="#F3F6FA" stroke="none"/>
+<g id="heading"><title>Схема базы данных</title>
+<rect x="0" y="0" width="2040" height="110" rx="0" fill="#102940" stroke="none"/>
+<rect x="44" y="23" width="64" height="64" rx="15" fill="#20405B" stroke="none"/>
+<g stroke="#7AE0CE" stroke-width="2.7" fill="none"><ellipse cx="76" cy="41" rx="17" ry="6"/><path d="M59 41v27a17 6 0 0 0 34 0V41M59 54a17 6 0 0 0 34 0"/></g>
+<text x="130" y="53" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="bold" fill="#FFFFFF" text-anchor="start">WhereIsMyMoney</text>
+<text x="482" y="52" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="normal" fill="#D6E4F0" text-anchor="start">Схема базы данных</text>
+<path d="M460 28V57" stroke="#61788F" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<text x="132" y="84" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="normal" fill="#B3CBDF" text-anchor="start">Room 23     •     12 таблиц     •     104 поля     •     13 внешних ключей</text>
+<text x="1996" y="42" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="bold" fill="#A9C6DE" text-anchor="end">ПОСЛЕДНИЙ КОММИТ</text>
+<text x="1996" y="81" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="26" font-weight="bold" fill="#FFFFFF" text-anchor="end">28.12.2026  ·  99237b9</text>
+<rect x="44" y="139" width="6" height="23" rx="3" fill="#214F84" stroke="none"/>
+<text x="61" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="bold" fill="#162B42" text-anchor="start">Операции</text>
+<rect x="570" y="139" width="6" height="23" rx="3" fill="#11695F" stroke="none"/>
+<text x="587" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="bold" fill="#162B42" text-anchor="start">Счета и категории</text>
+<rect x="1096" y="139" width="6" height="23" rx="3" fill="#674888" stroke="none"/>
+<text x="1113" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="bold" fill="#162B42" text-anchor="start">Банковские уведомления</text>
+<rect x="1566" y="139" width="6" height="23" rx="3" fill="#3C536C" stroke="none"/>
+<text x="1583" y="158" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="bold" fill="#162B42" text-anchor="start">Настройки и справочники</text>
+</g>
+<g id="TRANSACTIONS"><title>TRANSACTIONS</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ACCOUNT_ID` INTEGER NOT NULL, `CATEGORY_ID` INTEGER, `TARGET_ACCOUNT_ID` INTEGER, `TYPE` TEXT NOT NULL, `SOURCE_AMOUNT` TEXT NOT NULL, `SOURCE_CURRENCY` TEXT NOT NULL, `TARGET_AMOUNT` TEXT, `TARGET_CURRENCY` TEXT NOT NULL, `FX_RATE` TEXT, `CREATION_DATE` INTEGER NOT NULL, `CREATION_TIME` INTEGER NOT NULL, `COMMENT` TEXT NOT NULL, FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`CATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE ) </desc>
+<rect x="44" y="183" width="430" height="424" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="44" y="180" width="430" height="424" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="44" y="180" width="430" height="46" rx="10" fill="#214F84" stroke="none"/>
+<rect x="44" y="208" width="430" height="18" rx="0" fill="#214F84" stroke="none"/>
+<text x="60" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">TRANSACTIONS</text>
+<text x="458" y="210" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">13</text>
+<rect x="56" y="239" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="72" y="254" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="99" y="255" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="459" y="254" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="45" y="263" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="56" y="267" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="72" y="282" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="99" y="283" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#116BA8" text-anchor="start">ACCOUNT_ID</text>
+<text x="459" y="282" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="56" y="295" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="72" y="310" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="99" y="311" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#116BA8" text-anchor="start">TARGET_ACCOUNT_ID</text>
+<text x="459" y="310" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<rect x="45" y="319" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="56" y="323" width="32" height="20" rx="5" fill="#F0E7FA" stroke="none"/>
+<text x="72" y="338" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#80479F" text-anchor="middle">FK</text>
+<text x="99" y="339" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#80479F" text-anchor="start">CATEGORY_ID</text>
+<text x="459" y="338" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<text x="99" y="367" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TYPE</text>
+<text x="459" y="366" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="45" y="375" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="395" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">SOURCE_AMOUNT</text>
+<text x="459" y="394" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="99" y="423" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">SOURCE_CURRENCY</text>
+<text x="459" y="422" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="45" y="431" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="451" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TARGET_AMOUNT</text>
+<text x="459" y="450" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<text x="99" y="479" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TARGET_CURRENCY</text>
+<text x="459" y="478" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="45" y="487" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="507" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">FX_RATE</text>
+<text x="459" y="506" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<text x="99" y="535" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">CREATION_DATE</text>
+<text x="459" y="534" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="45" y="543" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="563" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">CREATION_TIME</text>
+<text x="459" y="562" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="99" y="591" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">COMMENT</text>
+<text x="459" y="590" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+</g>
+<g id="SCHEDULED_TRANSACTIONS"><title>SCHEDULED_TRANSACTIONS</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `ACCOUNT_ID` INTEGER NOT NULL, `CATEGORY_ID` INTEGER, `TARGET_ACCOUNT_ID` INTEGER, `TYPE` TEXT NOT NULL, `SOURCE_AMOUNT` TEXT NOT NULL, `SOURCE_CURRENCY` TEXT NOT NULL, `TARGET_AMOUNT` TEXT, `TARGET_CURRENCY` TEXT NOT NULL, `FX_RATE` TEXT, `COMMENT` TEXT NOT NULL, `PLANNED_NEXT_DATE` INTEGER NOT NULL, `REAL_NEXT_DATE` INTEGER NOT NULL, `INTERVAL` INTEGER NOT NULL, `INTERVAL_TYPE` TEXT NOT NULL, `HOLIDAY_STRATEGY` TEXT NOT NULL, `COUNT` INTEGER NOT NULL, `PLANNED_DAY_OF_MONTH` INTEGER, FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`CATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE ) </desc>
+<rect x="44" y="659" width="430" height="564" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="44" y="656" width="430" height="564" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="44" y="656" width="430" height="46" rx="10" fill="#214F84" stroke="none"/>
+<rect x="44" y="684" width="430" height="18" rx="0" fill="#214F84" stroke="none"/>
+<text x="60" y="686" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">SCHEDULED_TRANSACTIONS</text>
+<text x="458" y="686" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">18</text>
+<rect x="56" y="715" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="72" y="730" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="99" y="731" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="459" y="730" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="45" y="739" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="56" y="743" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="72" y="758" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="99" y="759" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#116BA8" text-anchor="start">ACCOUNT_ID</text>
+<text x="459" y="758" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="56" y="771" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="72" y="786" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="99" y="787" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#116BA8" text-anchor="start">TARGET_ACCOUNT_ID</text>
+<text x="459" y="786" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<rect x="45" y="795" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="56" y="799" width="32" height="20" rx="5" fill="#F0E7FA" stroke="none"/>
+<text x="72" y="814" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#80479F" text-anchor="middle">FK</text>
+<text x="99" y="815" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#80479F" text-anchor="start">CATEGORY_ID</text>
+<text x="459" y="814" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<text x="99" y="843" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TYPE</text>
+<text x="459" y="842" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="45" y="851" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="871" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">SOURCE_AMOUNT</text>
+<text x="459" y="870" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="99" y="899" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">SOURCE_CURRENCY</text>
+<text x="459" y="898" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="45" y="907" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="927" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TARGET_AMOUNT</text>
+<text x="459" y="926" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<text x="99" y="955" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TARGET_CURRENCY</text>
+<text x="459" y="954" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="45" y="963" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="983" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">FX_RATE</text>
+<text x="459" y="982" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<text x="99" y="1011" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">COMMENT</text>
+<text x="459" y="1010" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="45" y="1019" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="1039" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">PLANNED_NEXT_DATE</text>
+<text x="459" y="1038" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="99" y="1067" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">REAL_NEXT_DATE</text>
+<text x="459" y="1066" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="45" y="1075" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="1095" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">INTERVAL</text>
+<text x="459" y="1094" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="99" y="1123" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">INTERVAL_TYPE</text>
+<text x="459" y="1122" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="45" y="1131" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="1151" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">HOLIDAY_STRATEGY</text>
+<text x="459" y="1150" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="99" y="1179" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">COUNT</text>
+<text x="459" y="1178" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="45" y="1187" width="428" height="28" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="99" y="1207" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">PLANNED_DAY_OF_MONTH</text>
+<text x="459" y="1206" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+</g>
+<g id="ACCOUNT"><title>ACCOUNT</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `NAME` TEXT NOT NULL, `CURRENCY` TEXT NOT NULL, `TYPE` TEXT NOT NULL, `INITIAL_BALANCE` TEXT NOT NULL, `BALANCE` TEXT NOT NULL, `CREDIT_LIMIT` TEXT NOT NULL, `OPEN_TIME` INTEGER NOT NULL, `CLOSE_TIME` INTEGER, `IS_HIDDEN` INTEGER NOT NULL, `GROUP_ID` INTEGER NOT NULL DEFAULT 0, `POSITION` INTEGER NOT NULL, `ICON_NAME` TEXT NOT NULL, `COLOR` INTEGER NOT NULL, `COUNTRY_CODE` TEXT, FOREIGN KEY(`GROUP_ID`) REFERENCES `ACCOUNT_GROUP`(`ID`) ON UPDATE NO ACTION ON DELETE SET DEFAULT ) </desc>
+<rect x="570" y="183" width="430" height="450" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="570" y="180" width="430" height="450" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="570" y="180" width="430" height="46" rx="10" fill="#11695F" stroke="none"/>
+<rect x="570" y="208" width="430" height="18" rx="0" fill="#11695F" stroke="none"/>
+<text x="586" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">ACCOUNT</text>
+<text x="984" y="210" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">15</text>
+<rect x="582" y="238" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="598" y="253" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="625" y="254" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="985" y="253" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="571" y="261" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="280" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">NAME</text>
+<text x="985" y="279" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="625" y="306" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">CURRENCY</text>
+<text x="985" y="305" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="571" y="313" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="332" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TYPE</text>
+<text x="985" y="331" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="625" y="358" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">INITIAL_BALANCE</text>
+<text x="985" y="357" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="571" y="365" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="384" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">BALANCE</text>
+<text x="985" y="383" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="625" y="410" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">CREDIT_LIMIT</text>
+<text x="985" y="409" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="571" y="417" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="436" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">OPEN_TIME</text>
+<text x="985" y="435" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="625" y="462" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">CLOSE_TIME</text>
+<text x="985" y="461" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<rect x="571" y="469" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="488" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">IS_HIDDEN</text>
+<text x="985" y="487" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="625" y="514" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">POSITION</text>
+<text x="985" y="513" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="571" y="521" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="540" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">ICON_NAME</text>
+<text x="985" y="539" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="625" y="566" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">COLOR</text>
+<text x="985" y="565" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="571" y="573" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="592" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">COUNTRY_CODE</text>
+<text x="985" y="591" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<rect x="582" y="602" width="32" height="20" rx="5" fill="#D8F3ED" stroke="none"/>
+<text x="598" y="617" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#087968" text-anchor="middle">FK</text>
+<text x="625" y="618" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#087968" text-anchor="start">GROUP_ID</text>
+<text x="985" y="617" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+</g>
+<g id="ACCOUNT_GROUP"><title>ACCOUNT_GROUP</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `NAME` TEXT NOT NULL, `POSITION` INTEGER NOT NULL, `MINIMIZED` INTEGER NOT NULL DEFAULT 0) </desc>
+<rect x="570" y="719" width="430" height="164" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="570" y="716" width="430" height="164" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="570" y="716" width="430" height="46" rx="10" fill="#11695F" stroke="none"/>
+<rect x="570" y="744" width="430" height="18" rx="0" fill="#11695F" stroke="none"/>
+<text x="586" y="746" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">ACCOUNT_GROUP</text>
+<text x="984" y="746" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">4</text>
+<rect x="582" y="774" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="598" y="789" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="625" y="790" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="985" y="789" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="571" y="797" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="816" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">NAME</text>
+<text x="985" y="815" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="625" y="842" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">POSITION</text>
+<text x="985" y="841" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="571" y="849" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="868" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">MINIMIZED</text>
+<text x="985" y="867" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+</g>
+<g id="CATEGORY"><title>CATEGORY</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `NAME` TEXT NOT NULL, `TYPE` TEXT NOT NULL, `PARENT_CATEGORY_ID` INTEGER, `POSITION` INTEGER NOT NULL, `ICON_NAME` TEXT NOT NULL, `COLOR` INTEGER NOT NULL, `ARCHIVED` INTEGER NOT NULL) </desc>
+<rect x="570" y="955" width="430" height="268" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="570" y="952" width="430" height="268" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="570" y="952" width="430" height="46" rx="10" fill="#11695F" stroke="none"/>
+<rect x="570" y="980" width="430" height="18" rx="0" fill="#11695F" stroke="none"/>
+<text x="586" y="982" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">CATEGORY</text>
+<text x="984" y="982" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">8</text>
+<rect x="582" y="1010" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="598" y="1025" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="625" y="1026" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="985" y="1025" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="571" y="1033" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="1052" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">NAME</text>
+<text x="985" y="1051" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="625" y="1078" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TYPE</text>
+<text x="985" y="1077" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="571" y="1085" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="1104" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">PARENT_CATEGORY_ID</text>
+<text x="985" y="1103" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<text x="625" y="1130" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">POSITION</text>
+<text x="985" y="1129" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="571" y="1137" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="1156" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">ICON_NAME</text>
+<text x="985" y="1155" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="625" y="1182" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">COLOR</text>
+<text x="985" y="1181" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="571" y="1189" width="428" height="26" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="625" y="1208" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">ARCHIVED</text>
+<text x="985" y="1207" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+</g>
+<g id="NOTIFICATION_CHANNEL"><title>NOTIFICATION_CHANNEL</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `NAME` TEXT NOT NULL, `TYPE` TEXT NOT NULL, `PATTERN` TEXT NOT NULL, `ACCOUNT_ID` INTEGER NOT NULL, `PRIORITY` INTEGER NOT NULL, `DECIMAL_SEPARATOR` TEXT NOT NULL DEFAULT 'AUTO', `TARGET_ACCOUNT_ID` INTEGER, FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE ) UNIQUE (NAME)</desc>
+<rect x="1096" y="183" width="430" height="300" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="1096" y="180" width="430" height="300" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="1096" y="180" width="430" height="46" rx="10" fill="#674888" stroke="none"/>
+<rect x="1096" y="208" width="430" height="18" rx="0" fill="#674888" stroke="none"/>
+<text x="1112" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">NOTIFICATION_CHANNEL</text>
+<text x="1510" y="210" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">8</text>
+<rect x="1108" y="240" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1124" y="255" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1151" y="256" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="1511" y="255" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1097" y="265" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="1108" y="270" width="32" height="20" rx="5" fill="#DDF3ED" stroke="none"/>
+<text x="1124" y="285" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#11695F" text-anchor="middle">UQ</text>
+<text x="1151" y="286" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">NAME</text>
+<text x="1511" y="285" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="1151" y="316" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TYPE</text>
+<text x="1511" y="315" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1097" y="325" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1151" y="346" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">PATTERN</text>
+<text x="1511" y="345" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1108" y="360" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="1124" y="375" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="1151" y="376" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#116BA8" text-anchor="start">ACCOUNT_ID</text>
+<text x="1511" y="375" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1097" y="385" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1151" y="406" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">PRIORITY</text>
+<text x="1511" y="405" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="1151" y="436" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">DECIMAL_SEPARATOR</text>
+<text x="1511" y="435" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1097" y="445" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="1108" y="450" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="1124" y="465" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="1151" y="466" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#116BA8" text-anchor="start">TARGET_ACCOUNT_ID</text>
+<text x="1511" y="465" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+</g>
+<g id="BANK_NOTIFICATION"><title>BANK_NOTIFICATION</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` TEXT NOT NULL, `PACKAGE_NAME` TEXT NOT NULL, `POSTED_AT` INTEGER NOT NULL, `ACCOUNT_ID` INTEGER, `TYPE` TEXT, `AMOUNT` TEXT, `CURRENCY` TEXT, `MERCHANT` TEXT, `SUGGESTED_CATEGORY_ID` INTEGER, `SUGGESTED_SUBCATEGORY_ID` INTEGER, `TARGET_ACCOUNT_ID` INTEGER, `TARGET_CURRENCY` TEXT, PRIMARY KEY(`ID`), FOREIGN KEY(`ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`TARGET_ACCOUNT_ID`) REFERENCES `ACCOUNT`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE ) </desc>
+<rect x="1096" y="538" width="430" height="420" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="1096" y="535" width="430" height="420" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="1096" y="535" width="430" height="46" rx="10" fill="#674888" stroke="none"/>
+<rect x="1096" y="563" width="430" height="18" rx="0" fill="#674888" stroke="none"/>
+<text x="1112" y="565" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">BANK_NOTIFICATION</text>
+<text x="1510" y="565" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">12</text>
+<rect x="1108" y="595" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1124" y="610" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1151" y="611" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="1511" y="610" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1097" y="620" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1151" y="641" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">PACKAGE_NAME</text>
+<text x="1511" y="640" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="1151" y="671" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">POSTED_AT</text>
+<text x="1511" y="670" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1097" y="680" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="1108" y="685" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="1124" y="700" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="1151" y="701" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#116BA8" text-anchor="start">ACCOUNT_ID</text>
+<text x="1511" y="700" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<rect x="1108" y="715" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="1124" y="730" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="1151" y="731" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#116BA8" text-anchor="start">TARGET_ACCOUNT_ID</text>
+<text x="1511" y="730" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<rect x="1097" y="740" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1151" y="761" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TYPE</text>
+<text x="1511" y="760" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<text x="1151" y="791" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">AMOUNT</text>
+<text x="1511" y="790" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<rect x="1097" y="800" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1151" y="821" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">CURRENCY</text>
+<text x="1511" y="820" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<text x="1151" y="851" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">MERCHANT</text>
+<text x="1511" y="850" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+<rect x="1097" y="860" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1151" y="881" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">SUGGESTED_CATEGORY_ID</text>
+<text x="1511" y="880" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<text x="1151" y="911" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">SUGGESTED_SUBCATEGORY_ID</text>
+<text x="1511" y="910" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<rect x="1097" y="920" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1151" y="941" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TARGET_CURRENCY</text>
+<text x="1511" y="940" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT?</text>
+</g>
+<g id="NOTIFICATION_RULE"><title>NOTIFICATION_RULE</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `PATTERN` TEXT NOT NULL, `CATEGORY_ID` INTEGER NOT NULL, `SUBCATEGORY_ID` INTEGER, `PRIORITY` INTEGER NOT NULL, FOREIGN KEY(`CATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`SUBCATEGORY_ID`) REFERENCES `CATEGORY`(`ID`) ON UPDATE NO ACTION ON DELETE CASCADE ) </desc>
+<rect x="1096" y="1013" width="430" height="210" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="1096" y="1010" width="430" height="210" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="1096" y="1010" width="430" height="46" rx="10" fill="#674888" stroke="none"/>
+<rect x="1096" y="1038" width="430" height="18" rx="0" fill="#674888" stroke="none"/>
+<text x="1112" y="1040" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">NOTIFICATION_RULE</text>
+<text x="1510" y="1040" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">5</text>
+<rect x="1108" y="1070" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1124" y="1085" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1151" y="1086" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="1511" y="1085" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1097" y="1095" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1151" y="1116" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">PATTERN</text>
+<text x="1511" y="1115" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1108" y="1130" width="32" height="20" rx="5" fill="#F0E7FA" stroke="none"/>
+<text x="1124" y="1145" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#80479F" text-anchor="middle">FK</text>
+<text x="1151" y="1146" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#80479F" text-anchor="start">CATEGORY_ID</text>
+<text x="1511" y="1145" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1097" y="1155" width="428" height="30" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="1108" y="1160" width="32" height="20" rx="5" fill="#F0E7FA" stroke="none"/>
+<text x="1124" y="1175" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#80479F" text-anchor="middle">FK</text>
+<text x="1151" y="1176" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#80479F" text-anchor="start">SUBCATEGORY_ID</text>
+<text x="1511" y="1175" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER?</text>
+<text x="1151" y="1206" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">PRIORITY</text>
+<text x="1511" y="1205" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+</g>
+<g id="SETTINGS"><title>SETTINGS</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER NOT NULL, `SHOW_ARCHIVED_ACCOUNTS` INTEGER NOT NULL DEFAULT 0, `DEFAULT_CURRENCY_CODE` TEXT NOT NULL DEFAULT 'EUR', `MAIN_SCREEN` TEXT NOT NULL DEFAULT 'ACCOUNTS', `SCHEDULED_VIEW_MODE` TEXT NOT NULL DEFAULT 'LIST', `HIDE_PAST_HOLIDAYS` INTEGER NOT NULL DEFAULT 1, `LOAD_FX_RATES` INTEGER NOT NULL DEFAULT 1, `IMPORT_NOTIFICATIONS` INTEGER NOT NULL DEFAULT 0, `IMPORT_SMS` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`ID`)) </desc>
+<rect x="1566" y="183" width="430" height="276" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="1566" y="180" width="430" height="276" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="1566" y="180" width="430" height="46" rx="10" fill="#3C536C" stroke="none"/>
+<rect x="1566" y="208" width="430" height="18" rx="0" fill="#3C536C" stroke="none"/>
+<text x="1582" y="210" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">SETTINGS</text>
+<text x="1980" y="210" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">9</text>
+<rect x="1578" y="237" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1594" y="252" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1621" y="253" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="1981" y="252" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1567" y="259" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1621" y="277" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">SHOW_ARCHIVED_ACCOUNTS</text>
+<text x="1981" y="276" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="1621" y="301" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">DEFAULT_CURRENCY_CODE</text>
+<text x="1981" y="300" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1567" y="307" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1621" y="325" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">MAIN_SCREEN</text>
+<text x="1981" y="324" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="1621" y="349" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">SCHEDULED_VIEW_MODE</text>
+<text x="1981" y="348" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1567" y="355" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1621" y="373" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">HIDE_PAST_HOLIDAYS</text>
+<text x="1981" y="372" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="1621" y="397" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">LOAD_FX_RATES</text>
+<text x="1981" y="396" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1567" y="403" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1621" y="421" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">IMPORT_NOTIFICATIONS</text>
+<text x="1981" y="420" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<text x="1621" y="445" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">IMPORT_SMS</text>
+<text x="1981" y="444" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+</g>
+<g id="FX_RATE"><title>FX_RATE</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `DATE` INTEGER NOT NULL, `BASE_CCY` TEXT NOT NULL, `TARGET_CCY` TEXT NOT NULL, `RATE` TEXT NOT NULL) UNIQUE (DATE, BASE_CCY, TARGET_CCY)</desc>
+<rect x="1566" y="479" width="430" height="180" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="1566" y="476" width="430" height="180" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="1566" y="476" width="430" height="46" rx="10" fill="#3C536C" stroke="none"/>
+<rect x="1566" y="504" width="430" height="18" rx="0" fill="#3C536C" stroke="none"/>
+<text x="1582" y="506" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">FX_RATE</text>
+<text x="1980" y="506" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">5</text>
+<rect x="1578" y="533" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1594" y="548" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1621" y="549" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="1981" y="548" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1567" y="555" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="1578" y="557" width="32" height="20" rx="5" fill="#DDF3ED" stroke="none"/>
+<text x="1594" y="572" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#11695F" text-anchor="middle">UQ</text>
+<text x="1621" y="573" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">DATE</text>
+<text x="1981" y="572" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1578" y="581" width="32" height="20" rx="5" fill="#DDF3ED" stroke="none"/>
+<text x="1594" y="596" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#11695F" text-anchor="middle">UQ</text>
+<text x="1621" y="597" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">BASE_CCY</text>
+<text x="1981" y="596" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1567" y="603" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="1578" y="605" width="32" height="20" rx="5" fill="#DDF3ED" stroke="none"/>
+<text x="1594" y="620" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#11695F" text-anchor="middle">UQ</text>
+<text x="1621" y="621" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TARGET_CCY</text>
+<text x="1981" y="620" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="1621" y="645" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">RATE</text>
+<text x="1981" y="644" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+</g>
+<g id="FX_RATE_OVERRIDE"><title>FX_RATE_OVERRIDE</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`ID` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `BASE_CCY` TEXT NOT NULL, `TARGET_CCY` TEXT NOT NULL, `RATE` TEXT NOT NULL) UNIQUE (BASE_CCY, TARGET_CCY)</desc>
+<rect x="1566" y="679" width="430" height="156" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="1566" y="676" width="430" height="156" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="1566" y="676" width="430" height="46" rx="10" fill="#3C536C" stroke="none"/>
+<rect x="1566" y="704" width="430" height="18" rx="0" fill="#3C536C" stroke="none"/>
+<text x="1582" y="706" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">FX_RATE_OVERRIDE</text>
+<text x="1980" y="706" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">4</text>
+<rect x="1578" y="733" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1594" y="748" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1621" y="749" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">ID</text>
+<text x="1981" y="748" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1567" y="755" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="1578" y="757" width="32" height="20" rx="5" fill="#DDF3ED" stroke="none"/>
+<text x="1594" y="772" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#11695F" text-anchor="middle">UQ</text>
+<text x="1621" y="773" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">BASE_CCY</text>
+<text x="1981" y="772" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1578" y="781" width="32" height="20" rx="5" fill="#DDF3ED" stroke="none"/>
+<text x="1594" y="796" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#11695F" text-anchor="middle">UQ</text>
+<text x="1621" y="797" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">TARGET_CCY</text>
+<text x="1981" y="796" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<rect x="1567" y="803" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<text x="1621" y="821" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">RATE</text>
+<text x="1981" y="820" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+</g>
+<g id="HOLIDAY_CALENDAR"><title>HOLIDAY_CALENDAR</title>
+<desc>CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`COUNTRY_CODE` TEXT NOT NULL, `DATE` INTEGER NOT NULL, `IS_HOLIDAY` INTEGER NOT NULL DEFAULT 1, PRIMARY KEY(`DATE`, `COUNTRY_CODE`)) </desc>
+<rect x="1566" y="855" width="430" height="132" rx="11" fill="#DDE5EE" stroke="none"/>
+<rect x="1566" y="852" width="430" height="132" rx="11" fill="#FFFFFF" stroke="#C9D6E3"/>
+<rect x="1566" y="852" width="430" height="46" rx="10" fill="#3C536C" stroke="none"/>
+<rect x="1566" y="880" width="430" height="18" rx="0" fill="#3C536C" stroke="none"/>
+<text x="1582" y="882" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#FFFFFF" text-anchor="start">HOLIDAY_CALENDAR</text>
+<text x="1980" y="882" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="16" font-weight="normal" fill="#E5F0FB" text-anchor="end">3</text>
+<rect x="1578" y="909" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1594" y="924" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1621" y="925" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">DATE</text>
+<text x="1981" y="924" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+<rect x="1567" y="931" width="428" height="24" rx="0" fill="#F2F6FA" stroke="none"/>
+<rect x="1578" y="933" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1594" y="948" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1621" y="949" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="bold" fill="#162B42" text-anchor="start">COUNTRY_CODE</text>
+<text x="1981" y="948" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">TEXT</text>
+<text x="1621" y="973" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="17" font-weight="normal" fill="#162B42" text-anchor="start">IS_HOLIDAY</text>
+<text x="1981" y="972" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="15" font-weight="normal" fill="#465D74" text-anchor="end">INTEGER</text>
+</g>
+<g id="relations"><title>Связи между таблицами</title>
+<path d="M570 1098H547Q538 1098 538 1089V1029Q538 1020 547 1020H563" stroke="#80479F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6"/>
+<circle cx="570" cy="1098" r="4.4" fill="#80479F"/>
+<path d="M570 1020l-11 -6v12Z" fill="#80479F"/>
+<path d="M1096 875H1045Q1036 875 1036 884V1011Q1036 1020 1027 1020H1007" stroke="#80479F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6"/>
+<circle cx="1096" cy="875" r="4.4" fill="#80479F"/>
+<path d="M1000 1020l11 -6v12Z" fill="#80479F"/>
+<path d="M1096 905H1045Q1036 905 1036 914V1011Q1036 1020 1027 1020H1007" stroke="#80479F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6"/>
+<circle cx="1096" cy="905" r="4.4" fill="#80479F"/>
+<path d="M1000 1020l11 -6v12Z" fill="#80479F"/>
+<path d="M1000 612H1010Q1019 612 1019 621V775Q1019 784 1010 784H1007" stroke="#087968" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="1000" cy="612" r="4.4" fill="#087968"/>
+<path d="M1000 784l11 -6v12Z" fill="#087968"/>
+<path d="M1096 370H1065Q1056 370 1056 361V257Q1056 248 1047 248H1007" stroke="#116BA8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="1096" cy="370" r="4.4" fill="#116BA8"/>
+<path d="M1000 248l11 -6v12Z" fill="#116BA8"/>
+<path d="M1096 460H1065Q1056 460 1056 451V257Q1056 248 1047 248H1007" stroke="#116BA8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="1096" cy="460" r="4.4" fill="#116BA8"/>
+<path d="M1000 248l11 -6v12Z" fill="#116BA8"/>
+<path d="M1096 695H1065Q1056 695 1056 686V257Q1056 248 1047 248H1007" stroke="#116BA8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="1096" cy="695" r="4.4" fill="#116BA8"/>
+<path d="M1000 248l11 -6v12Z" fill="#116BA8"/>
+<path d="M1096 725H1065Q1056 725 1056 716V257Q1056 248 1047 248H1007" stroke="#116BA8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="1096" cy="725" r="4.4" fill="#116BA8"/>
+<path d="M1000 248l11 -6v12Z" fill="#116BA8"/>
+<path d="M1096 1140H1072Q1063 1140 1063 1131V1029Q1063 1020 1054 1020H1007" stroke="#80479F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="1096" cy="1140" r="4.4" fill="#80479F"/>
+<path d="M1000 1020l11 -6v12Z" fill="#80479F"/>
+<path d="M1096 1170H1072Q1063 1170 1063 1161V1029Q1063 1020 1054 1020H1007" stroke="#80479F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="1096" cy="1170" r="4.4" fill="#80479F"/>
+<path d="M1000 1020l11 -6v12Z" fill="#80479F"/>
+<path d="M474 753H517Q526 753 526 744V257Q526 248 535 248H563" stroke="#116BA8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="474" cy="753" r="4.4" fill="#116BA8"/>
+<path d="M570 248l-11 -6v12Z" fill="#116BA8"/>
+<path d="M474 781H517Q526 781 526 772V257Q526 248 535 248H563" stroke="#116BA8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="474" cy="781" r="4.4" fill="#116BA8"/>
+<path d="M570 248l-11 -6v12Z" fill="#116BA8"/>
+<path d="M474 809H487Q496 809 496 818V1011Q496 1020 505 1020H563" stroke="#80479F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="474" cy="809" r="4.4" fill="#80479F"/>
+<path d="M570 1020l-11 -6v12Z" fill="#80479F"/>
+<path d="M474 277H517Q526 277 526 268V257Q526 248 535 248H563" stroke="#116BA8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="474" cy="277" r="4.4" fill="#116BA8"/>
+<path d="M570 248l-11 -6v12Z" fill="#116BA8"/>
+<path d="M474 305H517Q526 305 526 296V257Q526 248 535 248H563" stroke="#116BA8" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="474" cy="305" r="4.4" fill="#116BA8"/>
+<path d="M570 248l-11 -6v12Z" fill="#116BA8"/>
+<path d="M474 333H487Q496 333 496 342V1011Q496 1020 505 1020H563" stroke="#80479F" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="474" cy="333" r="4.4" fill="#80479F"/>
+<path d="M570 1020l-11 -6v12Z" fill="#80479F"/>
+</g>
+<g id="legend"><title>Условные обозначения</title>
+<rect x="1566" y="1010" width="430" height="210" rx="11" fill="#E4ECF4" stroke="none"/>
+<text x="1583" y="1041" font-family="Segoe UI, Arial, sans-serif" font-size="19" font-weight="bold" fill="#162B42" text-anchor="start">Обозначения</text>
+<rect x="1583" y="1058" width="32" height="20" rx="5" fill="#FFEDBD" stroke="none"/>
+<text x="1599" y="1073" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#875209" text-anchor="middle">PK</text>
+<text x="1628" y="1074" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="normal" fill="#162B42" text-anchor="start">Первичный ключ из всех полей PK</text>
+<rect x="1583" y="1086" width="32" height="20" rx="5" fill="#DCEFFC" stroke="none"/>
+<text x="1599" y="1101" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#116BA8" text-anchor="middle">FK</text>
+<text x="1628" y="1102" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="normal" fill="#162B42" text-anchor="start">Внешний ключ</text>
+<rect x="1583" y="1114" width="32" height="20" rx="5" fill="#DDF3ED" stroke="none"/>
+<text x="1599" y="1129" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="bold" fill="#087968" text-anchor="middle">UQ</text>
+<text x="1628" y="1130" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="normal" fill="#162B42" text-anchor="start">Уникальность всех полей UQ вместе</text>
+<text x="1599" y="1158" font-family="Consolas, DejaVu Sans Mono, monospace" font-size="19" font-weight="bold" fill="#162B42" text-anchor="middle">?</text>
+<text x="1628" y="1158" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="normal" fill="#162B42" text-anchor="start">Допускается NULL</text>
+<path d="M1585 1188h31" stroke="#80479F" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke-dasharray="6 6"/>
+<text x="1628" y="1194" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="normal" fill="#162B42" text-anchor="start">Связь в коде без ограничения FK</text>
+</g>
+<g id="notes"><title>Правила связей</title>
+<path d="M44 1245H1996" stroke="#C9D6E3" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<circle cx="49" cy="1272" r="4" fill="#116BA8"/>
+<path d="M49 1272H93" stroke="#116BA8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+<path d="M94 1272l-11 -6v12Z" fill="#116BA8"/>
+<text x="108" y="1278" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal" fill="#465D74" text-anchor="start">Многие к одному  ·  Стрелка указывает на родительскую запись</text>
+<text x="1996" y="1278" font-family="Segoe UI, Arial, sans-serif" font-size="17" font-weight="normal" fill="#465D74" text-anchor="end">ON DELETE   ·   ACCOUNT.GROUP_ID → SET DEFAULT (0)   ·   Остальные 12 внешних ключей → CASCADE</text>
+</g>
+</svg>

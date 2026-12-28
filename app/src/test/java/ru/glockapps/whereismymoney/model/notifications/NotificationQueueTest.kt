@@ -37,7 +37,7 @@ class NotificationQueueTest : DatabaseTest() {
     private suspend fun TestScope.queue(scope: CoroutineScope = this): NotificationQueue {
         insertAccount(1, currency = Currency.getInstance("RUB"))
         assertTrue(dao.saveChannel(BankChannel(name = "Pay", pattern = "*9890 Оплата \$MERCHANT: \$AMOUNT RUB", accountId = 1)))
-        dao.setNotificationsEnabled(true)
+        db.settingsDao().updateImportNotifications(true)
         val importer = BankNotificationImporter(db)
         return NotificationQueue(scope) { importer.receive(*it.toTypedArray()) }
     }

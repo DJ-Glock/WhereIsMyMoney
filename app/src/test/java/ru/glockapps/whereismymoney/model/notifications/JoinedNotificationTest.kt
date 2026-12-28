@@ -10,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import ru.glockapps.whereismymoney.model.database.entities.BankChannel
-import ru.glockapps.whereismymoney.model.database.entities.NotificationImportSettings
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.testing.DatabaseTest
 import java.util.Currency
@@ -55,7 +54,7 @@ class JoinedNotificationTest : DatabaseTest() {
                 expense.copy(name = "In", type = TransactionType.INCOME, pattern = "*9890 Зачисление \$AMOUNT RUB .*"),
             ),
         )
-        dao.setImport(NotificationImportSettings(enabled = true))
+        db.settingsDao().updateImportNotifications(true)
         return BankNotificationImporter(db)
     }
 

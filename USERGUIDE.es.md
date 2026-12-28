@@ -87,6 +87,8 @@ Para definir tu propio tipo de cambio, toca **Añadir tipo de cambio** en **Tipo
 
 ### Notificaciones bancarias
 
+Puedes activar por separado la importación de notificaciones y la de SMS. Ambas están desactivadas de forma predeterminada. Al actualizar la aplicación, se conserva la configuración de cada una.
+
 En **Ajustes** → **Notificaciones bancarias**, toca **Añadir canal**. Introduce un nombre único y un patrón. Elige el tipo de movimiento y una cuenta activa. La moneda se toma de la cuenta. Se utiliza el primer canal que coincida. Usa las flechas para cambiar el orden.
 
 Para una **Transferencia**, elige cuentas de origen y destino distintas. `$AMOUNT` es el importe que se descuenta de la cuenta de origen. Si las monedas son distintas, revisa el tipo de cambio y el importe abonado en el borrador. Las transferencias no requieren categoría.

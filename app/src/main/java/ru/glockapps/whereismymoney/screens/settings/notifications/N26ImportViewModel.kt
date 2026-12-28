@@ -43,21 +43,22 @@ sealed interface NotificationImportEvent {
 @HiltViewModel
 class NotificationImportViewModel @Inject constructor(private val database: AppDatabase) : WhereIsMyMoneyViewModel(database) {
     private val dao = database.bankNotificationDao()
+    private val settingsDao = database.settingsDao()
     private val editing = MutableStateFlow<BankChannel?>(null)
     private val message = MutableStateFlow("")
 
     val state = combine(
         database.accountDao().selectActiveAccountsWithGroups(),
         dao.observeChannels(),
-        dao.observeImport(),
+        settingsDao.selectSettings(),
         editing,
         message,
     ) { groups, channels, settings, editor, text ->
         NotificationImportState(
             accounts = groups.sortedAccounts(),
             channels = channels,
-            enabled = settings?.enabled == true,
-            smsEnabled = settings?.smsEnabled == true,
+            enabled = settings.importNotifications,
+            smsEnabled = settings.importSms,
             editing = editor,
             message = text,
         )
@@ -84,12 +85,12 @@ class NotificationImportViewModel @Inject constructor(private val database: AppD
 
             is NotificationImportEvent.SetEnabled -> {
                 if (event.enabled && !state.value.hasActiveChannel) return
-                launchCatching { dao.setNotificationsEnabled(event.enabled) }
+                launchCatching { settingsDao.updateImportNotifications(event.enabled) }
             }
 
             is NotificationImportEvent.SetSmsEnabled -> {
                 if (event.enabled && !state.value.hasActiveChannel) return
-                launchCatching { dao.setSmsEnabled(event.enabled) }
+                launchCatching { settingsDao.updateImportSms(event.enabled) }
             }
 
             is NotificationImportEvent.SetMessage -> message.value = event.text

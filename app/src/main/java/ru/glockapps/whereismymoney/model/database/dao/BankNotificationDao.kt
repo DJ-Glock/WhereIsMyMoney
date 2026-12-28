@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.model.database.entities.ActiveBankChannel
 import ru.glockapps.whereismymoney.model.database.entities.BankChannel
 import ru.glockapps.whereismymoney.model.database.entities.BankNotification
-import ru.glockapps.whereismymoney.model.database.entities.NotificationImportSettings
 import ru.glockapps.whereismymoney.model.enums.transaction.TransactionType
 import ru.glockapps.whereismymoney.model.notifications.BankNotificationParser
 import ru.glockapps.whereismymoney.model.notifications.normalizedNotificationText
@@ -30,23 +29,6 @@ private const val CHANNEL_ORDER = " ORDER BY C.PRIORITY, C.ID"
 
 @Dao
 interface BankNotificationDao {
-    @Query("SELECT * FROM NOTIFICATION_IMPORT WHERE ID = 1")
-    fun observeImport(): Flow<NotificationImportSettings?>
-
-    @Query("SELECT * FROM NOTIFICATION_IMPORT WHERE ID = 1")
-    suspend fun importSettings(): NotificationImportSettings?
-
-    @Upsert
-    suspend fun setImport(settings: NotificationImportSettings)
-
-    @Transaction
-    suspend fun setNotificationsEnabled(enabled: Boolean) =
-        setImport(importSettings()?.copy(enabled = enabled) ?: NotificationImportSettings(enabled = enabled))
-
-    @Transaction
-    suspend fun setSmsEnabled(enabled: Boolean) =
-        setImport(importSettings()?.copy(smsEnabled = enabled) ?: NotificationImportSettings(enabled = false, smsEnabled = enabled))
-
     @Query(ORDERED_CHANNELS)
     fun observeChannels(): Flow<List<BankChannel>>
 
@@ -60,7 +42,8 @@ interface BankNotificationDao {
     @Query(
         AVAILABLE_CHANNELS + """
         AND EXISTS (
-            SELECT 1 FROM NOTIFICATION_IMPORT WHERE ID = 1 AND CASE WHEN :sms THEN SMS_ENABLED ELSE ENABLED END = 1
+            SELECT 1 FROM SETTINGS
+            WHERE ID = 1 AND CASE WHEN :sms THEN IMPORT_SMS ELSE IMPORT_NOTIFICATIONS END = 1
         )
         """ + CHANNEL_ORDER,
     )
