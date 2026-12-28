@@ -1,0 +1,1 @@
+Ausgaben in mehreren Währungen erfassen und den Monatsendsaldo abschätzen

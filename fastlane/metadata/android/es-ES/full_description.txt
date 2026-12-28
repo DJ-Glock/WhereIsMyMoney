@@ -1,0 +1,11 @@
+WhereIsMyMoney te ayuda a saber en qué gastas el dinero y cuánto te quedará a fin de mes. Registra gastos, ingresos, transferencias y reembolsos sin conexión y sin registrarte.
+
+• Agrupa tus cuentas y consulta los saldos en distintas monedas.
+• Clasifica los gastos por categorías y subcategorías y compáralos en gráficos.
+• Programa pagos periódicos. Si la fecha cae en fin de semana o festivo, puedes pasar el pago al día laborable anterior o siguiente.
+• Consulta los movimientos previstos y la previsión de saldo en el calendario.
+• Crea copias de seguridad de la base de datos y restáuralas manualmente.
+
+Puedes crear borradores de movimientos a partir de notificaciones bancarias y SMS entrantes. Elige las fuentes, concede los permisos y configura los patrones. La aplicación procesa los mensajes en tu dispositivo. El saldo solo cambia cuando revisas y guardas el borrador.
+
+La aplicación descarga automáticamente de Frankfurter los tipos de cambio que faltan. También puedes introducirlos a mano. Los festivos se descargan de Nager Holidays solo cuando lo solicitas.

@@ -1,0 +1,11 @@
+Mit WhereIsMyMoney siehst du, wofür du Geld ausgibst und wie viel am Monatsende voraussichtlich übrig bleibt. Erfasse Ausgaben, Einnahmen, Überweisungen und Erstattungen offline und ohne Registrierung.
+
+• Gruppiere deine Konten und behalte die Salden in verschiedenen Währungen im Blick.
+• Ordne Ausgaben Kategorien und Unterkategorien zu und vergleiche sie in Diagrammen.
+• Plane regelmäßige Zahlungen. Fällt ein Termin auf ein Wochenende oder einen Feiertag, kannst du ihn auf den vorherigen oder nächsten Arbeitstag verschieben.
+• Sieh dir geplante Buchungen und den voraussichtlichen Kontostand im Kalender an.
+• Sichere deine Datenbank manuell und stelle sie bei Bedarf wieder her.
+
+Aus Bankbenachrichtigungen und eingehenden SMS kannst du Buchungsentwürfe erstellen lassen. Wähle die Quellen aus, erlaube den Zugriff und lege passende Muster fest. Die App verarbeitet die Nachrichten auf deinem Gerät. Dein Kontostand ändert sich erst, wenn du den Entwurf geprüft und gespeichert hast.
+
+Fehlende Wechselkurse lädt die App automatisch von Frankfurter herunter. Du kannst Kurse auch manuell eingeben. Feiertage lädt die App nur auf Wunsch von Nager Holidays herunter.
