@@ -23,6 +23,27 @@ Die App nutzt das Internet, um Wechselkurse und Feiertage abzurufen.
 - Die [Frankfurter API](https://frankfurter.dev/) liefert tägliche Wechselkurse. Wenn du die App öffnest oder zu ihr zurückkehrst, lädt sie die Kurse des Vortags für deine Standardwährung herunter, sofern sie noch fehlen.
 - Die [Nager API](https://nagerholidays.com/api) liefert Feiertage nach Land und Jahr. Öffne **Einstellungen** → **Feiertagskalender** und tippe unter **Vergangene Feiertage ausblenden** auf **Feiertage über die API laden**. Wähle Land und Jahr aus und tippe auf **Herunterladen**. Vor dem Speichern kannst du einzelne Tage vom Import ausschließen.
 
+## APK signieren
+
+Öffne unter Windows PowerShell 5.1 oder neuer im Stammverzeichnis des Projekts. Installiere bei Bedarf die Android SDK Build Tools.
+
+**Einmalige Einrichtung.** Falls `signing.local.psd1` fehlt, kopiere `signing.example.psd1` nach `signing.local.psd1`. Trage den absoluten Pfad zu deinem Keystore und den Alias des Release-Schlüssels ein. Git ignoriert die lokale Datei. Speichere darin keine Passwörter.
+
+```powershell
+@{
+    KeyStore = 'D:\Keys\release.jks'
+    KeyAlias = 'release'
+}
+```
+
+**APK signieren.** Entpacke die APK, falls sie in einem ZIP-Archiv liegt. Führe den folgenden Befehl mit dem Pfad zur unsignierten APK aus und gib das Passwort ein, wenn du dazu aufgefordert wirst.
+
+```powershell
+.\sign-release.ps1 .\app-release-unsigned.apk
+```
+
+Das Skript prüft die Signatur und gibt die SHA-256-Prüfsummen des Zertifikats und der signierten APK aus. Es liest die Version aus der APK und speichert die signierte Kopie neben dem Original, zum Beispiel als `WhereIsMyMoney-1.3.1.apk`. Vorhandene Dateien bleiben unverändert.
+
 ## Einsatz von KI
 
 Alle Symbole in WhereIsMyMoney wurden mithilfe von Claude und ChatGPT erstellt. Den größten Teil des Codes habe ich ursprünglich selbst geschrieben. Seit November 2026 nutze ich aus Zeitgründen KI-Tools, um neue Funktionen hinzuzufügen und Fehler zu beheben.

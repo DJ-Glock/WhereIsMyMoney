@@ -23,6 +23,27 @@ La aplicación usa Internet para descargar tipos de cambio y festivos.
 - **[Frankfurter API](https://frankfurter.dev/)** proporciona tipos de cambio diarios. Cuando abres la aplicación o vuelves a ella, descarga los tipos del día anterior para tu moneda predeterminada si aún no los tiene.
 - **[Nager API](https://nagerholidays.com/api)** proporciona festivos por país y año. Las descargas son manuales. En **Ajustes** → **Calendario de festivos**, toca **Descargar festivos desde la API** debajo de la casilla **Ocultar festivos pasados**. Elige un país y un año y toca **Descargar**. Antes de guardar, puedes quitar las fechas que no quieras.
 
+## Firmar el APK
+
+En Windows, abre PowerShell 5.1 o una versión posterior en la raíz del proyecto. Instala Android SDK Build Tools si es necesario.
+
+**Configuración inicial.** Si no existe `signing.local.psd1`, copia `signing.example.psd1` con el nombre `signing.local.psd1`. Indica la ruta absoluta del almacén de claves y el alias de la clave de firma de las versiones publicadas. Git ignora el archivo local. No guardes contraseñas en él.
+
+```powershell
+@{
+    KeyStore = 'D:\Keys\release.jks'
+    KeyAlias = 'release'
+}
+```
+
+**Firma del APK.** Si el APK está en un archivo ZIP, extráelo. Ejecuta el siguiente comando con la ruta del APK sin firmar e introduce la contraseña cuando se te solicite.
+
+```powershell
+.\sign-release.ps1 .\app-release-unsigned.apk
+```
+
+El script verifica la firma y muestra los valores SHA-256 del certificado y del APK firmado. Lee la versión del APK y guarda la copia firmada junto al archivo original, por ejemplo `WhereIsMyMoney-1.3.1.apk`. No sobrescribe archivos existentes.
+
 ## Uso de IA
 
 Todos los iconos de WhereIsMyMoney se generaron con la ayuda de dos herramientas de IA: Claude y ChatGPT. La mayor parte del código la escribí inicialmente a mano. Sin embargo, por falta de tiempo libre, en noviembre de 2026 empecé a usar herramientas de IA para añadir funciones nuevas y corregir errores antiguos.
