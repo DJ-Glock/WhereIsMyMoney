@@ -4,8 +4,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,9 +29,9 @@ import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.api.FxRatesApi
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.DatabaseBackup
 import ru.glockapps.whereismymoney.model.database.DatabaseRestore
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
-import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.time.LocalDate
 import java.util.Currency
 import javax.inject.Inject
@@ -41,8 +41,8 @@ import ru.glockapps.whereismymoney.R.string as AppText
 class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase, private val fxRatesApi: FxRatesApi) :
     WhereIsMyMoneyViewModel(appDatabase) {
 
-    private val restoring = MutableStateFlow(false)
-    val isRestoring = restoring.asStateFlow()
+    private val progress = MutableStateFlow<Int?>(null)
+    val databaseProgress = progress.asStateFlow()
 
     private val settingsDao = appDatabase.settingsDao()
     private val fxRateOverrideDao = appDatabase.fxRateOverrideDao()
@@ -109,30 +109,22 @@ class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase
             }
 
             is SettingsEvent.BackupDatabase -> launchOnce(DATABASE_ACTION) {
-                // The backup library copies only the main file. A busy WAL must abort the backup.
-                val ready = try {
-                    withContext(Dispatchers.IO) { DatabaseService.checkpoint(appDatabase) }
+                progress.value = AppText.settings_backing_up_database
+                try {
+                    DatabaseBackup.save(event.appContext, appDatabase, event.uri)
+                    SnackbarManager.showMessage(AppText.settings_backup_saved)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    false
-                }
-                if (!ready) {
                     SnackbarManager.showMessage(AppText.settings_backup_failed)
-                    return@launchOnce
+                } finally {
+                    progress.value = null
                 }
-                event.roomBackup.onCompleteListener { success, _, _ ->
-                    if (success) {
-                        event.appContext.restartApplication()
-                    } else {
-                        SnackbarManager.showMessage(AppText.settings_backup_failed)
-                    }
-                }.backup()
             }
 
             is SettingsEvent.RestoreDatabase -> launchOnce(DATABASE_ACTION) {
                 val context = event.appContext
-                restoring.value = true
+                progress.value = AppText.settings_restoring_database
                 try {
                     DatabaseRestore.restore(
                         context,
@@ -146,7 +138,7 @@ class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase
                 } catch (_: Exception) {
                     SnackbarManager.showMessage(AppText.settings_restore_failed)
                 } finally {
-                    restoring.value = false
+                    progress.value = null
                 }
             }
 

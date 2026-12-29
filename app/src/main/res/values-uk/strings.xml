@@ -296,6 +296,8 @@
     <string name="settings_fx_override_invalid_rate">Введіть курс, більший за нуль</string>
     <string name="settings_fx_override_duplicate">Для цих валют уже є курс</string>
     <string name="settings_backup_database">Резервна копія бази даних</string>
+    <string name="settings_backing_up_database">Створення резервної копії…</string>
+    <string name="settings_backup_saved">Резервну копію збережено</string>
     <string name="settings_backup_failed">Не вдалося створити резервну копію. Спробуйте ще раз.</string>
     <string name="settings_restore_database">Відновити базу даних</string>
     <string name="settings_restoring_database">Перевіряємо й відновлюємо резервну копію…</string>

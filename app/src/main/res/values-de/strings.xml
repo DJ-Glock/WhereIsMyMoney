@@ -287,6 +287,8 @@
     <string name="settings_fx_override_invalid_rate">Gib einen Kurs größer als null ein.</string>
     <string name="settings_fx_override_duplicate">Für dieses Währungspaar ist bereits ein Kurs vorhanden.</string>
     <string name="settings_backup_database">Datenbank sichern</string>
+    <string name="settings_backing_up_database">Sicherung wird erstellt…</string>
+    <string name="settings_backup_saved">Sicherung gespeichert</string>
     <string name="settings_backup_failed">Sicherung fehlgeschlagen. Versuche es erneut.</string>
     <string name="settings_restore_database">Datenbank wiederherstellen</string>
     <string name="settings_restoring_database">Die Sicherung wird geprüft und wiederhergestellt…</string>

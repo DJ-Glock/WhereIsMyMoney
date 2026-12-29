@@ -3,6 +3,7 @@ package ru.glockapps.whereismymoney.model.database
 import android.content.Context
 import android.content.ContextWrapper
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
 import androidx.room.RoomDatabase
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CompletableDeferred
@@ -115,6 +116,42 @@ class DatabaseRestoreTest {
         current.openHelper.writableDatabase.execSQL("UPDATE SETTINGS SET DEFAULT_CURRENCY_CODE = 'CAD' WHERE ID = 1")
         reopen()
         assertEquals("CAD", current.settingsDao().selectSettingsOnce().defaultCurrency.currencyCode)
+    }
+
+    @Test
+    fun `backup after reopening the database includes recent writes and restores independently`() = runBlocking {
+        // A new process handles the picker result without any prior backup initialization.
+        reopen()
+        DatabaseBackup.save(context, current, Uri.fromFile(backup))
+        assertTrue(backup.length() > 0)
+
+        current.openHelper.writableDatabase.execSQL("UPDATE SETTINGS SET DEFAULT_CURRENCY_CODE = 'USD' WHERE ID = 1")
+        assertEquals("USD", current.settingsDao().selectSettingsOnce().defaultCurrency.currencyCode)
+        restore()
+        reopen()
+        assertEquals("GBP", current.settingsDao().selectSettingsOnce().defaultCurrency.currencyCode)
+    }
+
+    @Test
+    fun `backup keeps Room writable and includes committed WAL changes`() = runBlocking {
+        val db = current.openHelper.writableDatabase
+        db.execSQL("UPDATE SETTINGS SET DEFAULT_CURRENCY_CODE = 'EUR' WHERE ID = 1")
+        DatabaseBackup.save(context, current, Uri.fromFile(backup))
+        db.execSQL("UPDATE SETTINGS SET DEFAULT_CURRENCY_CODE = 'CAD' WHERE ID = 1")
+        assertEquals("CAD", current.settingsDao().selectSettingsOnce().defaultCurrency.currencyCode)
+        restore()
+        reopen()
+        assertEquals("EUR", current.settingsDao().selectSettingsOnce().defaultCurrency.currencyCode)
+    }
+
+    @Test
+    fun `failed export removes its snapshot and permits retry`() = runBlocking {
+        val failure = runCatching { DatabaseBackup.save(context, current, Uri.fromFile(context.filesDir)) }
+        assertTrue(failure.isFailure)
+        assertTrue(current.isOpen)
+        assertFalse(context.cacheDir.listFiles().orEmpty().any { it.name.startsWith("backup-") })
+        DatabaseBackup.save(context, current, Uri.fromFile(backup))
+        assertTrue(backup.length() > 0)
     }
 
     @Test

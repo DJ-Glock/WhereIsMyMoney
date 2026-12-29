@@ -1,7 +1,6 @@
 package ru.glockapps.whereismymoney.screens.settings
 
 import android.annotation.SuppressLint
-import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -26,11 +25,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import ru.glockapps.whereismymoney.BuildConfig
 import ru.glockapps.whereismymoney.common.composable.BasicButton
 import ru.glockapps.whereismymoney.common.composable.BasicToolbar
@@ -39,30 +38,31 @@ import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.impl.CurrencyDropdownListItem
 import ru.glockapps.whereismymoney.common.theme.Typography
 import ru.glockapps.whereismymoney.common.theme.WhereIsMyMoneyTheme
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Currency
 import ru.glockapps.whereismymoney.R.string as AppText
 
 @Composable
 @ExperimentalMaterial3Api
 fun SettingsScreen(
-    roomBackup: RoomBackup,
-    appContext: Context,
     onFxRates: () -> Unit,
     onHolidayCalendar: () -> Unit,
     onNotificationImport: () -> Unit,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state: SettingsState by viewModel.state.collectAsState()
-    val restoring by viewModel.isRestoring.collectAsState()
+    val appContext = LocalContext.current.applicationContext
+    val progress by viewModel.databaseProgress.collectAsState()
     val selectBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.onEvent(SettingsEvent.RestoreDatabase(uri, appContext))
     }
-    if (restoring) {
+    progress?.let { message ->
         AlertDialog(
             onDismissRequest = {},
             confirmButton = {},
             icon = { CircularProgressIndicator() },
-            text = { Text(stringResource(AppText.settings_restoring_database)) },
+            text = { Text(stringResource(message)) },
         )
     }
 
@@ -72,11 +72,23 @@ fun SettingsScreen(
         onFxRates = onFxRates,
         onHolidayCalendar = onHolidayCalendar,
         onNotificationImport = onNotificationImport,
-        onBackup = { viewModel.onEvent(SettingsEvent.BackupDatabase(roomBackup, appContext)) },
+        onBackup = rememberBackupAction(viewModel::onEvent),
         onRestore = {
             selectBackup.launch(arrayOf("application/octet-stream", "application/vnd.sqlite3", "application/x-sqlite3"))
         },
     )
+}
+
+@Composable
+internal fun rememberBackupAction(onEvent: (SettingsEvent.BackupDatabase) -> Unit): () -> Unit {
+    val appContext = LocalContext.current.applicationContext
+    val createBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        if (uri != null) onEvent(SettingsEvent.BackupDatabase(uri, appContext))
+    }
+    return {
+        val timestamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd-HH_mm_ss"))
+        createBackup.launch("where-is-my-money-$timestamp.sqlite3")
+    }
 }
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")

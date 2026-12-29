@@ -1,6 +1,5 @@
 package ru.glockapps.whereismymoney.main
 
-import android.content.Context
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.animation.Crossfade
 import androidx.compose.runtime.Composable
@@ -14,7 +13,6 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
-import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import ru.glockapps.whereismymoney.model.enums.settings.MainScreen
 import ru.glockapps.whereismymoney.screens.accounts.view.AccountsScreen
 import ru.glockapps.whereismymoney.screens.accounts.addedit.AddEditAccountScreen
@@ -36,7 +34,7 @@ import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appContext: Context) {
+fun Navigation(navController: NavHostController) {
     NavHost(
         navController = navController,
         startDestination = RoutingNames.AccountsScreen,
@@ -153,8 +151,6 @@ fun Navigation(navController: NavHostController, roomBackup: RoomBackup, appCont
 
         composable<RoutingNames.SettingsScreen> {
             SettingsScreen(
-                roomBackup = roomBackup,
-                appContext = appContext,
                 onFxRates = { navController.navigateOnce(RoutingNames.FxRatesScreen) },
                 onHolidayCalendar = { navController.navigateOnce(RoutingNames.HolidayCalendarScreen) },
                 onNotificationImport = { navController.navigateOnce(RoutingNames.NotificationImportScreen) },

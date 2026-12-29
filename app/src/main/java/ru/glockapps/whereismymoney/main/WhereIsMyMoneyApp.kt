@@ -1,7 +1,6 @@
 package ru.glockapps.whereismymoney.main
 
 import android.annotation.SuppressLint
-import android.content.Context
 import android.content.res.Resources
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -50,7 +49,6 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.rememberNavController
-import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import kotlinx.coroutines.CoroutineScope
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.theme.Gold
@@ -114,11 +112,7 @@ private fun Modifier.onLongPress(onLongPress: () -> Unit): Modifier = pointerInp
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Composable
 @ExperimentalMaterial3Api
-fun whereIsMyMoneyApp(
-    roomBackup: RoomBackup,
-    appContext: Context,
-    viewModel: WhereIsMyMoneyViewModel = hiltViewModel(),
-): WhereIsMyMoneyViewModel {
+fun whereIsMyMoneyApp(viewModel: WhereIsMyMoneyViewModel = hiltViewModel()): WhereIsMyMoneyViewModel {
     val navController = rememberNavController()
     val appState = rememberAppState(navController = navController)
     // Saveable, so selected tab survives activity recreation (theme, font size changes etc.)
@@ -301,7 +295,7 @@ fun whereIsMyMoneyApp(
                 },
                 content = { paddingValues ->
                     Box(modifier = Modifier.padding(bottom = paddingValues.calculateBottomPadding())) {
-                        Navigation(navController, roomBackup, appContext)
+                        Navigation(navController)
                     }
                 },
             )
@@ -313,12 +307,7 @@ fun whereIsMyMoneyApp(
 
 /** "More" menu of the tab bar: screens that don't fit the tab bar */
 @Composable
-private fun MoreMenu(
-    expanded: Boolean,
-    mainScreen: MainScreen?,
-    onDismiss: () -> Unit,
-    onOpen: (RoutingNames) -> Unit,
-) {
+private fun MoreMenu(expanded: Boolean, mainScreen: MainScreen?, onDismiss: () -> Unit, onOpen: (RoutingNames) -> Unit) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         // The one of accounts/categories that the first tab doesn't show now.
         // It is opened as a separate screen, so the first tab mode is not changed
@@ -354,11 +343,7 @@ private fun MoreMenu(
 }
 
 @Composable
-private fun MoreMenuItem(
-    @StringRes title: Int,
-    @DrawableRes icon: Int,
-    onClick: () -> Unit,
-) {
+private fun MoreMenuItem(@StringRes title: Int, @DrawableRes icon: Int, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(stringResource(title)) },
         leadingIcon = {
