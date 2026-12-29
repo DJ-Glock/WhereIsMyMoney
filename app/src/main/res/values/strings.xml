@@ -289,6 +289,8 @@
     <string name="settings_fx_override_invalid_rate">Enter a rate greater than zero</string>
     <string name="settings_fx_override_duplicate">A rate for these currencies already exists</string>
     <string name="settings_backup_database">Backup database</string>
+    <string name="settings_backing_up_database">Creating backup…</string>
+    <string name="settings_backup_saved">Backup saved</string>
     <string name="settings_backup_failed">Could not create the backup. Please try again.</string>
     <string name="settings_restore_database">Restore database</string>
     <string name="settings_restoring_database">Checking and restoring the backup…</string>

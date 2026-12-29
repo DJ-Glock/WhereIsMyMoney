@@ -13,10 +13,6 @@ WhereIsMyMoney uses the following direct runtime dependencies. Each project reta
 
 [Apache License 2.0](LICENSES/Apache-2.0.txt)
 
-## MIT License
-
-[Android Room Database Backup](https://github.com/rafi0101/Android-Room-Database-Backup) is copyright © 2025 Raphael Ebner. [Copyright and MIT license text](LICENSES/MIT-RoomDatabaseBackup.txt)
-
 ## Artwork and trademarks
 
 Original artwork contributed to WhereIsMyMoney is licensed under GPL-3.0-only unless explicitly marked otherwise. Third-party artwork remains subject to its respective license. The project license grants no rights to use third-party trademarks.
