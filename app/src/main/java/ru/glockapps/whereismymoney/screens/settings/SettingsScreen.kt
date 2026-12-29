@@ -2,6 +2,8 @@ package ru.glockapps.whereismymoney.screens.settings
 
 import android.annotation.SuppressLint
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,8 +12,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme.colorScheme
 import androidx.compose.material3.Scaffold
@@ -49,6 +53,18 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val state: SettingsState by viewModel.state.collectAsState()
+    val restoring by viewModel.isRestoring.collectAsState()
+    val selectBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.onEvent(SettingsEvent.RestoreDatabase(uri, appContext))
+    }
+    if (restoring) {
+        AlertDialog(
+            onDismissRequest = {},
+            confirmButton = {},
+            icon = { CircularProgressIndicator() },
+            text = { Text(stringResource(AppText.settings_restoring_database)) },
+        )
+    }
 
     SettingsScreenContent(
         state = state,
@@ -57,7 +73,9 @@ fun SettingsScreen(
         onHolidayCalendar = onHolidayCalendar,
         onNotificationImport = onNotificationImport,
         onBackup = { viewModel.onEvent(SettingsEvent.BackupDatabase(roomBackup, appContext)) },
-        onRestore = { viewModel.onEvent(SettingsEvent.RestoreDatabase(roomBackup, appContext)) },
+        onRestore = {
+            selectBackup.launch(arrayOf("application/octet-stream", "application/vnd.sqlite3", "application/x-sqlite3"))
+        },
     )
 }
 

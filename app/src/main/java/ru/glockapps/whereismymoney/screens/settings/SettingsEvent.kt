@@ -1,6 +1,7 @@
 package ru.glockapps.whereismymoney.screens.settings
 
 import android.content.Context
+import android.net.Uri
 import de.raphaelebner.roomdatabasebackup.core.RoomBackup
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
 import java.util.Currency
@@ -8,7 +9,7 @@ import java.util.Currency
 sealed interface SettingsEvent {
     data class SetDefaultCurrency(val currency: Currency) : SettingsEvent
     data class BackupDatabase(val roomBackup: RoomBackup, val appContext: Context) : SettingsEvent
-    data class RestoreDatabase(val roomBackup: RoomBackup, val appContext: Context) : SettingsEvent
+    data class RestoreDatabase(val uri: Uri, val appContext: Context) : SettingsEvent
 
     data class SetLoadFxRates(val enabled: Boolean) : SettingsEvent
     data object AddFxRateOverride : SettingsEvent

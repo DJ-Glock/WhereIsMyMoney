@@ -1,24 +1,20 @@
 package ru.glockapps.whereismymoney.model.database
 
 import android.content.Context
-import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
-import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.runner.RunWith
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import ru.glockapps.whereismymoney.model.database.entities.BankChannel
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
-import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class DecimalMigrationTest {
-    private fun openDatabase(context: Context, name: String) =
-        DatabaseService.databaseBuilder(context, name).allowMainThreadQueries().build()
+    private fun openDatabase(context: Context, name: String) = DatabaseService.databaseBuilder(context, name).allowMainThreadQueries().build()
 
     private fun assertImportDisabled(db: androidx.sqlite.db.SupportSQLiteDatabase) {
         db.query("SELECT IMPORT_NOTIFICATIONS, IMPORT_SMS FROM SETTINGS WHERE ID = 1").use {
@@ -26,19 +22,6 @@ class DecimalMigrationTest {
             assertEquals(0, it.getInt(0))
             assertEquals(0, it.getInt(1))
         }
-    }
-
-    private fun createSchema(db: SQLiteDatabase, version: Int) {
-        val schema = File("schemas/${AppDatabase::class.java.name}/$version.json")
-        val tables = JSONObject(schema.readText()).getJSONObject("database").getJSONArray("entities")
-        for (i in 0 until tables.length()) {
-            val table = tables.getJSONObject(i)
-            fun create(sql: String) = db.execSQL(sql.replace("\${TABLE_NAME}", table.getString("tableName")))
-            create(table.getString("createSql"))
-            val indices = table.optJSONArray("indices") ?: continue
-            for (j in 0 until indices.length()) create(indices.getJSONObject(j).getString("createSql"))
-        }
-        db.version = version
     }
 
     @Test
@@ -355,10 +338,12 @@ class DecimalMigrationTest {
             db.execSQL("INSERT INTO ACCOUNT VALUES (1,'A','EUR','CURRENT',0,-2.35,100,0,NULL,0,0,0,'',0)")
             db.execSQL("INSERT INTO ACCOUNT VALUES (2,'B','USD','CURRENT',0,3.01,0,0,NULL,0,0,0,'',0)")
             db.execSQL("INSERT INTO TRANSACTIONS VALUES (1,1,NULL,2,'TRANSFER',2.35,'EUR',3.01,'USD',NULL,0,0,'')")
-            db.execSQL("""
+            db.execSQL(
+                """
                 INSERT INTO SCHEDULED_TRANSACTIONS VALUES
                 (2,1,NULL,NULL,'EXPENSE',0.01,'EUR',NULL,'EUR',NULL,'',0,0,1,'MONTH','SAME_DAY',0,NULL)
-            """.trimIndent())
+                """.trimIndent(),
+            )
             db.execSQL("INSERT INTO FX_RATE VALUES (1,0,'USD','EUR',0.8)")
             db.execSQL("INSERT INTO FX_RATE VALUES (2,0,'USD','EUR',0.00000001)")
             db.execSQL("INSERT INTO FX_RATE VALUES (3,0,'EUR','USD',2)")
