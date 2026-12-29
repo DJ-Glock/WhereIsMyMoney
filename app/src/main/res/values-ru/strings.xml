@@ -296,7 +296,11 @@
     <string name="settings_fx_override_invalid_rate">Введите курс больше нуля</string>
     <string name="settings_fx_override_duplicate">Курс для этих валют уже есть</string>
     <string name="settings_backup_database">Резервная копия базы данных</string>
+    <string name="settings_backup_failed">Не удалось создать резервную копию. Повторите попытку.</string>
     <string name="settings_restore_database">Восстановить базу данных</string>
+    <string name="settings_restoring_database">Проверяем и восстанавливаем резервную копию…</string>
+    <string name="settings_restore_failed">Не удалось восстановить данные. Проверьте, что файл содержит исправную резервную копию WhereIsMyMoney.</string>
+    <string name="settings_backup_unsupported_version">Приложение не поддерживает версию базы данных в этой копии.</string>
     <string name="statistics_no_expenses">Нет расходов</string>
     <string name="statistics_no_incomes">Нет доходов</string>
     <string name="statistics_monthly">По месяцам</string>

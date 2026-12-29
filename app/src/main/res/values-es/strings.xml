@@ -291,7 +291,11 @@
     <string name="settings_fx_override_invalid_rate">Introduce un tipo de cambio mayor que cero</string>
     <string name="settings_fx_override_duplicate">Ya existe un tipo de cambio para estas monedas</string>
     <string name="settings_backup_database">Crear copia de seguridad</string>
+    <string name="settings_backup_failed">No se pudo crear la copia de seguridad. Inténtalo de nuevo.</string>
     <string name="settings_restore_database">Restaurar base de datos</string>
+    <string name="settings_restoring_database">Comprobando y restaurando la copia de seguridad…</string>
+    <string name="settings_restore_failed">No se pudieron restaurar los datos. Comprueba que el archivo contiene una copia de seguridad válida de WhereIsMyMoney.</string>
+    <string name="settings_backup_unsupported_version">La aplicación no admite la versión de la base de datos de esta copia.</string>
     <string name="statistics_no_expenses">Sin gastos</string>
     <string name="statistics_no_incomes">Sin ingresos</string>
     <string name="statistics_monthly">Mensual</string>

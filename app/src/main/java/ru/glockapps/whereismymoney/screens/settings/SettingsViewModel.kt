@@ -5,12 +5,15 @@ import androidx.room.withTransaction
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withContext
 import ru.glockapps.whereismymoney.common.ext.fractionLength
 import ru.glockapps.whereismymoney.common.ext.inverseRate
 import ru.glockapps.whereismymoney.common.ext.isEqualTo
@@ -23,10 +26,10 @@ import ru.glockapps.whereismymoney.common.ext.toPlainDecimalOrNull
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.FX_RATE_MAX_DECIMALS
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
-import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage
 import ru.glockapps.whereismymoney.main.WhereIsMyMoneyViewModel
 import ru.glockapps.whereismymoney.model.api.FxRatesApi
 import ru.glockapps.whereismymoney.model.database.AppDatabase
+import ru.glockapps.whereismymoney.model.database.DatabaseRestore
 import ru.glockapps.whereismymoney.model.database.entities.FxRateOverride
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.time.LocalDate
@@ -37,6 +40,9 @@ import ru.glockapps.whereismymoney.R.string as AppText
 @HiltViewModel
 class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase, private val fxRatesApi: FxRatesApi) :
     WhereIsMyMoneyViewModel(appDatabase) {
+
+    private val restoring = MutableStateFlow(false)
+    val isRestoring = restoring.asStateFlow()
 
     private val settingsDao = appDatabase.settingsDao()
     private val fxRateOverrideDao = appDatabase.fxRateOverrideDao()
@@ -102,39 +108,46 @@ class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase
                 }
             }
 
-            is SettingsEvent.BackupDatabase -> {
-                val roomBackup = event.roomBackup
-                val appContext = event.appContext
-
-                // Library copies only the main database file, so pending WAL changes must be written into it first
-                DatabaseService.checkpoint(appDatabase)
-
-                roomBackup.onCompleteListener { success, message, exitCode ->
+            is SettingsEvent.BackupDatabase -> launchOnce(DATABASE_ACTION) {
+                // The backup library copies only the main file. A busy WAL must abort the backup.
+                val ready = try {
+                    withContext(Dispatchers.IO) { DatabaseService.checkpoint(appDatabase) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    false
+                }
+                if (!ready) {
+                    SnackbarManager.showMessage(AppText.settings_backup_failed)
+                    return@launchOnce
+                }
+                event.roomBackup.onCompleteListener { success, _, _ ->
                     if (success) {
-                        appContext.restartApplication()
+                        event.appContext.restartApplication()
                     } else {
-                        SnackbarManager.showMessage(
-                            SnackbarMessage.StringSnackbar("Unable to backup db. Code: $exitCode Error: $message"),
-                        )
+                        SnackbarManager.showMessage(AppText.settings_backup_failed)
                     }
                 }.backup()
             }
 
-            is SettingsEvent.RestoreDatabase -> {
-                val roomBackup = event.roomBackup
-                val appContext = event.appContext
-
-                roomBackup.onCompleteListener { success, message, exitCode ->
-                    if (success) {
-                        // Journal of the replaced database would otherwise be applied on top of the restored file
-                        DatabaseService.deleteJournalFiles(appContext)
-                        appContext.restartApplication()
-                    } else {
-                        SnackbarManager.showMessage(
-                            SnackbarMessage.StringSnackbar("Unable to restore db. Code: $exitCode Error: $message"),
-                        )
-                    }
-                }.restore()
+            is SettingsEvent.RestoreDatabase -> launchOnce(DATABASE_ACTION) {
+                val context = event.appContext
+                restoring.value = true
+                try {
+                    DatabaseRestore.restore(
+                        context,
+                        openInput = { requireNotNull(context.contentResolver.openInputStream(event.uri)) },
+                        restart = { withContext(Dispatchers.Main.immediate) { context.restartApplication() } },
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: DatabaseRestore.UnsupportedVersion) {
+                    SnackbarManager.showMessage(AppText.settings_backup_unsupported_version)
+                } catch (_: Exception) {
+                    SnackbarManager.showMessage(AppText.settings_restore_failed)
+                } finally {
+                    restoring.value = false
+                }
             }
 
             is SettingsEvent.SetLoadFxRates -> launchCatching { settingsDao.updateLoadFxRates(event.enabled) }
@@ -248,6 +261,7 @@ class SettingsViewModel @Inject constructor(private val appDatabase: AppDatabase
     }
 
     private companion object {
+        const val DATABASE_ACTION = "databaseBackupOrRestore"
         const val SAVE_FX_RATE_OVERRIDE_ACTION = "saveFxRateOverride"
     }
 }

@@ -289,7 +289,11 @@
     <string name="settings_fx_override_invalid_rate">Enter a rate greater than zero</string>
     <string name="settings_fx_override_duplicate">A rate for these currencies already exists</string>
     <string name="settings_backup_database">Backup database</string>
+    <string name="settings_backup_failed">Could not create the backup. Please try again.</string>
     <string name="settings_restore_database">Restore database</string>
+    <string name="settings_restoring_database">Checking and restoring the backup…</string>
+    <string name="settings_restore_failed">Could not restore the backup. Check that the file is a valid WhereIsMyMoney backup.</string>
+    <string name="settings_backup_unsupported_version">This version of WhereIsMyMoney cannot restore this database version.</string>
     <string name="statistics_no_expenses">No expenses</string>
     <string name="statistics_no_incomes">No income</string>
     <string name="statistics_monthly">Monthly</string>
