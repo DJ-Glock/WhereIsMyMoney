@@ -16,7 +16,7 @@ Binaries:
 Builds:
   - versionName: 1.3.2
     versionCode: 10302
-    commit: 9c909c6c77c1990573453ab8bbc827971dd74208
+    commit: e34cfff75ab9e33fdc9328141c11562f2a5a4083
     subdir: app
     gradle:
       - yes
