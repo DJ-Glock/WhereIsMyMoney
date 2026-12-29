@@ -45,3 +45,8 @@ ij_continuation_indent_size = 4
 
 [*.{yml,yaml}]
 indent_size = 2
+
+# fdroid rewritemeta preserves a space after keys with wrapped URLs.
+[fdroiddata/metadata/*.yml]
+trim_trailing_whitespace = false
+end_of_line = lf
