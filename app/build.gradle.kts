@@ -40,6 +40,10 @@ android {
         includeInBundle = false
     }
 
+    lint {
+        fatal += "MissingKeepAnnotation"
+    }
+
     buildTypes {
         release {
             optimization {
