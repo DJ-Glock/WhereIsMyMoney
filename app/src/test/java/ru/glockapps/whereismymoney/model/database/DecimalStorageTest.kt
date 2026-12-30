@@ -84,4 +84,14 @@ class DecimalStorageTest : DatabaseTest() {
         assertDecimalsEqual(BigDecimal("0.30"), balanceOf(1))
         assertDecimalsEqual(BigDecimal("-0.21"), balanceOf(2))
     }
+
+    @Test
+    fun `balance keeps the third decimal when the main currency has two`() = dbTest {
+        insertAccount(id = 1, balance = BigDecimal("1.235"), currency = Currency.getInstance("KWD"))
+        val expense = Transaction(accountId = 1, sourceAmount = BigDecimal("0.01"))
+        db.accountDao().applyToBalances(expense)
+        assertDecimalsEqual(BigDecimal("1.225"), balanceOf(1))
+        db.accountDao().applyToBalances(expense, -1)
+        assertDecimalsEqual(BigDecimal("1.235"), balanceOf(1))
+    }
 }

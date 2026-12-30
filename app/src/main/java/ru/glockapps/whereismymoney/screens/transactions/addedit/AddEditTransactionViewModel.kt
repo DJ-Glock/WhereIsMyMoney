@@ -26,6 +26,7 @@ import ru.glockapps.whereismymoney.common.ext.round
 import ru.glockapps.whereismymoney.common.ext.toAmount
 import ru.glockapps.whereismymoney.common.ext.toAmountString
 import ru.glockapps.whereismymoney.common.ext.toTransferRateString
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.BALANCE_DECIMAL_LENGTH
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.DECIMAL_SEPARATOR
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.FX_RATE_MAX_DECIMALS
 import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.MAX_DECIMAL_LENGTH
@@ -537,7 +538,7 @@ class AddEditTransactionViewModel @Inject constructor(private val appDatabase: A
                                     for (transaction in transactions) {
                                         val record = if (transaction.type == TransactionType.CORRECTION) {
                                             val balance = accountDao.selectAccountByIdOnce(source.id).balance
-                                            transaction.copy(sourceAmount = (amount - balance).round(2))
+                                            transaction.copy(sourceAmount = (amount - balance).round(BALANCE_DECIMAL_LENGTH))
                                         } else transaction
                                         transactionDao.insert(record)
                                         accountDao.applyToBalances(record)
