@@ -8,7 +8,7 @@ import androidx.room.Transaction
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 import ru.glockapps.whereismymoney.common.ext.round
-import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.MAX_DECIMAL_LENGTH
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter.BALANCE_DECIMAL_LENGTH
 import ru.glockapps.whereismymoney.model.database.entities.Account
 import ru.glockapps.whereismymoney.model.database.entities.AccountGroup
 import java.math.BigDecimal
@@ -67,7 +67,7 @@ interface AccountDao {
     @Transaction
     suspend fun changeBalance(id: Int, delta: BigDecimal) {
         val balance = selectAccountByIdOnce(id).balance
-        setBalance(id, (balance + delta).round(MAX_DECIMAL_LENGTH))
+        setBalance(id, (balance + delta).round(BALANCE_DECIMAL_LENGTH))
     }
 
     @Insert

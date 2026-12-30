@@ -14,12 +14,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import ru.glockapps.whereismymoney.common.ext.inverseRate
 import ru.glockapps.whereismymoney.common.ext.isPositive
 import ru.glockapps.whereismymoney.common.ext.isZero
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarMessage.Companion.toSnackbarMessage
 import ru.glockapps.whereismymoney.model.api.FXRatesAPIClient
@@ -66,6 +68,8 @@ open class WhereIsMyMoneyViewModel @Inject constructor(private val appDatabase: 
 
     /** Mode of the first tab, null until settings are loaded (avoids flashing the default screen) */
     val mainScreen = settingsDao.selectSettings()
+        // The root UI always collects this flow, so amounts follow every change of the main currency
+        .onEach { PriceFormatter.setMainCurrency(it.defaultCurrency.currencyCode) }
         .map { it.mainScreen }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 

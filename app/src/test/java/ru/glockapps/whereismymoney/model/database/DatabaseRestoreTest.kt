@@ -23,6 +23,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.model.services.modules.DatabaseService
 import java.io.File
 import java.io.RandomAccessFile
@@ -44,6 +45,7 @@ class DatabaseRestoreTest {
 
     @After
     fun tearDown() {
+        PriceFormatter.setMainCurrency(PriceFormatter.DEFAULT_CURRENCY_CODE)
         current.close()
         context.deleteDatabase(liveName)
         context.deleteDatabase(backup.name)
@@ -76,6 +78,17 @@ class DatabaseRestoreTest {
         assertEquals("GBP", current.settingsDao().selectSettingsOnce().defaultCurrency.currencyCode)
         assertFalse(context.databaseList().any { it.startsWith("restore-") })
         return error
+    }
+
+    @Test
+    fun `only the app database sets amount decimals`() = runBlocking {
+        createBackup { execSQL("UPDATE SETTINGS SET DEFAULT_CURRENCY_CODE = 'KWD'") }
+        restore()
+        assertEquals(2, PriceFormatter.MAX_DECIMAL_LENGTH)
+
+        reopen()
+        assertEquals("KWD", current.settingsDao().selectSettingsOnce().defaultCurrency.currencyCode)
+        assertEquals(3, PriceFormatter.MAX_DECIMAL_LENGTH)
     }
 
     @Test

@@ -1180,6 +1180,21 @@ class AddEditTransactionViewModelTest : DatabaseTest() {
     }
 
     @Test
+    fun `correction replaces a balance that has more decimals than the main currency`() = dbTest {
+        insertAccount(id = 1, balance = BigDecimal("1.235"))
+        createViewModel()
+        send(SetEditTransactionType(TransactionType.CORRECTION), SetSourceAccountId(1))
+        press("1")
+        advanceUntilIdle()
+
+        save()
+        advanceUntilIdle()
+
+        assertDecimalsEqual(BigDecimal("1"), balanceOf(1))
+        assertDecimalsEqual(BigDecimal("-0.235"), transactions().single().sourceAmount)
+    }
+
+    @Test
     fun `editing expense amount adjusts the balance by the difference`() = dbTest {
         // Balance already includes the original expense of 30
         insertAccount(id = 1, balance = BigDecimal("70"))

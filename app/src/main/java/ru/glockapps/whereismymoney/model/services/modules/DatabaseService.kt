@@ -13,6 +13,7 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
+import ru.glockapps.whereismymoney.common.models.currency.PriceFormatter
 import ru.glockapps.whereismymoney.common.snackbar.SnackbarManager
 import ru.glockapps.whereismymoney.model.database.AccountTypeMigration
 import ru.glockapps.whereismymoney.model.database.AppDatabase
@@ -32,16 +33,15 @@ object DatabaseService {
 
     @Provides
     @Singleton
-    fun provideDatabase(@ApplicationContext context: Context): AppDatabase =
-        databaseBuilder(context, DATABASE_NAME)
-            .openHelperFactory { configuration ->
-                RestoreOpenHelper(context, FrameworkSQLiteOpenHelperFactory().create(configuration))
-            }
-            .build()
+    fun provideDatabase(@ApplicationContext context: Context): AppDatabase = databaseBuilder(context, DATABASE_NAME)
+        .openHelperFactory { configuration ->
+            RestoreOpenHelper(context, FrameworkSQLiteOpenHelperFactory().create(configuration))
+        }
+        .addCallback(MainCurrencyCallback)
+        .build()
 
     // Only the singleton uses this hook. The database used for validating a backup must never install it.
-    private class RestoreOpenHelper(context: Context, delegate: SupportSQLiteOpenHelper) :
-        SupportSQLiteOpenHelper by delegate {
+    private class RestoreOpenHelper(context: Context, delegate: SupportSQLiteOpenHelper) : SupportSQLiteOpenHelper by delegate {
         // Both readers and writers wait for the same first open, including SMS and notification imports.
         private val ready by lazy {
             if (!DatabaseRestore.installPending(context)) {
@@ -68,12 +68,23 @@ object DatabaseService {
         }
     }
 
+    /**
+     * Sets the decimals of amounts before the first query returns.
+     * Only the singleton uses it: validating a backup must not apply the currency of that backup.
+     */
+    private object MainCurrencyCallback : RoomDatabase.Callback() {
+        override fun onOpen(db: SupportSQLiteDatabase) {
+            db.query("SELECT DEFAULT_CURRENCY_CODE FROM SETTINGS WHERE ID = 1").use {
+                if (it.moveToFirst()) PriceFormatter.setMainCurrency(it.getString(0))
+            }
+        }
+    }
+
     private const val CHECKPOINT_SQL = "PRAGMA wal_checkpoint(TRUNCATE)"
 
     private fun checkpointCompleted(cursor: Cursor): Boolean = cursor.moveToFirst() && (cursor.getInt(0) == 0)
 
-    fun checkpoint(database: AppDatabase): Boolean =
-        database.openHelper.writableDatabase.query(CHECKPOINT_SQL).use(::checkpointCompleted)
+    fun checkpoint(database: AppDatabase): Boolean = database.openHelper.writableDatabase.query(CHECKPOINT_SQL).use(::checkpointCompleted)
 
     /** Recover any writes left by the previous process before removing its journals. */
     internal fun prepareForReplacement(databaseFile: File) {
