@@ -1,3 +1,5 @@
+[![Android CI](https://github.com/DJ-Glock/WhereIsMyMoney/actions/workflows/android.yml/badge.svg)](https://github.com/DJ-Glock/WhereIsMyMoney/actions/workflows/android.yml)
+
 # WhereIsMyMoney
 
 [Русский](README.ru.md) · [Українська](README.uk.md) · [Deutsch](README.de.md) · [Español](README.es.md)
